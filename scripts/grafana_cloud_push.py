@@ -186,7 +186,7 @@ def push_route(client: httpx.Client) -> None:
     # Cloud's stock default contact point has no addresses, so alerts outside
     # the Satzwerk folder (e.g. Synthetic Monitoring) would fire silently.
     # Only replace that stock default; a receiver you chose yourself is kept.
-    if tree.get("receiver") in (None, "", "grafana-default-email"):
+    if tree.get("receiver") in (None, "", "empty", "grafana-default-email"):
         tree["receiver"] = CONTACT_POINT
     client.put("/api/v1/provisioning/policies", json=tree).raise_for_status()
 
