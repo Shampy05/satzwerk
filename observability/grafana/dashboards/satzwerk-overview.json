@@ -345,7 +345,7 @@
     {
       "type": "stat",
       "title": "Spend, last 24h",
-      "description": "Alert: > $5 over a rolling 24h. Priced by LiteLLM; models missing from its price map count as $0.",
+      "description": "Alert: > $5 over a rolling 24h. Priced by LiteLLM; models missing from its price map are not counted.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
