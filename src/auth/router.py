@@ -1,17 +1,25 @@
+import hashlib
+import secrets
+from datetime import UTC, datetime, timedelta
+
 from fastapi import APIRouter, BackgroundTasks, status
 
 import src.auth.service as auth_service
+from src.auth.dependencies import CurrentAdmin
 from src.auth.email import email_service
 from src.auth.exceptions import InvalidTokenException
-from src.auth.models import User
+from src.auth.models import Invite, User
 from src.auth.schema import (
+    CreateInvitePayload,
     ForgotPasswordPayload,
+    InviteResponse,
     LoginPayload,
     RefreshPayload,
     RegistrationData,
     RegistrationResponse,
     ResendCodePayload,
     ResetPasswordPayload,
+    RevokeInviteResponse,
     TokenResponse,
     UserRegister,
     VerifyCodeRequest,
@@ -19,8 +27,42 @@ from src.auth.schema import (
 )
 from src.auth.security import create_tokens, verify_refresh_tokens
 from src.dependencies import DbDep
+from src.exceptions import AppException
 
 auth_router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+@auth_router.post(
+    "/invites", response_model=InviteResponse, status_code=status.HTTP_201_CREATED
+)
+async def create_invite(payload: CreateInvitePayload, admin: CurrentAdmin, db: DbDep):
+    token = secrets.token_urlsafe(32)
+    expires_at = datetime.now(UTC) + timedelta(days=payload.expires_in_days)
+    invite = Invite(
+        email=str(payload.email).lower(),
+        token_hash=hashlib.sha256(token.encode()).hexdigest(),
+        created_by=admin.id,
+        expires_at=expires_at,
+    )
+    db.add(invite)
+    await db.commit()
+    await db.refresh(invite)
+    return InviteResponse(
+        id=invite.id, email=invite.email, token=token, expires_at=invite.expires_at
+    )
+
+
+@auth_router.delete("/invites/{invite_id}", response_model=RevokeInviteResponse)
+async def revoke_invite(invite_id: int, admin: CurrentAdmin, db: DbDep):
+    invite = await db.get(Invite, invite_id)
+    if invite is None or invite.revoked_at is not None:
+        raise AppException(
+            "Invite not found or already revoked.",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+    invite.revoked_at = datetime.now(UTC)
+    await db.commit()
+    return RevokeInviteResponse(message="Invite revoked.")
 
 
 @auth_router.post(
@@ -82,7 +124,7 @@ async def login(payload: LoginPayload, db: DbDep):
     return TokenResponse(access_token=access_token, refresh_token=refresh_token)
 
 
-@auth_router.post("/refresh", response_model=RefreshPayload)
+@auth_router.post("/refresh", response_model=TokenResponse)
 async def refresh(payload: RefreshPayload, db: DbDep):
     user_id = verify_refresh_tokens(payload.refresh_token)
 

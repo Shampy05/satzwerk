@@ -44,6 +44,15 @@ async def get_current_user(
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
+
+async def get_current_admin(user: CurrentUser) -> User:
+    if user.role != "admin":
+        raise AppException("Administrator access required.", status_code=status.HTTP_403_FORBIDDEN)
+    return user
+
+
+CurrentAdmin = Annotated[User, Depends(get_current_admin)]
+
 optional_security = HTTPBearer(auto_error=False)
 
 

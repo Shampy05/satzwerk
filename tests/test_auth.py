@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.models import User
+from src.auth.security import create_tokens
 from src.cache import valkey_client
 
 
@@ -252,3 +253,38 @@ class TestForgotPassword:
         )
         assert new_login.status_code == 200
         assert "access_token" in new_login.json()
+
+
+class TestRefresh:
+    @pytest.mark.asyncio
+    async def test_refresh_returns_usable_token_pair(
+        self, client: AsyncClient, verified_user: User
+    ):
+        _, refresh_token = create_tokens(subject=verified_user.id)
+
+        response = await client.post(
+            "/auth/refresh", json={"refresh_token": refresh_token}
+        )
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["token_type"] == "bearer"
+        assert data["refresh_token"]
+
+        weaknesses = await client.get(
+            "/ai/weaknesses",
+            headers={"Authorization": f"Bearer {data['access_token']}"},
+        )
+        assert weaknesses.status_code == 200
+
+    @pytest.mark.asyncio
+    async def test_refresh_rejects_access_token(
+        self, client: AsyncClient, verified_user: User
+    ):
+        access_token, _ = create_tokens(subject=verified_user.id)
+
+        response = await client.post(
+            "/auth/refresh", json={"refresh_token": access_token}
+        )
+
+        assert response.status_code == 401

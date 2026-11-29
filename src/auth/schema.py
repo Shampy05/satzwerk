@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
@@ -68,3 +69,19 @@ class ForgotPasswordPayload(BaseModel):
 class ResetPasswordPayload(BaseModel):
     token: str
     new_password: str = Field(..., min_length=8)
+
+
+class CreateInvitePayload(BaseModel):
+    email: EmailStr
+    expires_in_days: int = Field(default=7, ge=1, le=30)
+
+
+class InviteResponse(BaseModel):
+    id: int
+    email: EmailStr
+    token: str
+    expires_at: datetime
+
+
+class RevokeInviteResponse(BaseModel):
+    message: str

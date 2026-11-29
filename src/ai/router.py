@@ -10,7 +10,7 @@ from src.ai.schema import (
     LearnerProfile,
     WritingPromptResponse,
 )
-from src.auth.dependencies import CurrentUser, OptionalCurrentUser
+from src.auth.dependencies import CurrentUser
 from src.dependencies import DbDep
 
 ai_router = APIRouter(prefix="/ai", tags=["ai"])
@@ -27,14 +27,12 @@ async def demo_ui():
     status_code=status.HTTP_200_OK,
 )
 async def generate_card(
-    payload: GenerateCardRequest, user: OptionalCurrentUser, db: DbDep
+    payload: GenerateCardRequest, user: CurrentUser, db: DbDep
 ):
-    cefr_level = payload.target_level or (user.cefr_level if user else CEFRLevel.A1)
-    language = payload.language or (user.target_language if user else Language.DE)
-    learner = (
-        LearnerProfile(user_id=user.id, cefr_level=cefr_level, language=language)
-        if user
-        else LearnerProfile(cefr_level=cefr_level, language=language)
+    cefr_level = payload.target_level or user.cefr_level
+    language = payload.language or user.target_language
+    learner = LearnerProfile(
+        user_id=user.id, cefr_level=cefr_level, language=language
     )
     return await ai_service.AIService.analyze_draft(
         sentence=payload.sentence,
@@ -71,16 +69,16 @@ async def get_user_weaknesses(
     operation_id="get_writing_prompt_kebab",
 )
 async def get_writing_prompt(
-    user: OptionalCurrentUser,
+    user: CurrentUser,
     db: DbDep,
     target_level: CEFRLevel | None = None,
     language: Language | None = None,
 ):
-    cefr_level = target_level or (user.cefr_level if user else CEFRLevel.A1)
-    active_lang = language or (user.target_language if user else Language.DE)
+    cefr_level = target_level or user.cefr_level
+    active_lang = language or user.target_language
     return await ai_service.AIService.generate_writing_prompt(
         db=db,
-        user_id=user.id if user else None,
+        user_id=user.id,
         user_cefr=cefr_level,
         language=active_lang,
     )

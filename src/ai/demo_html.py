@@ -21,10 +21,140 @@ DEMO_HTML = r"""<!DOCTYPE html>
     }
   </script>
   <style>
+    :root {
+      color-scheme: light;
+      --ink: #18231d;
+      --muted: #68756d;
+      --line: #e3e9e3;
+      --paper: #ffffff;
+      --canvas: #f4f6f1;
+      --forest: #254b3c;
+      --forest-dark: #1b3a2e;
+      --mint: #e8f1e9;
+      --serif: Georgia, 'Times New Roman', serif;
+    }
     body {
-      background-color: #F8FAFC;
-      color: #0F172A;
+      background: var(--canvas);
+      color: var(--ink);
       -webkit-font-smoothing: antialiased;
+    }
+    header.max-w-2xl {
+      max-width: 1120px;
+      padding-top: 28px;
+      padding-bottom: 22px;
+    }
+    header > div:first-child > div:first-child {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--forest);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 5px 14px #254b3c24;
+    }
+    header > div:first-child > div:first-child::after {
+      content: 'S';
+      color: white;
+      font-family: var(--serif);
+      font-size: 21px;
+      line-height: 1;
+    }
+    header > div:first-child > div:first-child { font-size: 0; }
+    header > div:first-child > span { color: var(--ink); font-size: 19px; letter-spacing: -.04em; }
+    .level-label { color: #748078; font-size: 10px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+    .level-help { color: #748078; font-size: 10px; white-space: nowrap; }
+    main.max-w-2xl { max-width: 920px; padding-bottom: 72px; }
+    main > div:first-child {
+      border-radius: 14px;
+      border-color: #dce5dc;
+      box-shadow: 0 12px 32px #213b2c0a;
+    }
+    main > div:nth-child(2) {
+      border-radius: 22px;
+      border: 1px solid #dce5dc;
+      box-shadow: 0 18px 55px #213b2c0d, 0 2px 8px #213b2c05;
+    }
+    main > div:nth-child(2) > div:first-child {
+      background: #fbfcf9;
+      padding: 20px 26px;
+    }
+    main > div:nth-child(2) > div:nth-child(2) { padding: 18px 26px; }
+    main > div:nth-child(2) > div:nth-child(4) { padding: 27px 30px; }
+    main > div:nth-child(2) > div:last-child {
+      padding: 16px 26px;
+      background: #fbfcf9;
+    }
+    #draftInput {
+      min-height: 150px;
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: clamp(20px, 2.5vw, 25px);
+      line-height: 1.7;
+      letter-spacing: -.015em;
+      caret-color: var(--forest);
+    }
+    #draftInput::placeholder { color: #a7b1a8; }
+    #draftInput:focus { outline: none; }
+    #promptTargets .target-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border: 1px solid #dce7dc;
+      border-radius: 999px;
+      background: #f0f5ef;
+      color: #315642;
+      font-size: 11px;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    #promptTargets .target-code {
+      color: #718378;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+    }
+    #analyzeBtn {
+      background: var(--forest);
+      border-radius: 10px;
+      padding: 11px 17px;
+      font-size: 13px;
+      box-shadow: 0 4px 10px #254b3c1c;
+    }
+    #analyzeBtn:hover { background: var(--forest-dark); }
+    #promptBtn {
+      color: var(--forest);
+      border-color: #d5e2d6;
+      border-radius: 9px;
+      padding: 8px 11px;
+      box-shadow: none;
+    }
+    #promptBtn:hover { background: var(--mint); }
+    .lang-btn, .cefr-btn { border-radius: 7px; }
+    .lang-btn.bg-white, .cefr-btn.bg-white { color: var(--forest); }
+    .error-underline {
+      text-decoration-color: #c55848;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 5px;
+    }
+    #cardsContainer > div {
+      border-color: var(--line);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 8px 22px #213b2c08;
+    }
+    #noticeBanner, #confirmedBanner { border-radius: 14px; }
+    button { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 3px solid #79a78a;
+      outline-offset: 3px;
+    }
+    @media (max-width: 640px) {
+      header.max-w-2xl { padding-top: 16px; padding-bottom: 18px; align-items: flex-start; }
+      header.max-w-2xl > div:last-child { justify-content: flex-end; flex-wrap: wrap; }
+      main > div:nth-child(2) > div:first-child { padding: 16px 18px; }
+      main > div:nth-child(2) > div:nth-child(4) { padding: 20px 19px; }
+      main > div:nth-child(2) > div:last-child { padding: 14px 18px; }
+      #draftInput { min-height: 180px; }
     }
     .hidden-rung {
       display: none !important;
@@ -59,11 +189,15 @@ DEMO_HTML = r"""<!DOCTYPE html>
       </select>
 
       <!-- CEFR Level Pill -->
-      <div class="inline-flex bg-zinc-200/70 p-0.5 rounded-lg text-xs font-medium">
-        <button type="button" onclick="selectCefr('A1')" data-cefr="A1" class="cefr-btn px-2 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900">A1</button>
-        <button type="button" onclick="selectCefr('A2')" data-cefr="A2" class="cefr-btn px-2 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900">A2</button>
-        <button type="button" onclick="selectCefr('B1')" data-cefr="B1" class="cefr-btn px-2 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm">B1</button>
-        <button type="button" onclick="selectCefr('B2')" data-cefr="B2" class="cefr-btn px-2 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900">B2</button>
+      <div class="flex flex-col items-center gap-1">
+        <span class="level-label">Writing level</span>
+        <div class="inline-flex bg-zinc-200/70 p-0.5 rounded-lg text-xs font-medium" role="group" aria-label="Choose your writing level">
+          <button type="button" onclick="selectCefr('A1')" data-cefr="A1" aria-pressed="false" class="cefr-btn px-2 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900">A1</button>
+          <button type="button" onclick="selectCefr('A2')" data-cefr="A2" aria-pressed="false" class="cefr-btn px-2 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900">A2</button>
+          <button type="button" onclick="selectCefr('B1')" data-cefr="B1" aria-pressed="true" class="cefr-btn px-2 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm">B1</button>
+          <button type="button" onclick="selectCefr('B2')" data-cefr="B2" aria-pressed="false" class="cefr-btn px-2 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900">B2</button>
+        </div>
+        <span id="levelStatus" class="level-help" aria-live="polite">For feedback and new topics</span>
       </div>
       <select id="cefrSelect" onchange="onLevelChange()" class="sr-only" aria-hidden="true">
         <option value="A1">A1</option>
@@ -139,6 +273,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
       <!-- Generated Prompt Text (Only shown when a topic is generated) -->
       <div id="promptBox" class="hidden px-5 py-3.5 bg-zinc-50/40 border-b border-zinc-100">
         <p id="promptText" class="text-sm text-zinc-700 leading-relaxed"></p>
+        <p id="promptLevelNote" class="hidden mt-2 text-xs text-amber-800"></p>
       </div>
 
       <!-- Revision Mode Banner (Only shown on Attempt 2+) -->
@@ -160,6 +295,9 @@ DEMO_HTML = r"""<!DOCTYPE html>
         <textarea
           id="draftInput"
           rows="4"
+          lang="de"
+          spellcheck="false"
+          autocapitalize="off"
           onkeydown="handleEditorKeydown(event)"
           class="w-full bg-transparent text-base sm:text-[17px] text-zinc-900 leading-relaxed placeholder-zinc-400 focus:outline-none resize-y"
           placeholder="Write a sentence or short paragraph..."
@@ -304,6 +442,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
     }
 
     function onLanguageChange() {
+      document.getElementById('draftInput').lang = document.getElementById('languageSelect').value;
       document.getElementById('promptTargets').innerHTML = '';
       document.getElementById('promptBox').classList.add('hidden');
       setExample(1);
@@ -317,8 +456,10 @@ DEMO_HTML = r"""<!DOCTYPE html>
       document.querySelectorAll('.cefr-btn').forEach(btn => {
         if (btn.getAttribute('data-cefr') === level) {
           btn.className = "cefr-btn px-2 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm";
+          btn.setAttribute('aria-pressed', 'true');
         } else {
           btn.className = "cefr-btn px-2 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900";
+          btn.setAttribute('aria-pressed', 'false');
         }
       });
       onLevelChange();
@@ -371,6 +512,15 @@ DEMO_HTML = r"""<!DOCTYPE html>
     }
 
     function onLevelChange() {
+      const level = document.getElementById('cefrSelect').value;
+      document.getElementById('levelStatus').textContent = `Level ${level} · feedback & new topics`;
+      const promptNote = document.getElementById('promptLevelNote');
+      if (window._promptLevel && window._promptLevel !== level && !document.getElementById('promptBox').classList.contains('hidden')) {
+        promptNote.textContent = `This topic was created for ${window._promptLevel}. Choose “New Topic” to get one for ${level}.`;
+        promptNote.classList.remove('hidden');
+      } else {
+        promptNote.classList.add('hidden');
+      }
       if (document.getElementById('jwtInput').value.trim()) {
         fetchWeaknesses();
       }
@@ -438,9 +588,11 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
         promptText.textContent = data.prompt;
         promptBox.classList.remove('hidden');
+        window._promptLevel = level;
+        document.getElementById('promptLevelNote').classList.add('hidden');
         promptTargets.innerHTML = (data.target_patterns || []).map(code => {
           const meta = TAXONOMY_DESCRIPTIONS[code] || { name: code };
-          return `<span class="text-[11px] px-2 py-0.5 rounded-md bg-zinc-200/70 text-zinc-700 font-mono" title="${escapeHtml(meta.name)}">${escapeHtml(code)}</span>`;
+          return `<span class="target-chip"><span>${escapeHtml(meta.name)}</span><span class="target-code">${escapeHtml(code)}</span></span>`;
         }).join('');
 
         resetDraftAttempt();
