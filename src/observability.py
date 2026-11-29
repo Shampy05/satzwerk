@@ -98,12 +98,14 @@ def setup_observability(app: FastAPI) -> None:
     if not traces_endpoint.endswith("/v1/traces"):
         traces_endpoint = f"{traces_endpoint.rstrip('/')}/v1/traces"
 
-    resource = Resource.create(
-        {
-            "service.name": settings.OTEL_SERVICE_NAME,
-            "deployment.environment.name": settings.ENVIRONMENT,
-        }
-    )
+    attributes = {
+        "service.name": settings.OTEL_SERVICE_NAME,
+        "deployment.environment.name": settings.ENVIRONMENT,
+    }
+    # Same value Sentry uses as its release (baked in at image build time).
+    if release := os.environ.get("SENTRY_RELEASE"):
+        attributes["service.version"] = release
+    resource = Resource.create(attributes)
 
     headers = _otlp_headers()
 

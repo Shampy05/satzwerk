@@ -104,3 +104,36 @@ groups:
               expression: A
               conditions:
                 - evaluator: { type: gt, params: [0.1] }
+
+      - uid: satzwerk-llm-spend-24h
+        title: LLM spend above $5 in 24h
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "LLM spend over the last 24h is ${{ printf \"%.2f\" $values.A.Value }}."
+          description: >-
+            Rolling 24h window, not a calendar day. "Spend per hour by
+            deployment" on the Satzwerk overview dashboard shows whether the
+            generator or the critic is driving it; a retry loop (high "Mean
+            generator passes") is the usual cause.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                sum(increase(satzwerk_llm_cost_total{job="satzwerk-api"}[24h]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [5] }

@@ -17,6 +17,21 @@ class _RecordingHistogram:
         self.calls.append((value, attributes))
 
 
+class _RecordingCounter:
+    def __init__(self) -> None:
+        self.calls: list[tuple[float, dict]] = []
+
+    def add(self, value: float, attributes: dict) -> None:
+        self.calls.append((value, attributes))
+
+
+@pytest.fixture
+def llm_cost(monkeypatch):
+    counter = _RecordingCounter()
+    monkeypatch.setattr(ai_metrics, "llm_cost", counter)
+    return counter
+
+
 @pytest.fixture
 def llm_histograms(monkeypatch):
     tokens, duration = _RecordingHistogram(), _RecordingHistogram()
@@ -71,6 +86,25 @@ def test_llm_failure_records_duration_with_error_type_and_no_tokens(llm_histogra
 
     assert tokens.calls == []
     assert duration.calls[0][1]["error.type"] == "RateLimitError"
+
+
+def test_llm_success_records_cost_per_deployment(llm_histograms, llm_cost):
+    LLMMetricsLogger().record(
+        {"model": "gpt-4o-mini", "model_group": "generator", "response_cost": 0.0042},
+        failed=False,
+    )
+
+    assert [(v, a["satzwerk.llm.deployment"]) for v, a in llm_cost.calls] == [
+        (0.0042, "generator")
+    ]
+
+
+def test_llm_cost_skipped_when_unpriced_or_failed(llm_histograms, llm_cost):
+    logger = LLMMetricsLogger()
+    logger.record({"model_group": "critic", "response_cost": None}, failed=False)
+    logger.record({"model_group": "critic", "response_cost": 0.5}, failed=True)
+
+    assert llm_cost.calls == []
 
 
 def test_llm_record_ignores_missing_payload(llm_histograms):

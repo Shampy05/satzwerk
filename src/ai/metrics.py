@@ -89,6 +89,15 @@ llm_operation_duration = meter.create_histogram(
     ],
 )
 
+llm_cost = meter.create_counter(
+    "satzwerk.llm.cost",
+    unit="{USD}",
+    description=(
+        "LLM spend in US dollars, as priced by LiteLLM. Calls whose model has no "
+        "known price (response_cost is None) are not counted."
+    ),
+)
+
 
 class LLMMetricsLogger(CustomLogger):
     """LiteLLM callback that records gen_ai.client.* metrics per Router call.
@@ -122,6 +131,8 @@ class LLMMetricsLogger(CustomLogger):
 
         if failed:
             return
+        if cost := payload.get("response_cost"):
+            llm_cost.add(float(cost), attributes)
         for token_type, key in (
             ("input", "prompt_tokens"),
             ("output", "completion_tokens"),
