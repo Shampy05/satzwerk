@@ -9,20 +9,39 @@ services:
     environment:
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/satzwerk
       - VALKEY_URL=valkey://valkey:6379
-      - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://jaeger:4318/v1/traces
+      # One base endpoint; the app appends /v1/traces, /v1/metrics, /v1/logs.
+      # The traces-only variable from .env would win, so blank it here.
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318
+      - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=
     depends_on:
       - postgres
       - valkey
-      - jaeger
-  jaeger:
-    image: jaegertracing/all-in-one:latest
-    container_name: satzwerk_jaeger
+      - lgtm
+  # OTel Collector + Tempo (traces) + Prometheus (metrics) + Loki (logs) + Grafana.
+  lgtm:
+    image: grafana/otel-lgtm:0.41.0
+    container_name: satzwerk_lgtm
     restart: always
-    environment:
-      - COLLECTOR_OTLP_ENABLED=true
     ports:
-      - "16686:16686"
-      - "4318:4318"
+      - "3000:3000" # Grafana (admin/admin)
+      - "4317:4317" # OTLP gRPC
+      - "4318:4318" # OTLP HTTP
+    environment:
+      # Alert emails go to Mailpit (http://localhost:8025), never a real inbox.
+      - GF_SMTP_ENABLED=true
+      - GF_SMTP_HOST=mailpit:1025
+      - GF_SMTP_FROM_ADDRESS=grafana@satzwerk.local
+      - GF_SMTP_FROM_NAME=Satzwerk Grafana
+      # Read from .env by compose; the fallback keeps Grafana bootable without it.
+      - GRAFANA_ALERT_EMAIL=${GRAFANA_ALERT_EMAIL:-alerts@satzwerk.local}
+    volumes:
+      - lgtm_data:/data
+      - ./observability/grafana/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/satzwerk.yaml:ro
+      - ./observability/grafana/alerts.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/satzwerk.yaml:ro
+      - ./observability/grafana/notifications.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/satzwerk-notifications.yaml:ro
+      - ./observability/grafana/dashboards:/otel-lgtm/satzwerk-dashboards:ro
+    depends_on:
+      - mailpit
   postgres:
     image: postgres:15-alpine
     container_name: satzwerk_postgres
@@ -51,3 +70,4 @@ services:
       - "8025:8025"
 volumes:
   postgres_data:
+  lgtm_data:

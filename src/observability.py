@@ -1,17 +1,80 @@
+import logging
 import os
+from typing import Any
 
+import sentry_sdk
 from fastapi import FastAPI
-from opentelemetry import trace
+from opentelemetry import metrics, trace
+from opentelemetry._logs import set_logger_provider
+from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
+from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
+from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
+from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler
+from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
+from opentelemetry.sdk.metrics import MeterProvider
+from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from opentelemetry.util.re import parse_env_headers
 
 from src.config import settings
+from src.database import engine
+from src.logging_config import StripInternalAttrs
 
 tracer = trace.get_tracer("satzwerk")
+
+# Health probes are hit constantly and say nothing about user-facing latency.
+_EXCLUDED_URLS = "/health"
+
+
+def _otlp_base_endpoint() -> str | None:
+    """Base OTLP/HTTP endpoint. Falls back to stripping ``/v1/traces`` off the
+    traces-only variable, so existing ``.env`` files keep working."""
+    if settings.OTEL_EXPORTER_OTLP_ENDPOINT:
+        return settings.OTEL_EXPORTER_OTLP_ENDPOINT.rstrip("/")
+    traces = settings.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+    if traces:
+        return traces.rstrip("/").removesuffix("/v1/traces")
+    return None
+
+
+def _otlp_headers() -> dict[str, str] | None:
+    if not settings.OTEL_EXPORTER_OTLP_HEADERS:
+        return None
+    return dict(parse_env_headers(settings.OTEL_EXPORTER_OTLP_HEADERS, liberal=True))
+
+
+def _scrub_event(event: Any, _hint: Any) -> Any:
+    """Last line of defence: learner drafts and identities never leave the box."""
+    request = event.get("request")
+    if isinstance(request, dict):
+        request.pop("data", None)
+        request.pop("cookies", None)
+    event.pop("user", None)
+    return event
+
+
+def _setup_sentry() -> None:
+    if not settings.SENTRY_DSN:
+        return
+    sentry_sdk.init(
+        dsn=settings.SENTRY_DSN,
+        environment=settings.ENVIRONMENT,
+        # Release comes from SENTRY_RELEASE (set it at image build time).
+        traces_sample_rate=settings.SENTRY_TRACES_SAMPLE_RATE,
+        data_collection={
+            "user_info": False,
+            "http_bodies": [],
+            "gen_ai": {"inputs": False, "outputs": False},
+            # Frame locals would include `sentence` (the learner's draft).
+            "stack_frame_variables": False,
+        },
+        before_send=_scrub_event,
+    )
 
 
 def setup_observability(app: FastAPI) -> None:
@@ -21,26 +84,73 @@ def setup_observability(app: FastAPI) -> None:
         os.environ.setdefault("LANGCHAIN_API_KEY", settings.LANGCHAIN_API_KEY)
         os.environ.setdefault("LANGCHAIN_PROJECT", settings.LANGCHAIN_PROJECT)
 
-    traces_endpoint = (
-        settings.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
-        or settings.OTEL_EXPORTER_OTLP_ENDPOINT
+    _setup_sentry()
+
+    base = _otlp_base_endpoint()
+    if not base:
+        return
+
+    # Emit stable HTTP semconv (http.server.request.duration in seconds, with
+    # http.route / http.response.status_code) instead of the legacy names.
+    # Read once, when the first instrumentor initialises.
+    os.environ.setdefault("OTEL_SEMCONV_STABILITY_OPT_IN", "http")
+    traces_endpoint = settings.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT or f"{base}/v1/traces"
+    if not traces_endpoint.endswith("/v1/traces"):
+        traces_endpoint = f"{traces_endpoint.rstrip('/')}/v1/traces"
+
+    resource = Resource.create(
+        {
+            "service.name": settings.OTEL_SERVICE_NAME,
+            "deployment.environment.name": settings.ENVIRONMENT,
+        }
     )
 
-    if traces_endpoint:
-        if not traces_endpoint.endswith("/v1/traces"):
-            traces_endpoint = f"{traces_endpoint.rstrip('/')}/v1/traces"
+    headers = _otlp_headers()
 
-        resource = Resource.create(
-            {
-                "service.name": settings.OTEL_SERVICE_NAME,
-                "deployment.environment": settings.ENVIRONMENT,
-            }
+    tracer_provider = TracerProvider(resource=resource)
+    tracer_provider.add_span_processor(
+        BatchSpanProcessor(OTLPSpanExporter(endpoint=traces_endpoint, headers=headers))
+    )
+    trace.set_tracer_provider(tracer_provider)
+
+    meter_provider = MeterProvider(
+        resource=resource,
+        metric_readers=[
+            PeriodicExportingMetricReader(
+                OTLPMetricExporter(endpoint=f"{base}/v1/metrics", headers=headers)
+            )
+        ],
+    )
+    metrics.set_meter_provider(meter_provider)
+
+    logger_provider = LoggerProvider(resource=resource)
+    logger_provider.add_log_record_processor(
+        BatchLogRecordProcessor(
+            OTLPLogExporter(endpoint=f"{base}/v1/logs", headers=headers)
         )
+    )
+    set_logger_provider(logger_provider)
+    otel_log_handler = LoggingHandler(
+        level=logging.INFO, logger_provider=logger_provider
+    )
+    otel_log_handler.addFilter(StripInternalAttrs())
+    logging.getLogger().addHandler(otel_log_handler)
 
-        provider = TracerProvider(resource=resource)
-        exporter = OTLPSpanExporter(endpoint=traces_endpoint)
-        provider.add_span_processor(BatchSpanProcessor(exporter))
-
-        trace.set_tracer_provider(provider)
-        FastAPIInstrumentor.instrument_app(app, tracer_provider=provider)
-        HTTPXClientInstrumentor().instrument(tracer_provider=provider)
+    FastAPIInstrumentor.instrument_app(
+        app,
+        tracer_provider=tracer_provider,
+        meter_provider=meter_provider,
+        excluded_urls=_EXCLUDED_URLS,
+    )
+    HTTPXClientInstrumentor().instrument(
+        tracer_provider=tracer_provider, meter_provider=meter_provider
+    )
+    SQLAlchemyInstrumentor().instrument(
+        engine=engine.sync_engine,
+        tracer_provider=tracer_provider,
+        meter_provider=meter_provider,
+        # 0.66b0 declares sqlalchemy < 2.1 and silently no-ops on 2.1.x. It only
+        # hooks core engine/pool events, which 2.1 keeps; drop this once a
+        # release widens the range.
+        skip_dep_check=True,
+    )

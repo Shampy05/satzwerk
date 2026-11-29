@@ -2,11 +2,15 @@ import litellm
 from langchain_litellm import ChatLiteLLMRouter
 from litellm.router import Router
 
+from src.ai.metrics import LLMMetricsLogger
 from src.ai.schema import Analysis, SemanticEvaluation, WritingPromptResponse
 from src.config import settings
 
 # Silently drop parameters not supported by the model (e.g. reasoning_effort on non-o1 models)
 litellm.drop_params = True
+
+if not any(isinstance(cb, LLMMetricsLogger) for cb in litellm.callbacks):
+    litellm.callbacks.append(LLMMetricsLogger())
 
 
 def _normalize_model(model: str, default_provider: str = "openai") -> str:

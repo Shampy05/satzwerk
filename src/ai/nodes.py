@@ -1,93 +1,145 @@
 from typing import cast
 
+import structlog
+
 from src.ai.constants import TAXONOMY, Language
 from src.ai.llm import structured_critic_llm, structured_generator_llm
+from src.ai.metrics import DeterministicCheck, evaluator_rejections
 from src.ai.prompts import build_critic_messages, build_generator_messages
 from src.ai.schema import Analysis, SemanticEvaluation
 from src.ai.state import State
+from src.observability import tracer
+
+log = structlog.get_logger(__name__)
 
 
 async def generator(state: State):
-    print("---Node Generator---")
-    language = state.get("language", Language.DE)
-    messages = build_generator_messages(
-        sentence=state["sentence"],
-        critique=state["critique"],
-        previous_analysis=state["analysis"],
-        cefr_level=state.get("cefr_level"),
-        language=language,
-    )
+    with tracer.start_as_current_span("ai.node.generator") as span:
+        iteration = state["iterations"] + 1
+        span.set_attribute("ai.iteration", iteration)
+        span.set_attribute("ai.has_critique", bool(state["critique"]))
 
-    result: Analysis = cast(Analysis, await structured_generator_llm.ainvoke(messages))
-    return {"analysis": result, "iterations": state["iterations"] + 1}
+        language = state.get("language", Language.DE)
+        messages = build_generator_messages(
+            sentence=state["sentence"],
+            critique=state["critique"],
+            previous_analysis=state["analysis"],
+            cefr_level=state.get("cefr_level"),
+            language=language,
+        )
+
+        result: Analysis = cast(
+            Analysis, await structured_generator_llm.ainvoke(messages)
+        )
+        span.set_attribute("ai.cards_count", len(result.cards))
+        log.debug(
+            "generator.completed", iteration=iteration, cards_count=len(result.cards)
+        )
+        return {"analysis": result, "iterations": iteration}
 
 
 def deterministic_evaluator(state: State):
-    print("---Node Evaluator---")
+    with tracer.start_as_current_span("ai.node.deterministic_evaluator") as span:
+        analysis = state["analysis"]
+        if analysis is None:
+            raise ValueError("Evaluator called before analysis was generated.")
 
-    analysis = state["analysis"]
-    if analysis is None:
-        raise ValueError("Evaluator called before analysis was generated.")
+        expected_language = state.get("language", Language.DE)
+        critiques: list[str] = []
+        failed_checks: list[DeterministicCheck] = []
 
-    expected_language = state.get("language", Language.DE)
-    critiques: list[str] = []
+        for i, card in enumerate(analysis.cards, start=1):
+            card_label = f"Card {i} ('{card.quote}')"
 
-    for i, card in enumerate(analysis.cards, start=1):
-        card_label = f"Card {i} ('{card.quote}')"
+            # Check 1: Verbatim Substring Check
+            if card.quote not in state["sentence"]:
+                failed_checks.append("verbatim")
+                critiques.append(
+                    f"{card_label}: Quote was not found verbatim in the sentence. Copy the "
+                    "exact characters from the learner's text."
+                )
 
-        # Check 1: Verbatim Substring Check
-        if card.quote not in state["sentence"]:
-            critiques.append(
-                f"{card_label}: Quote was not found verbatim in the sentence. Copy the "
-                "exact characters from the learner's text."
+            # Check 2: Leak Check (L4 != L5)
+            if card.correction.lower() in card.explanation.lower():
+                failed_checks.append("leak")
+                critiques.append(
+                    f"{card_label}: You leaked the answer '{card.correction}' inside your explanation! "
+                    "Rewrite that explanation without using that phrase."
+                )
+
+            # Check 3: No-Op Check (L5 != L2)
+            if card.quote.strip() == card.correction.strip():
+                failed_checks.append("noop")
+                critiques.append(
+                    f"{card_label}: Correction '{card.correction}' is identical to the quote."
+                    "If there is an error, the correction must differ from the quote."
+                )
+
+            # Check 4: Language Taxonomy Check
+            card_lang = TAXONOMY[card.pattern_code]["language"]
+            if card_lang != expected_language:
+                failed_checks.append("language")
+                critiques.append(
+                    f"{card_label}: Pattern code '{card.pattern_code}' belongs to language '{card_lang}', "
+                    f"but the draft language is '{expected_language}'. Choose a valid '{expected_language}' pattern code."
+                )
+
+        for check in failed_checks:
+            evaluator_rejections.add(
+                1, {"check": check, "language": str(expected_language)}
             )
 
-        # Check 2: Leak Check (L4 != L5)
-        if card.correction.lower() in card.explanation.lower():
-            critiques.append(
-                f"{card_label}: You leaked the answer '{card.correction}' inside your explanation! "
-                "Rewrite that explanation without using that phrase."
+        span.set_attribute("ai.iteration", state["iterations"])
+        span.set_attribute("ai.is_valid", not critiques)
+        span.set_attribute("ai.failed_checks", sorted(set(failed_checks)))
+
+        if critiques:
+            log.info(
+                "evaluator.rejected",
+                evaluator="deterministic",
+                checks=sorted(set(failed_checks)),
+                iteration=state["iterations"],
+                language=str(expected_language),
             )
+            return {"is_valid": False, "critique": "\n".join(critiques)}
 
-        # Check 3: No-Op Check (L5 != L2)
-        if card.quote.strip() == card.correction.strip():
-            critiques.append(
-                f"{card_label}: Correction '{card.correction}' is identical to the quote."
-                "If there is an error, the correction must differ from the quote."
-            )
-
-        # Check 4: Language Taxonomy Check
-        card_lang = TAXONOMY[card.pattern_code]["language"]
-        if card_lang != expected_language:
-            critiques.append(
-                f"{card_label}: Pattern code '{card.pattern_code}' belongs to language '{card_lang}', "
-                f"but the draft language is '{expected_language}'. Choose a valid '{expected_language}' pattern code."
-            )
-
-    if critiques:
-        return {"is_valid": False, "critique": "\n".join(critiques)}
-
-    return {"is_valid": True, "critique": ""}
+        return {"is_valid": True, "critique": ""}
 
 
 async def semantic_evaluator(state: State):
-    print("---Node Semantic Evaluator---")
-    analysis = state["analysis"]
-    if analysis is None:
-        raise ValueError("Semantic evaluator called before analysis was generated.")
+    with tracer.start_as_current_span("ai.node.semantic_evaluator") as span:
+        analysis = state["analysis"]
+        if analysis is None:
+            raise ValueError("Semantic evaluator called before analysis was generated.")
 
-    language = state.get("language", Language.DE)
-    messages = build_critic_messages(
-        sentence=state["sentence"],
-        analysis=analysis,
-        language=language,
-    )
+        language = state.get("language", Language.DE)
+        messages = build_critic_messages(
+            sentence=state["sentence"],
+            analysis=analysis,
+            language=language,
+        )
 
-    evaluation: SemanticEvaluation = cast(
-        SemanticEvaluation, await structured_critic_llm.ainvoke(messages)
-    )
+        evaluation: SemanticEvaluation = cast(
+            SemanticEvaluation, await structured_critic_llm.ainvoke(messages)
+        )
 
-    if not evaluation.is_valid and evaluation.critiques:
-        return {"is_valid": False, "critique": "\n".join(evaluation.critiques)}
+        rejected = not evaluation.is_valid and bool(evaluation.critiques)
+        span.set_attribute("ai.iteration", state["iterations"])
+        span.set_attribute("ai.is_valid", not rejected)
+        span.set_attribute("ai.critiques_count", len(evaluation.critiques))
 
-    return {"is_valid": True, "critique": ""}
+        if rejected:
+            evaluator_rejections.add(
+                1, {"check": "semantic", "language": str(language)}
+            )
+            log.info(
+                "evaluator.rejected",
+                evaluator="semantic",
+                checks=["semantic"],
+                critiques_count=len(evaluation.critiques),
+                iteration=state["iterations"],
+                language=str(language),
+            )
+            return {"is_valid": False, "critique": "\n".join(evaluation.critiques)}
+
+        return {"is_valid": True, "critique": ""}

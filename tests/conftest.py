@@ -1,4 +1,14 @@
 import asyncio
+import os
+
+# Tests must not ship telemetry or errors anywhere. Env vars beat .env in
+# pydantic-settings, and this runs before src.config is first imported.
+for _var in (
+    "OTEL_EXPORTER_OTLP_ENDPOINT",
+    "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
+    "SENTRY_DSN",
+):
+    os.environ[_var] = ""
 
 import pytest
 import valkey.asyncio as valkey

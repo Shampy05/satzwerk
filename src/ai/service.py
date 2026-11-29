@@ -1,7 +1,12 @@
 import hashlib
+import time
 from collections import Counter
 from typing import cast
 
+import sentry_sdk
+import structlog
+from langchain_core.runnables import RunnableConfig
+from opentelemetry import trace
 from pydantic import ValidationError
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -12,6 +17,12 @@ from src.ai.constants import CEFR_RANK, TAXONOMY, CEFRLevel, Language, PatternCo
 from src.ai.exceptions import CardGenerationFailedException
 from src.ai.graph import graph
 from src.ai.llm import structured_prompt_llm
+from src.ai.metrics import (
+    CacheResult,
+    analysis_failures,
+    analysis_iterations,
+    cache_lookups,
+)
 from src.ai.prompts import build_writing_prompt_messages
 from src.ai.schema import (
     Analysis,
@@ -28,6 +39,16 @@ from src.cache import valkey_client
 from src.observability import tracer
 
 DRAFT_CACHE_TTL_SECONDS = 86400
+
+log = structlog.get_logger(__name__)
+
+
+def _langsmith_config() -> RunnableConfig:
+    """Tag the LangSmith run with the OTel trace id so the two can be joined."""
+    ctx = trace.get_current_span().get_span_context()
+    if not ctx.is_valid:
+        return RunnableConfig()
+    return RunnableConfig(metadata={"otel_trace_id": format(ctx.trace_id, "032x")})
 
 
 class AIService:
@@ -52,6 +73,11 @@ class AIService:
             learner = LearnerProfile()
 
         with tracer.start_as_current_span("ai.analyze_draft") as span:
+            started = time.perf_counter()
+            labels = {
+                "language": str(learner.language),
+                "cefr": str(learner.cefr_level),
+            }
             span.set_attribute("ai.language", str(learner.language))
             span.set_attribute("ai.cefr_level", str(learner.cefr_level))
             span.set_attribute("ai.is_revision", is_revision)
@@ -60,16 +86,22 @@ class AIService:
                 sentence, learner.cefr_level, learner.language
             )
             analysis: Analysis | None = None
+            cache_result: CacheResult = "miss"
 
             try:
                 cached_payload = await valkey_client.get(cache_key)
                 if cached_payload:
                     analysis = Analysis.model_validate_json(cached_payload)
-            except (ValkeyError, ValidationError):
+                    cache_result = "hit"
+            except (ValkeyError, ValidationError) as exc:
                 analysis = None
+                cache_result = "error"
+                log.warning("cache.read_failed", error_type=type(exc).__name__)
 
+            cache_lookups.add(1, {"result": cache_result})
             span.set_attribute("ai.cache_hit", analysis is not None)
 
+            iterations = 0
             if analysis is None:
                 initial_state: State = {
                     "sentence": sentence,
@@ -81,11 +113,25 @@ class AIService:
                     "language": learner.language,
                 }
 
-                final_state: State = cast(State, await graph.ainvoke(initial_state))
-                span.set_attribute("ai.iterations", final_state.get("iterations", 0))
+                final_state: State = cast(
+                    State,
+                    await graph.ainvoke(initial_state, config=_langsmith_config()),
+                )
+                iterations = final_state.get("iterations", 0)
+                span.set_attribute("ai.iterations", iterations)
+                analysis_iterations.record(iterations, labels)
                 analysis = final_state.get("analysis")
 
                 if not analysis or not final_state.get("is_valid"):
+                    analysis_failures.add(1, labels)
+                    log.warning("analysis.failed", iterations=iterations, **labels)
+                    # A 422 AppException never reaches Sentry on its own, but it
+                    # means the LLM loop failed, so report it explicitly.
+                    sentry_sdk.capture_message(
+                        "Card generation exhausted AI_MAX_ITERATIONS",
+                        level="warning",
+                        tags={**labels, "iterations": iterations},
+                    )
                     raise CardGenerationFailedException(
                         message=f"Failed to generate a valid card after {final_state['iterations']} attempts."
                     )
@@ -96,9 +142,18 @@ class AIService:
                         analysis.model_dump_json(),
                         ex=DRAFT_CACHE_TTL_SECONDS,
                     )
-                except ValkeyError:
-                    pass
+                except ValkeyError as exc:
+                    log.warning("cache.write_failed", error_type=type(exc).__name__)
             span.set_attribute("ai.cards_count", len(analysis.cards))
+            log.info(
+                "analysis.completed",
+                cache_hit=cache_result == "hit",
+                iterations=iterations,
+                cards_count=len(analysis.cards),
+                is_revision=is_revision,
+                duration_ms=round((time.perf_counter() - started) * 1000),
+                **labels,
+            )
 
         if learner.user_id is not None and db is not None:
             if not is_revision and analysis.cards:

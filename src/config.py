@@ -34,6 +34,17 @@ class Settings(BaseSettings):
     OTEL_SERVICE_NAME: str = "satzwerk-api"
     OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: str | None = None
     OTEL_EXPORTER_OTLP_ENDPOINT: str | None = None
+    # W3C-style "key=value,key2=value2" (values URL-encoded), e.g. Grafana Cloud's
+    # "Authorization=Basic%20<base64 instance:token>". Read here so it also
+    # works from .env, which the OTel SDK itself never sees.
+    OTEL_EXPORTER_OTLP_HEADERS: str | None = None
+
+    LOG_LEVEL: str = "INFO"
+
+    SENTRY_DSN: str | None = None
+    # None disables Sentry tracing entirely (OTel owns tracing); 0.0 would still
+    # continue incoming traces. Set a rate only to send spans to Sentry as well.
+    SENTRY_TRACES_SAMPLE_RATE: float | None = None
 
 
 settings = Settings()  # pyright: ignore[reportCallIssue]

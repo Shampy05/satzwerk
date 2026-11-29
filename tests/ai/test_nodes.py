@@ -167,3 +167,70 @@ def test_evaluator_rejects_cross_language_taxonomy_code():
     result = deterministic_evaluator(state)
     assert result["is_valid"] is False
     assert "belongs to language 'de'" in result["critique"]
+
+
+class _RecordingCounter:
+    def __init__(self) -> None:
+        self.calls: list[tuple[int, dict]] = []
+
+    def add(self, amount: int, attributes: dict) -> None:
+        self.calls.append((amount, attributes))
+
+
+def test_evaluator_records_one_rejection_per_failed_check(monkeypatch):
+    counter = _RecordingCounter()
+    monkeypatch.setattr("src.ai.nodes.evaluator_rejections", counter)
+
+    leaky = GermanCard(
+        quote="zu den Bahnhof",
+        pattern_code=PatternCode.KAS_PREP,
+        explanation="Schreib zum Bahnhof.",  # leak
+        correction="zum Bahnhof",
+    )
+    wrong_language_noop = GermanCard(
+        quote="Ich gehe",
+        pattern_code=PatternCode.FR_PREP,  # French code on a German draft
+        explanation="Irrelevant.",
+        correction="Ich gehe",  # no-op
+    )
+    state: State = {
+        "sentence": "Ich gehe zu den Bahnhof.",
+        "analysis": Analysis(
+            cards=[leaky, wrong_language_noop], confirmed_hypotheses=[]
+        ),
+        "critique": "",
+        "is_valid": False,
+        "iterations": 1,
+    }
+
+    result = deterministic_evaluator(state)
+
+    assert result["is_valid"] is False
+    assert sorted(attrs["check"] for _, attrs in counter.calls) == [
+        "language",
+        "leak",
+        "noop",
+    ]
+    assert all(amount == 1 for amount, _ in counter.calls)
+    assert {attrs["language"] for _, attrs in counter.calls} == {"de"}
+
+
+def test_valid_evaluation_records_no_rejections(monkeypatch):
+    counter = _RecordingCounter()
+    monkeypatch.setattr("src.ai.nodes.evaluator_rejections", counter)
+    card = GermanCard(
+        quote="zu den Bahnhof",
+        pattern_code=PatternCode.KAS_PREP,
+        explanation="Nach festen Präpositionen verlangt das Nomen den Dativ.",
+        correction="zum Bahnhof",
+    )
+    state: State = {
+        "sentence": "Ich gehe zu den Bahnhof.",
+        "analysis": Analysis(cards=[card], confirmed_hypotheses=[]),
+        "critique": "",
+        "is_valid": False,
+        "iterations": 1,
+    }
+
+    assert deterministic_evaluator(state)["is_valid"] is True
+    assert counter.calls == []

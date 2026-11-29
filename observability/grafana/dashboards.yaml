@@ -1,0 +1,10 @@
+apiVersion: 1
+
+providers:
+  - name: Satzwerk
+    folder: Satzwerk
+    type: file
+    allowUiUpdates: true
+    options:
+      path: /otel-lgtm/satzwerk-dashboards
+      foldersFromFilesStructure: false

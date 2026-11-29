@@ -1,0 +1,27 @@
+# Where Satzwerk alerts are delivered. Provisioned by the lgtm container.
+# Locally, Grafana's SMTP points at Mailpit, so alert emails show up at
+# http://localhost:8025 instead of a real inbox. Grafana Cloud sends real email;
+# scripts/grafana_cloud_push.py creates the same contact point there.
+# The address comes from GRAFANA_ALERT_EMAIL in .env (kept out of git).
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: satzwerk-email
+    receivers:
+      - uid: satzwerk-email
+        type: email
+        disableResolveMessage: false
+        settings:
+          addresses: ${GRAFANA_ALERT_EMAIL}
+          singleEmail: true
+
+policies:
+  - orgId: 1
+    receiver: satzwerk-email
+    group_by: [grafana_folder, alertname]
+    # Wait 30s to batch alerts that fire together, re-send a still-firing
+    # alert every 4h, so one incident is a handful of emails, not hundreds.
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h

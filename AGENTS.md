@@ -45,17 +45,28 @@ LLM access goes through one `litellm.Router` (`src/ai/llm.py`) with two deployme
 
 ## Auth and access
 
-- Every `/ai/*` data endpoint requires a valid access JWT (`CurrentUser`). Only `/ai/demo` and `/health` are open. `OptionalCurrentUser` still exists in `src/auth/dependencies.py` but no route uses it.
+- Every `/ai/*` data endpoint requires a valid access JWT (`CurrentUser`). Only `/ai/demo` and `/health` (plus `/health/live`, `/health/ready`) are open. `OptionalCurrentUser` still exists in `src/auth/dependencies.py` but no route uses it.
 - `users.role` is either `"user"` or `"admin"`. `CurrentAdmin` protects `POST /auth/invites` and `DELETE /auth/invites/{id}`. Invite tokens are stored only as SHA-256 hashes, and the plaintext token is returned once, when the invite is created.
 - The first admin is created from a trusted shell, never through the API: `uv run python -m src.auth.cli bootstrap-admin <email>`. This only works for an existing, verified account, and only while no admin exists.
 - Valkey key namespaces: `email_verification:{user_id}`, `resend_lock:{user_id}`, `password_reset:{token}`, `ai:draft:…`.
+
+## Observability
+
+All three signals go through OpenTelemetry (`src/observability.py`) to one OTLP endpoint. Errors go to Sentry. Nothing exports unless `OTEL_EXPORTER_OTLP_ENDPOINT` (or the traces-only variable) or `SENTRY_DSN` is set.
+
+- **Traces:** FastAPI, httpx and SQLAlchemy are auto-instrumented. `ai.analyze_draft` wraps one `ai.node.*` span per LangGraph node. LangSmith runs carry `metadata.otel_trace_id`, so a LangSmith run and its OTel trace can be joined.
+- **Metrics:** domain instruments live in `src/ai/metrics.py`: `satzwerk.evaluator.rejections{check}`, `satzwerk.analysis.iterations`, `satzwerk.analysis.failures`, `satzwerk.cache.lookups{result}`, and `gen_ai.client.*` per Router deployment (fed by the `LLMMetricsLogger` LiteLLM callback). HTTP metrics use the stable semconv (`http.server.request.duration`). **Attributes must be low-cardinality and non-personal:** never a user id, draft, quote or correction. When you add an evaluator check, give it a `check` label so it shows up on the rejection panel.
+- **Logs:** use `structlog.get_logger(__name__)` and log **events** (`log.info("analysis.completed", iterations=n)`), never `print()`. `src/logging_config.py` renders JSON (console in development), adds `trace_id` and `span_id`, and routes uvicorn and LiteLLM through the same formatter. Field names must not collide with `LogRecord` attributes (`name`, `msg`, `args`, `module`, ...). **Never log draft text, quotes, corrections, emails or tokens.**
+- **Errors:** Sentry captures unhandled 5xx errors automatically, and `CardGenerationFailedException` explicitly (it's a 422, but it means the LLM loop failed). Ordinary `AppException` 4xx errors stay out. `data_collection` and `_scrub_event` keep request bodies, user info, frame locals and gen-AI prompts out of events.
+- **Grafana:** `observability/grafana/` is mounted into the lgtm container. It holds the "Satzwerk overview" dashboard and three alert rules (analyze-draft p95 > 15 s, 5xx ratio > 2 %, card-generation failure ratio > 10 %). `notifications.yaml` emails alerts to `GRAFANA_ALERT_EMAIL` (from `.env`, so the address stays out of git). Locally that mail goes to Mailpit. Edit the files, not the UI, so changes survive a restart.
+- **Production:** the deployed API sends OTLP to Grafana Cloud, using `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS`. `scripts/grafana_cloud_push.py` pushes the same `observability/grafana/` files to the stack through its HTTP API, swapping the datasource uids from `prometheus`/`loki` to `grafanacloud-prom`/`grafanacloud-logs`. Re-run it after editing those files. Dashboard queries must use only the `prometheus` and `loki` datasource uids so the swap keeps working.
 
 ## Commands
 
 | Task | Command |
 | :--- | :--- |
 | Install deps | `make sync` |
-| Start Postgres, Valkey, Mailpit, Jaeger | `make up` |
+| Start Postgres, Valkey, Mailpit, Grafana LGTM | `make up` |
 | Apply migrations | `make upgrade` |
 | New migration | `make migrate m="describe change"` |
 | Dev server | `make dev` |
@@ -71,8 +82,9 @@ Before finishing a change, run `uv run pyright src/`, `uv run pytest` and `make 
 - **Run pyright through `uv run`.** A bare `.venv/bin/pyright` can't find the virtualenv, so it reports dozens of false `reportMissingImports` / `reportInvalidTypeForm` errors.
 - **Tests need live services.** Any test that uses the `client`, `db_session`, `verified_user` or `unverified_user` fixture creates and drops every table in `TEST_DATABASE_URL` (`satzwerk_test`, created by `init.sql`) and flushes Valkey. Pure unit tests in `tests/ai/test_nodes.py` skip that setup. Tests patch `AIService` methods and the structured LLMs with `AsyncMock`, so they never call a real model.
 - **Schema changes need an Alembic migration** in `migrations/versions/`. The test suite builds tables from `Base.metadata`, so tests pass even when no migration exists. `migrations/env.py` reads `settings.DATABASE_URL`, and the URL in `alembic.ini` is a placeholder.
-- **Port mapping:** Postgres runs on host port `5433`. Compose maps Mailpit's SMTP to host port `1026`, which matches the `SMTP_PORT` default. Mailpit's web UI is on `8025` and Jaeger's on `16686`.
-- **`src/health.py`** defines `/health/live` and `/health/ready`, but `main.py` doesn't mount that router. Only the inline `GET /health` is live.
+- **Port mapping:** Postgres runs on host port `5433`. Compose maps Mailpit's SMTP to host port `1026`, which matches the `SMTP_PORT` default. Mailpit's web UI is on `8025`. Grafana (`grafana/otel-lgtm`: Tempo, Prometheus, Loki) is on `3000` (admin/admin) and receives OTLP on `4317`/`4318`.
+- **Tests never export telemetry.** `tests/conftest.py` blanks the OTLP endpoints and `SENTRY_DSN` before the app is imported. Keep it that way, or every test run ships spans to whatever `.env` points at.
+- **`SQLAlchemyInstrumentor` uses `skip_dep_check=True`** because 0.66b0 declares `sqlalchemy < 2.1` and otherwise silently instruments nothing. Remove the flag once a release supports 2.1.
 - **The demo UI** is one HTML/Tailwind string in `src/ai/demo_html.py`, served by `GET /ai/demo`. Its JavaScript calls `/ai/analyze-draft`, `/ai/writing_prompt` and `/ai/weaknesses` with whatever token the learner pastes in.
 
 ## Conventions

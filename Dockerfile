@@ -41,6 +41,12 @@ COPY --from=builder --chown=appuser:appgroup /app/pyproject.toml /app/pyproject.
 
 USER appuser
 
+# The image has no .git, so Sentry can't infer the release. Build with
+#   docker build --build-arg SENTRY_RELEASE=$(git rev-parse HEAD) .
+# Declared late so changing it doesn't invalidate the layers above.
+ARG SENTRY_RELEASE=""
+ENV SENTRY_RELEASE=${SENTRY_RELEASE}
+
 EXPOSE 8000
 
 # start fastapi server

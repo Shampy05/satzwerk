@@ -7,6 +7,8 @@ from src.ai.router import ai_router
 from src.auth.router import auth_router
 from src.database import engine
 from src.exceptions import AppException, app_exception_handler
+from src.health import health_router
+from src.logging_config import configure_logging
 from src.observability import setup_observability
 
 
@@ -16,11 +18,14 @@ async def lifespan(app: FastAPI):
     await engine.dispose()
 
 
+configure_logging()
+
 app = FastAPI(lifespan=lifespan)
 setup_observability(app)
 
 app.include_router(auth_router)
 app.include_router(ai_router)
+app.include_router(health_router)
 
 app.add_exception_handler(AppException, app_exception_handler)
 

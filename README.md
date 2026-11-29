@@ -136,12 +136,12 @@ The source of truth is `src/ai/constants.py`.
 ```bash
 make sync          # install runtime and dev dependencies into .venv
                    # create .env with the variables listed under "Environment"
-make up            # Postgres, Valkey, Mailpit, Jaeger
+make up            # Postgres, Valkey, Mailpit, Grafana LGTM (traces, metrics, logs)
 make upgrade       # apply Alembic migrations
 make dev           # http://localhost:8000 (docs at /docs, demo at /ai/demo)
 ```
 
-`make up` starts every service in `docker-compose.yml`, including the `api` container. If you also run `make dev` on your machine, stop that container (`docker compose stop api`) or use `docker compose up -d postgres valkey mailpit jaeger` instead.
+`make up` starts every service in `docker-compose.yml`, including the `api` container. If you also run `make dev` on your machine, stop that container (`docker compose stop api`) or use `docker compose up -d postgres valkey mailpit lgtm` instead.
 
 ### Environment
 
@@ -160,8 +160,35 @@ make dev           # http://localhost:8000 (docs at /docs, demo at /ai/demo)
 | `AI_MAX_ITERATIONS` | `3` | Most generator passes per analysis |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` / `REFRESH_TOKEN_EXPIRE_DAYS` | `30` / `7` | Token lifetimes |
 | `SMTP_HOST` / `SMTP_PORT` | `localhost` / `1026` | Mailpit from Compose. Read mail at http://localhost:8025 |
-| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | unset | e.g. `http://localhost:4318/v1/traces`. Traces show in Jaeger at http://localhost:16686 |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP base, e.g. `http://localhost:4318`. Enables traces, metrics and logs (`/v1/traces`, `/v1/metrics`, `/v1/logs`). View them in Grafana at http://localhost:3000 (admin/admin) |
+| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | unset | Traces-only override. If it is the only one set, its base is reused for metrics and logs |
+| `OTEL_EXPORTER_OTLP_HEADERS` | unset | Auth headers for a hosted backend, e.g. Grafana Cloud's `Authorization=Basic%20<base64>` |
+| `GRAFANA_ALERT_EMAIL` | `alerts@satzwerk.local` | Alert recipient. Locally Grafana's mail is caught by Mailpit (http://localhost:8025); Grafana Cloud sends real email |
+| `GRAFANA_CLOUD_URL` / `GRAFANA_CLOUD_TOKEN` | unset | Only for `scripts/grafana_cloud_push.py`: your stack URL and an Admin service account token |
+| `LOG_LEVEL` | `INFO` | Root log level. Logs are JSON unless `ENVIRONMENT=development` |
+| `SENTRY_DSN` | unset | Enables Sentry error tracking. Request bodies, user info, frame locals and LLM prompts are never sent |
+| `SENTRY_TRACES_SAMPLE_RATE` | unset | Leave unset: OTel owns tracing. Set a rate only to also send spans to Sentry |
+| `SENTRY_RELEASE` | git commit (local) | Release tag on Sentry events. The image has no `.git`, so pass it at build time: `docker build --build-arg SENTRY_RELEASE=$(git rev-parse HEAD) .` |
 | `LANGCHAIN_TRACING_V2` / `LANGCHAIN_API_KEY` / `LANGCHAIN_PROJECT` | `false` / — / `satzwerk` | Optional LangSmith tracing |
+
+### Production
+
+Wherever the API is deployed, set `ENVIRONMENT=production` (JSON logs, and Sentry's `environment` tag) and `SENTRY_DSN` (project `personal-yjy/satzwerk-api`). Build the image with `SENTRY_RELEASE` as above so each Sentry issue names the deploy that introduced it.
+
+Production telemetry goes to **Grafana Cloud** (free tier). One-time setup:
+
+1. Sign up at grafana.com. You get a stack at `https://<stack>.grafana.net`.
+2. In the Grafana Cloud portal, open your stack's **OpenTelemetry** tile, click **Configure** and generate a token. It shows two values; set both on the deployed API:
+   - `OTEL_EXPORTER_OTLP_ENDPOINT=https://otlp-gateway-prod-<region>.grafana.net/otlp`
+   - `OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic%20<base64>`
+3. In your stack's Grafana, go to **Administration → Users and access → Service accounts**, add one with the **Admin** role, and create a token for it.
+4. Put `GRAFANA_CLOUD_URL` and `GRAFANA_CLOUD_TOKEN` in `.env`, then push the dashboard, alert rules and alert email:
+
+   ```bash
+   uv run python scripts/grafana_cloud_push.py
+   ```
+
+   Re-run it whenever you change anything in `observability/grafana/`. It finds the stack's `grafanacloud-prom` and `grafanacloud-logs` datasources itself; pass `--prometheus-uid` / `--loki-uid` if yours are named differently.
 
 ### First administrator
 
@@ -191,7 +218,8 @@ Every `/ai/*` data endpoint requires `Authorization: Bearer <access_token>`.
 
 | Method | Endpoint | Auth | Description |
 | :--- | :--- | :---: | :--- |
-| `GET` | `/health` | — | Liveness check |
+| `GET` | `/health`, `/health/live` | — | Liveness check |
+| `GET` | `/health/ready` | — | Readiness check (runs `SELECT 1`; 503 if the database is down) |
 | `GET` | `/ai/demo` | — | Browser writing studio |
 | `POST` | `/ai/analyze-draft` | User | Analyse a draft and return L1–L5 cards and `confirmed_hypotheses`. Body: `sentence`, optional `target_level`, `language`, `is_revision`, `repaired_patterns` |
 | `GET` | `/ai/writing_prompt` (alias `/ai/writing-prompt`) | User | A playful writing task that targets the learner's top weaknesses. Query: `target_level`, `language` |
@@ -214,18 +242,21 @@ The interactive docs at `/docs` have the full request and response schemas.
 
 ```text
 src/
-├── ai/            # constants (taxonomy) · schema · prompts · llm · nodes · edges · graph
+├── ai/            # constants (taxonomy) · schema · prompts · llm · nodes · edges · graph · metrics
 │                  # utils (sentence locator) · service (cache, ledger) · router · demo_html
 ├── auth/          # models (User, Invite, UserErrorLedger) · router · service · security
 │                  # dependencies (CurrentUser, CurrentAdmin) · email · cli
 ├── config.py      # Settings
 ├── database.py    # async SQLAlchemy engine and Base
 ├── cache.py       # Valkey client
-├── observability.py  # OpenTelemetry and LangSmith setup
+├── observability.py  # OTel traces/metrics/logs, Sentry, LangSmith env
+├── logging_config.py # structlog JSON logs with trace ids
 └── main.py        # FastAPI app
 migrations/        # Alembic (async)
 tests/             # unit tests (tests/ai/test_nodes.py) and integration tests
 docs/              # demo guide
+observability/     # Grafana dashboard, alert rules, alert email (mounted into lgtm)
+scripts/           # grafana_cloud_push.py: same Grafana files, pushed to Grafana Cloud
 ```
 
 ---
@@ -234,4 +265,3 @@ docs/              # demo guide
 
 - **Invite-only registration.** Admins can create and revoke invites, but `/auth/register` doesn't require or use an invite yet.
 - **Guest mode removed.** Analysis and prompt generation now require a login, but the demo UI still has "guest mode" copy.
-- **Readiness probes.** `src/health.py` defines `/health/live` and `/health/ready`, but the router isn't mounted in `main.py` yet.

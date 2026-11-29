@@ -1,0 +1,106 @@
+# SLO-style alerts, provisioned into Grafana by the lgtm container.
+# Thresholds are starting points: tune them once there is real traffic.
+# Ratio rules divide by request volume, so with no traffic they evaluate to
+# NaN / no data and stay quiet (noDataState: OK).
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: satzwerk-slo
+    folder: Satzwerk
+    interval: 1m
+    rules:
+      - uid: satzwerk-analyze-p95
+        title: analyze-draft p95 latency above 15s
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: p95 of POST /ai/analyze-draft is {{ humanizeDuration $values.A.Value }}.
+          description: >-
+            Usually the LLM provider is slow or the loop is needing more
+            generator passes; check "Mean generator passes" and "LLM p95
+            latency by deployment" on the Satzwerk overview dashboard.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                histogram_quantile(0.95, sum by (le) (rate(
+                http_server_request_duration_seconds_bucket{job="satzwerk-api",http_route="/ai/analyze-draft"}[5m])))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [15] }
+
+      - uid: satzwerk-5xx-ratio
+        title: 5xx error ratio above 2%
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ humanizePercentage $values.A.Value }} of requests are failing with 5xx."
+          description: Unhandled exceptions; the matching issues are in Sentry.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                sum(rate(http_server_request_duration_seconds_count{job="satzwerk-api",http_response_status_code=~"5.."}[5m]))
+                / sum(rate(http_server_request_duration_seconds_count{job="satzwerk-api"}[5m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0.02] }
+
+      - uid: satzwerk-analysis-failure-ratio
+        title: Card generation failure ratio above 10%
+        condition: C
+        for: 15m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ humanizePercentage $values.A.Value }} of uncached analyses exhausted AI_MAX_ITERATIONS (HTTP 422)."
+          description: >-
+            The generator keeps breaking an invariant. "Evaluator rejections by
+            check" shows which one (leak, verbatim, noop, language, semantic).
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1800, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                sum(rate(satzwerk_analysis_failures_total{job="satzwerk-api"}[15m]))
+                / sum(rate(satzwerk_analysis_iterations_count{job="satzwerk-api"}[15m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0.1] }
