@@ -13,6 +13,8 @@ Reads, from the environment or ``.env``:
 
 Only the Satzwerk folder, its rule groups, the ``satzwerk-email`` contact point
 and one notification route are touched; other routes in the stack are kept.
+The default policy is pointed at ``satzwerk-email`` too, but only when it still
+holds Grafana's stock default, so alerts from outside the folder aren't silent.
 """
 
 import argparse
@@ -181,6 +183,11 @@ def push_route(client: httpx.Client) -> None:
         },
     }
     tree["routes"] = [route, *routes]
+    # Cloud's stock default contact point has no addresses, so alerts outside
+    # the Satzwerk folder (e.g. Synthetic Monitoring) would fire silently.
+    # Only replace that stock default; a receiver you chose yourself is kept.
+    if tree.get("receiver") in (None, "", "grafana-default-email"):
+        tree["receiver"] = CONTACT_POINT
     client.put("/api/v1/provisioning/policies", json=tree).raise_for_status()
 
 
