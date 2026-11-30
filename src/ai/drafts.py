@@ -14,14 +14,20 @@ import structlog
 from sqlalchemy import delete, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.ai.constants import CEFRLevel, Language, PatternCode
+from src.ai.constants import ANALYZER_VERSION, CEFRLevel, Language, PatternCode
 from src.ai.exceptions import (
     CardNotFoundException,
     CorrectionNotAvailableException,
     DraftCompletedException,
     DraftNotFoundException,
 )
-from src.ai.models import Draft, DraftCard, Submission, WritingTask
+from src.ai.models import (
+    Draft,
+    DraftCard,
+    FirstSubmissionStats,
+    Submission,
+    WritingTask,
+)
 from src.ai.schema import (
     Analysis,
     CardFeedback,
@@ -29,7 +35,7 @@ from src.ai.schema import (
     SubmissionResult,
 )
 from src.ai.service import AIService
-from src.ai.utils import locate_sentence
+from src.ai.utils import count_words, locate_sentence
 from src.ai.writing_tasks import WritingTaskService
 
 log = structlog.get_logger(__name__)
@@ -134,6 +140,22 @@ class DraftService:
         cards = await DraftService._store_submission(db, draft, 1, text, analysis)
         await AIService.record_user_error(
             db, user_id, [card.pattern_code for card in analysis.cards]
+        )
+        # Carryover (ADR 0002): counts only, and the text is available only
+        # here, so the word count is taken now. A clean Draft is still a row.
+        db.add(
+            FirstSubmissionStats(
+                user_id=user_id,
+                language=language,
+                cefr_level=cefr_level,
+                submitted_at=now,
+                word_count=count_words(text),
+                error_counts=dict(
+                    Counter(str(card.pattern_code) for card in analysis.cards)
+                ),
+                analyzer_version=ANALYZER_VERSION,
+                answers_writing_task=writing_task_id is not None,
+            )
         )
         await db.commit()
 

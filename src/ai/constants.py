@@ -1,6 +1,12 @@
 from enum import StrEnum
 from typing import TypedDict
 
+# The Analyzer version (GLOSSARY.md) stored on every carryover row and part of
+# the analysis cache key. Bump it by hand whenever a prompt, a model or the
+# evaluator loop changes which Cards are produced, so a shift in Error rates
+# isn't read as learning or forgetting (learning plan L6).
+ANALYZER_VERSION = 1
+
 
 class Language(StrEnum):
     DE = "de"

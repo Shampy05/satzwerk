@@ -30,3 +30,19 @@ def locate_sentence(text: str, quote: str) -> int:
         if quote in sentence:
             return idx
     return 0
+
+
+# A token counts as a word if it holds a letter or digit, so spaced French
+# punctuation ("Tu viens ?", "« Bonjour »") and stray dashes don't count.
+_HAS_LETTER_OR_DIGIT = re.compile(r"[^\W_]")
+
+
+def count_words(text: str) -> int:
+    """The word count behind Errors per 100 words (learning plan L4, L5).
+
+    Whitespace-separated tokens that hold a letter or digit. An elided or
+    hyphenated form (*l'homme*, *peut-être*) is one word, and the '?'s of a
+    hypothesis marker sit on its words, so they add none. Every carryover rate
+    depends on this definition: changing it needs an Analyzer version bump.
+    """
+    return sum(1 for token in text.split() if _HAS_LETTER_OR_DIGIT.search(token))

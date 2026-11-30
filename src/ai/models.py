@@ -1,8 +1,10 @@
 from datetime import datetime
 
 from sqlalchemy import (
+    Boolean,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -108,4 +110,37 @@ class DraftCard(Base):
     correction: Mapped[str] = mapped_column(Text)
     correction_revealed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=None
+    )
+
+
+class FirstSubmissionStats(Base):
+    """Carryover data from one First submission (ADR 0002). Holds no text.
+
+    Only ids, codes, counts and the Analyzer version. There is no foreign key
+    to `drafts`, so a row outlives the Draft purge, and it is kept until the
+    account is deleted. Weeks are derived from `submitted_at` when reading.
+    """
+
+    __tablename__ = "first_submission_stats"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    language: Mapped[Language] = mapped_column(String(5))
+    cefr_level: Mapped[CEFRLevel] = mapped_column(String(5))
+    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    word_count: Mapped[int] = mapped_column(Integer)
+    # Errors per pattern code, every Card counted (untreatable codes and wrong
+    # hypotheses included); `{}` for a clean Draft, which is still a row.
+    error_counts: Mapped[dict[str, int]] = mapped_column(JSONB)
+    analyzer_version: Mapped[int] = mapped_column(Integer)
+    answers_writing_task: Mapped[bool] = mapped_column(Boolean)
+
+    __table_args__ = (
+        # One learner, one language, the last N weeks (learning plan L7, L11).
+        Index(
+            "ix_first_submission_stats_user_language_time",
+            "user_id",
+            "language",
+            "submitted_at",
+        ),
     )

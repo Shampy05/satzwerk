@@ -4,7 +4,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.ai.constants import CEFRLevel, PatternCode
+from src.ai.constants import ANALYZER_VERSION, CEFRLevel, PatternCode
 from src.ai.schema import Analysis, Card
 from src.ai.service import AIService
 from src.auth.dependencies import get_optional_current_user
@@ -75,6 +75,25 @@ class TestErrorLedgerAndPrompts:
         assert first == second
         assert len(second.cards) == 1
         assert mock_graph.ainvoke.call_count == 1  # second call hit Valkey
+
+    @patch("src.ai.service.graph")
+    async def test_an_analyzer_version_bump_skips_the_old_cache(
+        self, mock_graph: AsyncMock, db_session: AsyncSession
+    ):
+        mock_graph.ainvoke = AsyncMock(
+            return_value={
+                "analysis": Analysis(cards=[], confirmed_hypotheses=[]),
+                "is_valid": True,
+                "iterations": 1,
+            }
+        )
+
+        await AIService.analyze_text("Ich gehe.", cefr_level=CEFRLevel.B1)
+        with patch("src.ai.service.ANALYZER_VERSION", ANALYZER_VERSION + 1):
+            await AIService.analyze_text("Ich gehe.", cefr_level=CEFRLevel.B1)
+
+        # Otherwise old-version Cards would be recorded under the new version.
+        assert mock_graph.ainvoke.call_count == 2
 
     @patch("src.ai.service.graph")
     async def test_analyze_text_clean_draft_with_confirmed_hypothesis(

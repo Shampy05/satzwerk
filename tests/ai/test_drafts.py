@@ -5,12 +5,12 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import String, Text, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.ai.constants import CEFRLevel, Language, PatternCode
+from src.ai.constants import ANALYZER_VERSION, CEFRLevel, Language, PatternCode
 from src.ai.drafts import DraftService, compute_repair_credits, count_forfeits
-from src.ai.models import Draft, DraftCard
+from src.ai.models import Draft, DraftCard, FirstSubmissionStats, WritingTask
 from src.ai.schema import Analysis, Card
 from src.ai.service import AIService
 from src.auth.models import User, UserErrorLedger
@@ -412,3 +412,197 @@ class TestRetention:
             select(DraftCard).where(DraftCard.id == old["cards"][0]["id"])
         )
         assert orphan is None
+
+    @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
+    async def test_purge_leaves_first_submission_stats(
+        self,
+        mock_analyze: AsyncMock,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        mock_analyze.return_value = analysis(card("a"))
+        created = (
+            await client.post(
+                "/ai/drafts", json={"text": "a"}, headers=auth(verified_user)
+            )
+        ).json()
+        expired = await db_session.get(Draft, created["draft_id"])
+        assert expired is not None
+        expired.last_submitted_at = datetime.now(UTC) - timedelta(days=31)
+        await db_session.commit()
+
+        purged = await DraftService.purge_expired(db_session, retention_days=30)
+
+        assert purged.drafts == 1
+        assert len(await stats(db_session, verified_user)) == 1
+
+
+# -- Carryover: first_submission_stats (ADR 0002, learning plan L5, L6) ----------
+
+
+async def stats(db: AsyncSession, user: User) -> list[FirstSubmissionStats]:
+    rows = await db.scalars(
+        select(FirstSubmissionStats)
+        .where(FirstSubmissionStats.user_id == user.id)
+        .order_by(FirstSubmissionStats.id)
+        .execution_options(populate_existing=True)
+    )
+    return list(rows)
+
+
+@pytest.mark.asyncio
+class TestFirstSubmissionStats:
+    @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
+    async def test_first_submission_records_one_row_without_text(
+        self,
+        mock_analyze: AsyncMock,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        mock_analyze.return_value = analysis(
+            card("Gestern ich habe"), card("Morgen ich gehe"), card("zu den", PREP)
+        )
+        response = await client.post(
+            "/ai/drafts",
+            json={
+                "text": "Gestern ich habe gelesen. Morgen ich gehe zu den Park.",
+                "language": "de",
+                "target_level": "B1",
+            },
+            headers=auth(verified_user),
+        )
+        assert response.status_code == 201
+
+        (row,) = await stats(db_session, verified_user)
+        assert row.language == Language.DE
+        assert row.cefr_level == CEFRLevel.B1
+        assert row.word_count == 10
+        assert row.error_counts == {"WO-V2": 2, "KAS-PREP": 1}
+        assert row.analyzer_version == ANALYZER_VERSION
+        assert row.answers_writing_task is False
+        assert row.submitted_at is not None
+        # Only ids, codes, counts and the version: never a string of the Draft.
+        text_columns = [
+            c.name
+            for c in FirstSubmissionStats.__table__.columns
+            if isinstance(c.type, String | Text)
+        ]
+        assert text_columns == ["language", "cefr_level"]
+
+    @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
+    async def test_clean_first_submission_still_records_a_row(
+        self,
+        mock_analyze: AsyncMock,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        mock_analyze.return_value = analysis()
+        await client.post(
+            "/ai/drafts", json={"text": "Ich gehe."}, headers=auth(verified_user)
+        )
+
+        (row,) = await stats(db_session, verified_user)
+        assert row.error_counts == {}
+        assert row.word_count == 2
+
+    @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
+    async def test_revisions_record_nothing(
+        self,
+        mock_analyze: AsyncMock,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        mock_analyze.side_effect = [analysis(card("a")), analysis(card("a"))]
+        created = await client.post(
+            "/ai/drafts", json={"text": "a"}, headers=auth(verified_user)
+        )
+        revised = await client.post(
+            f"/ai/drafts/{created.json()['draft_id']}/submissions",
+            json={"text": "a b"},
+            headers=auth(verified_user),
+        )
+        assert revised.status_code == 201
+
+        assert len(await stats(db_session, verified_user)) == 1
+
+    @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
+    async def test_records_whether_the_draft_answers_a_writing_task(
+        self,
+        mock_analyze: AsyncMock,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        mock_analyze.return_value = analysis()
+        task = WritingTask(
+            user_id=verified_user.id,
+            language=Language.FR,
+            cefr_level=CEFRLevel.A2,
+            scenario="Describe your weekend.",
+            target_patterns=[PatternCode.FR_NEG],
+        )
+        db_session.add(task)
+        await db_session.commit()
+
+        response = await client.post(
+            "/ai/drafts",
+            json={
+                "text": "Je ne suis pas allé.",
+                "language": "fr",
+                "target_level": "A2",
+                "writing_task_id": task.id,
+            },
+            headers=auth(verified_user),
+        )
+        assert response.status_code == 201
+
+        (row,) = await stats(db_session, verified_user)
+        assert row.answers_writing_task is True
+
+    @patch("src.ai.service.graph")
+    async def test_a_cache_hit_still_records_a_row(
+        self,
+        mock_graph: AsyncMock,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        mock_graph.ainvoke = AsyncMock(
+            return_value={
+                "analysis": analysis(card("zu den", PREP)),
+                "is_valid": True,
+                "iterations": 1,
+            }
+        )
+        for _ in range(2):
+            response = await client.post(
+                "/ai/drafts",
+                json={"text": "Ich gehe zu den Bahnhof."},
+                headers=auth(verified_user),
+            )
+            assert response.status_code == 201
+
+        assert mock_graph.ainvoke.call_count == 1  # the second was a cache hit
+        rows = await stats(db_session, verified_user)
+        assert [row.error_counts for row in rows] == [{"KAS-PREP": 1}] * 2
+
+    @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
+    async def test_deleting_the_user_deletes_their_rows(
+        self,
+        mock_analyze: AsyncMock,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        mock_analyze.return_value = analysis(card("a"))
+        await client.post("/ai/drafts", json={"text": "a"}, headers=auth(verified_user))
+        assert len(await stats(db_session, verified_user)) == 1
+
+        await db_session.execute(delete(User).where(User.id == verified_user.id))
+        await db_session.commit()
+
+        assert await stats(db_session, verified_user) == []

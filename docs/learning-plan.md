@@ -19,7 +19,7 @@ This plan makes Satzwerk useful for real learners, not only as a demo. The first
 | # | Decision | Why |
 | :--- | :--- | :--- |
 | L4 | Carryover is measured on **Target patterns**. For a Draft that answers a Writing Task, a check labels each Target pattern with a **Target outcome**: `correct`, `wrong` or `avoided`. Errors per 100 words across all First submissions is a secondary signal. | Errors per 100 words can't see Avoidance: a learner who stops attempting a structure looks as if they learned it. A Writing Task gives a controlled chance to produce the structure. Counting attempts for every Pattern would need a large schema change and unreliable counting by the LLM. |
-| L5 | Carryover lives in two tables that hold no text: `target_outcomes` (user, language, Pattern, week, Draft id, outcome) and `first_submission_stats` (user, language, week, word count, Errors per Pattern). Both are recorded from **First submissions only**, have **no foreign key to `drafts`**, and are kept until the account is deleted. | Cards are deleted after 30 days (ADR 0001), but carryover needs months of history. Numbers and codes alone don't reveal the learner's writing. |
+| L5 | Carryover lives in two tables that hold no text: `target_outcomes` (user, language, Pattern, week, Draft id, outcome) and `first_submission_stats` (one row per First submission: user, language, CEFR level, time, word count, Errors per Pattern, whether it answers a Writing Task). Both are recorded from **First submissions only**, have **no foreign key to `drafts`**, and are kept until the account is deleted. Weeks are derived when reading. | Cards are deleted after 30 days (ADR 0001), but carryover needs months of history. Numbers and codes alone don't reveal the learner's writing. One row per First submission never mixes Analyzer versions, and lets weeks be redefined later. |
 | L6 | Every carryover row stores an **Analyzer version**, which is bumped by hand whenever prompts or models change. The Progress view marks each bump on its timeline. | A prompt change or a model migration shifts Error rates overnight, which would look like learning or like forgetting. |
 | L7 | Carryover is shown to the learner in an **in-app Progress view** (one line per Pattern over the weeks). Grafana shows only anonymous aggregates, such as the overall share of `avoided` outcomes. | Metric attributes must never include a user id (`AGENTS.md`). With a handful of learners, carryover is personal progress, not a statistic. |
 
@@ -62,7 +62,7 @@ The author builds the golden set and the eval runner. Claude reviews the labels 
 1. **Before the first deploy** (deterministic, so none of it waits on the golden set):
    - Stage 0 of the deployment plan.
    - Sign-in and the phone layout (L15). **Done:** invite-only sign-up from an `/ai/demo?invite=` link, verification, sign-in and silent token refresh, all on the demo page.
-   - `first_submission_stats` with the Analyzer version (L5, L6).
+   - `first_submission_stats` with the Analyzer version (L5, L6). **Done:** one row per First submission (clean Drafts and cache hits included), `ANALYZER_VERSION` in `src/ai/constants.py` and in the analysis cache key.
    - Practice days and the Streak (L13).
    - **Open item, not yet agreed:** a way to delete an account (an endpoint, or a CLI for the beta). L5 keeps carryover until the account is deleted, and no such path exists yet. Every user-owned table already uses `ON DELETE CASCADE` from `users`.
 2. **Deployment Stages 1–3.** The learners start writing on the current loop. At the same time, the author builds the golden set (L16–L19).
@@ -81,6 +81,6 @@ The author builds the golden set and the eval runner. Claude reviews the labels 
 ## Invariants to add to `AGENTS.md` when the code lands
 
 - A Missing target notice is never a Card and never changes the Error Ledger.
-- Carryover rows (`target_outcomes`, `first_submission_stats`) contain only ids, codes, counts and the Analyzer version, never text.
-- Carryover is recorded from First submissions only.
-- Bump the Analyzer version whenever a prompt, a model or the evaluator loop changes what Cards are produced.
+- Carryover rows (`target_outcomes`, `first_submission_stats`) contain only ids, codes, counts and the Analyzer version, never text. *(Added for `first_submission_stats`.)*
+- Carryover is recorded from First submissions only. *(Added for `first_submission_stats`.)*
+- Bump the Analyzer version whenever a prompt, a model or the evaluator loop changes what Cards are produced. *(Added.)*

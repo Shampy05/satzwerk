@@ -13,7 +13,14 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from valkey.exceptions import ValkeyError
 
-from src.ai.constants import CEFR_RANK, TAXONOMY, CEFRLevel, Language, PatternCode
+from src.ai.constants import (
+    ANALYZER_VERSION,
+    CEFR_RANK,
+    TAXONOMY,
+    CEFRLevel,
+    Language,
+    PatternCode,
+)
 from src.ai.exceptions import CardGenerationFailedException
 from src.ai.graph import graph
 from src.ai.llm import structured_writing_task_llm
@@ -50,8 +57,9 @@ class AIService:
         cefr_level: CEFRLevel,
         language: Language = Language.DE,
     ) -> str:
+        # Versioned, so a bump never serves Cards made by an older Analyzer.
         digest = hashlib.sha256(text.strip().encode("utf-8")).hexdigest()
-        return f"ai:draft:{language}:{cefr_level}:{digest}"
+        return f"ai:draft:v{ANALYZER_VERSION}:{language}:{cefr_level}:{digest}"
 
     @staticmethod
     async def analyze_text(
