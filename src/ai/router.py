@@ -5,11 +5,13 @@ import src.ai.service as ai_service
 from src.ai.constants import Language, PatternCode
 from src.ai.demo_html import DEMO_HTML
 from src.ai.drafts import DraftService
+from src.ai.practice import PracticeService
 from src.ai.schema import (
     CreateDraftRequest,
     CreateWritingTaskRequest,
     RevealedCorrection,
     ReviseDraftRequest,
+    StreakResponse,
     SubmissionResult,
     WritingTaskResponse,
 )
@@ -81,6 +83,12 @@ async def get_user_weaknesses(
     return await ai_service.AIService.get_top_weaknesses(
         db=db, user_id=user.id, user_cefr=user.cefr_level, language=active_lang
     )
+
+
+@ai_router.get("/streak", response_model=StreakResponse, status_code=status.HTTP_200_OK)
+async def get_streak(user: CurrentUser, db: DbDep):
+    """The learner's Streak: weeks with 3+ Practice days (learning plan L13)."""
+    return await PracticeService.streak(db=db, user_id=user.id)
 
 
 @ai_router.post(

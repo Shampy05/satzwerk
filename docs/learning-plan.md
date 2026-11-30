@@ -63,7 +63,7 @@ The author builds the golden set and the eval runner. Claude reviews the labels 
    - Stage 0 of the deployment plan.
    - Sign-in and the phone layout (L15). **Done:** invite-only sign-up from an `/ai/demo?invite=` link, verification, sign-in and silent token refresh, all on the demo page.
    - `first_submission_stats` with the Analyzer version (L5, L6). **Done:** one row per First submission (clean Drafts and cache hits included), `ANALYZER_VERSION` in `src/ai/constants.py` and in the analysis cache key.
-   - Practice days and the Streak (L13).
+   - Practice days and the Streak (L13). **Done:** `practice_days` (one row per user, UTC day and language), `GET /ai/streak` over ISO weeks, and a badge on the demo page. Known gap, accepted for the beta: resubmitting unchanged text is still a Revision, and a cache hit makes it free, so it earns a Practice day without effort. Closing it would mean storing a hash of the previous text, too close to never storing Draft text.
    - **Open item, not yet agreed:** a way to delete an account (an endpoint, or a CLI for the beta). L5 keeps carryover until the account is deleted, and no such path exists yet. Every user-owned table already uses `ON DELETE CASCADE` from `users`.
 2. **Deployment Stages 1–3.** The learners start writing on the current loop. At the same time, the author builds the golden set (L16–L19).
 3. **Once the golden set passes:**

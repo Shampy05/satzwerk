@@ -95,3 +95,14 @@ class WritingTask(BaseModel):
     target_patterns: list[PatternCode] = Field(
         description="The grammar pattern codes targetted by this writing task"
     )
+
+
+class StreakResponse(BaseModel):
+    """The learner's Streak and progress towards this week's Practice days."""
+
+    streak_weeks: int = Field(
+        description="Consecutive ISO weeks with enough Practice days, ending "
+        "last week, plus this week once it has enough"
+    )
+    practice_days_this_week: int
+    days_needed: int = Field(description="Practice days that make a week count")

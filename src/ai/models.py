@@ -1,7 +1,8 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     Boolean,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -144,3 +145,20 @@ class FirstSubmissionStats(Base):
             "submitted_at",
         ),
     )
+
+
+class PracticeDay(Base):
+    """A day on which a learner submitted a Revision or Completed a Draft.
+
+    One row per user, UTC day and language, so a Streak per language stays
+    possible; the Streak itself counts distinct days. No foreign key to
+    `drafts`, so it outlives the Draft purge (learning plan L13).
+    """
+
+    __tablename__ = "practice_days"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    language: Mapped[Language] = mapped_column(String(5), primary_key=True)

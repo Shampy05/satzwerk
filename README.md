@@ -239,6 +239,7 @@ Every `/ai/*` data endpoint requires `Authorization: Bearer <access_token>`.
 | `POST` | `/ai/drafts/{id}/cards/{card_id}/correction` | User | Reveal a card's correction (L5). Only for cards of the latest submission; the reveal is recorded |
 | `POST` | `/ai/writing-tasks` | User | Generate and store a playful Writing Task that targets the learner's top weaknesses. Returns `id`, `language`, `cefr_level`, `scenario`, `target_patterns`. Body: optional `target_level`, `language` |
 | `GET` | `/ai/weaknesses` | User | Up to 3 weighted weakness codes from the ledger. Query: `language` |
+| `GET` | `/ai/streak` | User | The Streak: `streak_weeks` (consecutive ISO weeks with 3+ Practice days; the week in progress counts once it qualifies), `practice_days_this_week`, `days_needed` |
 | `POST` | `/auth/register` | — | Create an account and email a 6-digit code. Needs `invite_token`: an unused, unexpired, unrevoked Invite for the same email (else 403) |
 | `POST` | `/auth/verify-code` | — | Verify with `identifier` (email or username) and `code` |
 | `POST` | `/auth/resend-code` | — | Resend the verification code (60 s cooldown) |

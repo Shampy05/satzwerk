@@ -89,6 +89,25 @@ DEMO_HTML = r"""<!DOCTYPE html>
       text-transform: uppercase;
     }
     .account-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Streak (L13): weeks in a row, then this week's Practice days as dots. */
+    .streak-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 0 12px;
+      border: 1px solid #d5e2d6;
+      border-radius: 999px;
+      background: var(--mint);
+      color: var(--forest);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .streak-badge.hidden { display: none; }
+    .streak-dots { display: inline-flex; gap: 3px; }
+    .streak-dot { width: 7px; height: 7px; border-radius: 999px; border: 1.5px solid var(--forest); opacity: .4; }
+    .streak-dot.is-on { background: var(--forest); opacity: 1; }
     .quiet-btn {
       min-height: 40px;
       padding: 0 14px;
@@ -259,7 +278,8 @@ DEMO_HTML = r"""<!DOCTYPE html>
     @media (max-width: 640px) {
       /* Brand and account on the first row, the language and level pills under them. */
       header.max-w-2xl { padding-top: 16px; padding-bottom: 16px; flex-wrap: wrap; row-gap: 14px; }
-      .account-btn { order: 2; margin-left: auto; padding: 4px; }
+      .header-account { order: 2; margin-left: auto; }
+      .account-btn { padding: 4px; }
       .account-name { display: none; }
       .studio-controls { order: 3; width: 100%; justify-content: space-between; align-items: flex-end; }
       .lang-btn, .cefr-btn { min-height: 40px; padding-left: 12px; padding-right: 12px; font-size: 13px; }
@@ -408,6 +428,14 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
     </div>
 
+    <div class="header-account flex items-center gap-2">
+    <!-- Streak (L13), filled in by fetchStreak() -->
+    <span id="streakBadge" class="streak-badge hidden">
+      <span id="streakText" class="sr-only"></span>
+      <span id="streakWeeks" aria-hidden="true"></span>
+      <span id="streakDots" class="streak-dots" aria-hidden="true"></span>
+    </span>
+
     <!-- Account: opens the drawer with the Error Ledger and Log out -->
     <button
       id="accountBtn"
@@ -421,6 +449,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
       <span id="accountInitial" class="account-avatar" aria-hidden="true"></span>
       <span id="accountName" class="account-name">Account</span>
     </button>
+    </div>
   </header>
 
   <main class="max-w-2xl mx-auto px-4 pb-16 space-y-5">
@@ -897,10 +926,42 @@ DEMO_HTML = r"""<!DOCTYPE html>
         lastUserId = data.id;
         renderAccount();
         fetchWeaknesses();
+        fetchStreak();
       } catch (err) {
         if (err instanceof SessionExpired) return;
         document.getElementById('ledgerBadges').innerHTML = `<span class="text-rose-600">${escapeHtml(err.message)}</span>`;
       }
+    }
+
+    // The Streak badge: fetched after sign-in and after every Submission.
+    async function fetchStreak() {
+      try {
+        const res = await api('/ai/streak');
+        renderStreak(res.ok ? await readJson(res) : null);
+      } catch (err) {
+        if (!(err instanceof SessionExpired)) renderStreak(null);
+      }
+    }
+
+    function renderStreak(streak) {
+      const badge = document.getElementById('streakBadge');
+      badge.classList.toggle('hidden', !streak);
+      if (!streak) return;
+      const weeks = streak.streak_weeks;
+      const days = streak.practice_days_this_week;
+      const needed = streak.days_needed;
+      const label = `${weeks === 0 ? 'No Streak yet' : `${weeks}-week Streak`}. `
+        + `${days} of ${needed} Practice ${needed === 1 ? 'day' : 'days'} this week.`;
+      badge.title = label;
+      document.getElementById('streakText').textContent = label;
+      document.getElementById('streakWeeks').textContent = `${weeks} wk`;
+      document.getElementById('streakDots').replaceChildren(
+        ...Array.from({ length: needed }, (_, i) => {
+          const dot = document.createElement('span');
+          dot.className = i < days ? 'streak-dot is-on' : 'streak-dot';
+          return dot;
+        })
+      );
     }
 
     function renderAccount() {
@@ -930,6 +991,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
       saveSession(null);
       account = null;
       renderAccount();
+      renderStreak(null);
       setDrawerOpen(false);
       showAuth('signin', message);
     }
@@ -1186,6 +1248,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
         }
 
         fetchWeaknesses();
+        fetchStreak();
 
         if (data.confirmed_hypotheses && data.confirmed_hypotheses.length > 0) {
           const pills = data.confirmed_hypotheses.map(

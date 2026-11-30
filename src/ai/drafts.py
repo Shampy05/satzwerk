@@ -28,6 +28,7 @@ from src.ai.models import (
     Submission,
     WritingTask,
 )
+from src.ai.practice import PracticeService
 from src.ai.schema import (
     Analysis,
     CardFeedback,
@@ -157,6 +158,9 @@ class DraftService:
                 answers_writing_task=writing_task_id is not None,
             )
         )
+        if draft.completed_at is not None:
+            # A clean First submission Completes the Draft: a Practice day.
+            await PracticeService.record(db, user_id, language, now)
         await db.commit()
 
         log.info(
@@ -197,6 +201,8 @@ class DraftService:
         await AIService.record_user_error(db, user_id, list(Counter(lost).elements()))
 
         now = _now()
+        # Every Revision is a Practice day (learning plan L13).
+        await PracticeService.record(db, user_id, draft.language, now)
         draft.repair_credits = new_credits
         draft.last_submitted_at = now
         if not cards:
