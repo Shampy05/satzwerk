@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import PostgresDsn
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -24,6 +26,9 @@ class Settings(BaseSettings):
     SMTP_PORT: int = 1026
     SMTP_USER: str | None = None
     SMTP_PASSWORD: str | None = None
+    # "tls": implicit TLS (usually port 465). "starttls": upgrade a plain
+    # connection (usually 587). "none": plain SMTP, for local Mailpit only.
+    SMTP_SECURITY: Literal["none", "starttls", "tls"] = "none"
     EMAILS_FROM_EMAIL: str = "noreply@satzwerk.local"
 
     OPENAI_LLM_MODEL: str = "openai/gpt-4o-mini"

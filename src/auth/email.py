@@ -5,6 +5,20 @@ import aiosmtplib
 from src.config import settings
 
 
+async def _send(message: EmailMessage) -> None:
+    # start_tls is always explicit: left as None, aiosmtplib upgrades whenever
+    # the server offers STARTTLS, so "none" would not mean none.
+    await aiosmtplib.send(
+        message,
+        hostname=settings.SMTP_HOST,
+        port=settings.SMTP_PORT,
+        username=settings.SMTP_USER,
+        password=settings.SMTP_PASSWORD,
+        use_tls=settings.SMTP_SECURITY == "tls",
+        start_tls=settings.SMTP_SECURITY == "starttls",
+    )
+
+
 class EmailService:
     async def send_verification_code(self, email_to: str, code: str):
         message = EmailMessage()
@@ -33,14 +47,7 @@ class EmailService:
             subtype="html",
         )
 
-        await aiosmtplib.send(
-            message,
-            hostname=settings.SMTP_HOST,
-            port=settings.SMTP_PORT,
-            username=settings.SMTP_USER,
-            password=settings.SMTP_PASSWORD,
-            use_tls=False,
-        )
+        await _send(message)
 
     async def send_password_reset_email(self, email_to: str, link: str):
 
@@ -54,14 +61,7 @@ class EmailService:
             f"Click the link to reset your password: {link}", subtype="html"
         )
 
-        await aiosmtplib.send(
-            message,
-            hostname=settings.SMTP_HOST,
-            port=settings.SMTP_PORT,
-            username=settings.SMTP_USER,
-            password=settings.SMTP_PASSWORD,
-            use_tls=False,
-        )
+        await _send(message)
 
 
 email_service = EmailService()
