@@ -100,3 +100,33 @@ _Avoid_: writing prompt, prompt, exercise
 **Target pattern**:
 A Pattern that a Writing Task requires the learner to produce.
 _Avoid_: weakness (they are chosen from Weaknesses today, but the terms are independent)
+
+**Review pattern**:
+A Target pattern chosen because the learner has produced it before and hasn't been tested on it for the longest, rather than because it is a Weakness.
+_Avoid_: revision pattern (Revision means a later Submission)
+
+**Target outcome**:
+Whether a Submission produced a Target pattern correctly, wrongly, or not at all (avoided).
+_Avoid_: attempt, score
+
+**Missing target**:
+A notice that a Submission avoided one of its Target patterns; it names the structure, gives no Correction, and is not a Card.
+_Avoid_: missing card, avoidance error
+
+## Progress
+
+**Carryover**:
+A learner producing a Pattern correctly, without help, in later Drafts; measured from First submissions over the weeks.
+_Avoid_: improvement, learning gain, retention (Retention means coming back)
+
+**Analyzer version**:
+The version of the feedback pipeline (prompts, models, evaluator loop) that produced a Submission's Cards and Target outcomes.
+_Avoid_: model version, prompt version
+
+**Practice day**:
+A day on which the learner submitted at least one Revision or Completed a Draft.
+_Avoid_: active day, session
+
+**Streak**:
+The number of consecutive weeks in which the learner had at least three Practice days.
+_Avoid_: daily streak

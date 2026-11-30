@@ -25,7 +25,7 @@ The Error Ledger only means something if Repairs are real, and until now the bro
 
 ## Consequences
 
-- **Avoidance is credited as a Repair.** A learner who deletes the faulty Sentence, or rewrites it so the structure isn't needed, is credited as if they had produced it. Telling the two apart would need a critic that compares two Submissions, which is a new LLM check with its own false positives. Revisit this once there is data on how often it happens.
+- **Avoidance is credited as a Repair.** A learner who deletes the faulty Sentence, or rewrites it so the structure isn't needed, is credited as if they had produced it. Telling the two apart would need a critic that compares two Submissions, which is a new LLM check with its own false positives. Revisit this once there is data on how often it happens. ADR 0003 closes this gap for the Target patterns of Drafts that answer a Writing Task.
 - `is_revision` and `repaired_patterns` disappear from the API, and the demo UI fetches the Correction instead of reading it from the response.
 - Gating L5 adds no LLM calls. The Correction is still generated in the Submission's existing loop.
 - An Error of the same Pattern that is new in a Revision hides a real fix. If the learner fixes one `WO-V2` Error but introduces another, the count stays the same and no Repair is credited. Like the forfeit rule, this errs toward under-crediting.

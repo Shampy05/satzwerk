@@ -4,7 +4,7 @@ Status: agreed design, not yet implemented. Written 2026-11-29 from a design-rev
 
 This is Satzwerk's first production deployment. The goal is real users at very low scale: an invite-only beta of roughly 5–50 learners. The deployment also has to work as a credential that recruiters and interviewers can inspect in this public repo. Hosting is paid from **$40/month of Google Cloud credits** (Google AI Ultra, via the Google Developer Program). The same budget must also host a second project, the Hansard RAG platform.
 
-Work ships in stages (see [Stages](#stages)). Each stage writes its own ADRs in `docs/adr/` when it makes the decision.
+Work ships in stages (see [Stages](#stages)). Each stage writes its own ADRs in `docs/adr/` when it makes the decision. Learner-facing features are planned separately in [`learning-plan.md`](learning-plan.md). Its first build step (sign-in, carryover stats, Streaks) lands alongside Stage 0, before Stage 1.
 
 ## Architecture
 
@@ -93,7 +93,7 @@ Estimated monthly cost: Cloud SQL about $9.40, Cloud Run about $0 (inside the fr
 | D28 | Three spend guards: a **GCP billing budget** at $40 with alerts at 50/90/100% (in Terraform), a **hard monthly limit** on the OpenAI project, and the existing Grafana $5-per-24h LLM spend alert. | With credits, overspend is silent until they run out, and the endpoint is public. |
 | D29 | **No continuous uptime pings.** Availability is covered by the per-deploy smoke test, the Grafana 5xx and p95 alerts on real traffic, and a billing alert on Cloud Run vCPU-seconds. | With instance-based billing, each request keeps a container alive for about 15 minutes. A 5-minute ping keeps it alive all month (about $40). Even an hourly ping goes over the free tier. |
 | D30 | **LangSmith tracing off in prod.** Use it locally and with the golden set only. | Traces contain learners' full drafts, which breaks the project's own logging rule. |
-| D31 | A **privacy page** listing every processor and what it receives (OpenAI, Google Cloud, Upstash, Resend, Sentry, Grafana Cloud), linked from the invite email. It also states that a Draft's Cards (quotes and corrections) are kept for 30 days after its last Submission (ADR 0001), and that a Writing Task (its scenario and the Target patterns chosen from the learner's Weaknesses) is kept for 30 days, or for as long as a Draft that answers it. | UK GDPR applies to real UK/EU users. |
+| D31 | A **privacy page** listing every processor and what it receives (OpenAI, Google Cloud, Upstash, Resend, Sentry, Grafana Cloud), linked from the invite email. It also states that a Draft's Cards (quotes and corrections) are kept for 30 days after its last Submission (ADR 0001), and that a Writing Task (its scenario and the Target patterns chosen from the learner's Weaknesses) is kept for 30 days, or for as long as a Draft that answers it. It also states that carryover rows (weekly word counts, Error counts per Pattern and Target outcomes, with no text; ADR 0002) are kept until the account is deleted. | UK GDPR applies to real UK/EU users. |
 | D32 | The password-reset link uses a new `PUBLIC_BASE_URL` setting and goes to a minimal **API-served page** at `GET /auth/reset-password`. **No CORS.** | The only UI is served by the API, so everything is same-origin. Add CORS only when a separate frontend exists. |
 
 ## Stages
@@ -120,7 +120,7 @@ Both items break the API and need schema changes. Doing them before the first de
   - A `writing_tasks` table. `GET /ai/writing-task` became `POST /ai/writing-tasks`, because generating a task now creates a row, and it returns the task's `id`.
   - An optional `writing_task_id` on `POST /ai/drafts`, checked to belong to the same user and to match the Draft's language and CEFR level (404 / 409). Many Drafts may answer one task.
   - `purge-drafts` also deletes Writing Tasks past retention that no remaining Draft answers (D31).
-  - This keeps the beta's Draft → Writing Task links, which can't be filled in afterwards. The check for whether each Target pattern was actually produced (an LLM check per Submission) is deferred to Later.
+  - This keeps the beta's Draft → Writing Task links, which can't be filled in afterwards. The check for whether each Target pattern was actually produced (an LLM check per Submission) is planned in [`learning-plan.md`](learning-plan.md) (ADR 0003), after the golden set.
 
 ### Stage 0: Prod-readiness (this repo)
 
@@ -151,7 +151,7 @@ Both items break the API and need schema changes. Doing them before the first de
 - Runtime and deploy service accounts with least-privilege IAM.
 - `satzwerk` database and user, secrets in Secret Manager.
 - Cloud Run service (D10) and `satzwerk-migrate` job.
-- A `satzwerk-purge-drafts` Cloud Run job (same image, `python -m src.ai.cli purge-drafts`), triggered daily by Cloud Scheduler. The free tier covers 3 Scheduler jobs per billing account, and Hansard will share them. It enforces the 30-day retention in ADR 0001 and D31.
+- A `satzwerk-purge-drafts` Cloud Run job (same image, `python -m src.ai.cli purge-drafts`), triggered daily by Cloud Scheduler. The free tier covers 3 Scheduler jobs per billing account, and Hansard will share them. It enforces the 30-day retention in ADR 0001 and D31. Once the weekly digest ships (learning plan L14), a `satzwerk-weekly-digest` job uses the second Scheduler job, leaving one for Hansard.
 - Manual first deploy, then bootstrap the first admin (D22).
 - ADRs: instance-based billing, prod-only environment, no uptime pings.
 
@@ -181,7 +181,6 @@ Both items break the API and need schema changes. Doing them before the first de
 - **Gemini migration, gated by evaluation.** Run the golden set against Gemini models, and switch only if the answer-leak rate and critic false-rejection rate hold. The LLM would then be paid from the same credits.
 - **Move the Hansard RAG project** into `hansard-prod`.
 - **A staging environment**, when budget allows.
-- **Target-pattern attempt check.** Use the stored Draft → Writing Task link to detect when a learner avoids a Target pattern rather than producing it. This is the follow-up to the avoidance limitation in ADR 0001.
 - **A separate frontend**, which also brings CORS back.
 
 ## Facts to verify before relying on them
