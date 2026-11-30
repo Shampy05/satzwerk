@@ -42,6 +42,9 @@ WORKDIR /app
 COPY --from=builder --chown=appuser:appgroup /app/.venv /app/.venv
 COPY --from=builder --chown=appuser:appgroup /app/src /app/src
 COPY --from=builder --chown=appuser:appgroup /app/pyproject.toml /app/pyproject.toml
+# The satzwerk-migrate job runs `alembic upgrade head` from this same image.
+COPY --from=builder --chown=appuser:appgroup /app/alembic.ini /app/alembic.ini
+COPY --from=builder --chown=appuser:appgroup /app/migrations /app/migrations
 
 USER appuser
 
