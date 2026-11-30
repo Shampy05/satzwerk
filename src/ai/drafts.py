@@ -1,0 +1,309 @@
+"""Server-owned Draft history and Repair accounting (ADR 0001).
+
+The server keeps every Submission's Cards, so it decides what was Repaired.
+The client never claims a Repair, and L5 is only served on request, so a
+reveal is always recorded.
+"""
+
+from collections import Counter
+from collections.abc import Mapping
+from datetime import UTC, datetime, timedelta
+
+import structlog
+from sqlalchemy import delete, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.ai.constants import CEFRLevel, Language, PatternCode
+from src.ai.exceptions import (
+    CardNotFoundException,
+    CorrectionNotAvailableException,
+    DraftCompletedException,
+    DraftNotFoundException,
+)
+from src.ai.models import Draft, DraftCard, Submission
+from src.ai.schema import (
+    Analysis,
+    CardFeedback,
+    RevealedCorrection,
+    SubmissionResult,
+)
+from src.ai.service import AIService
+from src.ai.utils import locate_sentence
+
+log = structlog.get_logger(__name__)
+
+
+def compute_repair_credits(
+    first: Mapping[str, int],
+    latest: Mapping[str, int],
+    forfeits: Mapping[str, int],
+) -> dict[str, int]:
+    """Repairs a Draft has earned, per pattern code.
+
+    `first` and `latest` count Errors per code in the First and latest
+    Submission. `forfeits` counts revealed Corrections whose Card is gone from
+    the latest Submission (revealed, then fixed). Only First-submission Errors
+    can be Repaired, so errors new in a Revision only ever reduce the credit.
+    """
+    credits: dict[str, int] = {}
+    for code, first_count in first.items():
+        fixed = max(0, first_count - latest.get(code, 0))
+        credit = max(0, fixed - min(forfeits.get(code, 0), first_count))
+        if credit:
+            credits[code] = credit
+    return credits
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+class DraftService:
+    @staticmethod
+    async def create(
+        db: AsyncSession,
+        user_id: int,
+        text: str,
+        cefr_level: CEFRLevel,
+        language: Language,
+    ) -> SubmissionResult:
+        """First submission: creates the Draft and records its Errors."""
+        analysis = await AIService.analyze_text(
+            text, cefr_level=cefr_level, language=language
+        )
+
+        now = _now()
+        draft = Draft(
+            user_id=user_id,
+            language=language,
+            cefr_level=cefr_level,
+            repair_credits={},
+            last_submitted_at=now,
+            completed_at=None if analysis.cards else now,
+        )
+        db.add(draft)
+        await db.flush()
+
+        cards = await DraftService._store_submission(db, draft, 1, text, analysis)
+        await AIService.record_user_error(
+            db, user_id, [card.pattern_code for card in analysis.cards]
+        )
+        await db.commit()
+
+        log.info(
+            "draft.submitted",
+            submission_number=1,
+            cards_count=len(cards),
+            completed=draft.completed_at is not None,
+            language=str(language),
+        )
+        return DraftService._result(draft, 1, cards, analysis)
+
+    @staticmethod
+    async def revise(
+        db: AsyncSession, user_id: int, draft_id: int, text: str
+    ) -> SubmissionResult:
+        """A Revision: stores its Cards and settles the Draft's Repairs."""
+        draft = await DraftService._get_owned(db, user_id, draft_id)
+        if draft.completed_at is not None:
+            raise DraftCompletedException()
+
+        # The LLM loop runs without holding the row lock. The checks are
+        # repeated under the lock below.
+        analysis = await AIService.analyze_text(
+            text, cefr_level=draft.cefr_level, language=draft.language
+        )
+
+        draft = await DraftService._get_owned(db, user_id, draft_id, lock=True)
+        if draft.completed_at is not None:
+            raise DraftCompletedException()
+
+        number = (await DraftService._latest_number(db, draft.id)) + 1
+        cards = await DraftService._store_submission(db, draft, number, text, analysis)
+
+        new_credits = await DraftService._compute_credits(db, draft.id, cards)
+        earned, lost = DraftService._credit_changes(draft.repair_credits, new_credits)
+        await AIService.remove_user_errors(db, user_id, earned)
+        await AIService.record_user_error(db, user_id, list(Counter(lost).elements()))
+
+        now = _now()
+        draft.repair_credits = new_credits
+        draft.last_submitted_at = now
+        if not cards:
+            draft.completed_at = now
+        await db.commit()
+
+        log.info(
+            "draft.submitted",
+            submission_number=number,
+            cards_count=len(cards),
+            completed=draft.completed_at is not None,
+            repairs_earned=sum(earned.values()),
+            repairs_lost=sum(lost.values()),
+            language=str(draft.language),
+        )
+        return DraftService._result(draft, number, cards, analysis)
+
+    @staticmethod
+    async def reveal_correction(
+        db: AsyncSession, user_id: int, draft_id: int, card_id: int
+    ) -> RevealedCorrection:
+        """Serve L5 and record the reveal.
+
+        Only Cards of an open Draft's latest Submission can be revealed, so a
+        reveal always concerns an Error that is still present. Whether it
+        forfeits a Repair is settled at the next Revision.
+        """
+        draft = await DraftService._get_owned(db, user_id, draft_id, lock=True)
+
+        row = (
+            await db.execute(
+                select(DraftCard, Submission.number)
+                .join(Submission, DraftCard.submission_id == Submission.id)
+                .where(DraftCard.id == card_id, Submission.draft_id == draft.id)
+            )
+        ).one_or_none()
+        if row is None:
+            raise CardNotFoundException()
+        card, number = row
+
+        if (
+            draft.completed_at is not None
+            or number != await DraftService._latest_number(db, draft.id)
+        ):
+            raise CorrectionNotAvailableException()
+
+        if card.correction_revealed_at is None:
+            card.correction_revealed_at = _now()
+            await db.commit()
+            log.info("draft.correction_revealed", language=str(draft.language))
+
+        return RevealedCorrection(card_id=card.id, correction=card.correction)
+
+    @staticmethod
+    async def purge_expired(db: AsyncSession, retention_days: int) -> int:
+        """Delete Drafts (and their Submissions and Cards) past retention."""
+        cutoff = _now() - timedelta(days=retention_days)
+        result = await db.execute(delete(Draft).where(Draft.last_submitted_at < cutoff))
+        await db.commit()
+        deleted: int = getattr(result, "rowcount", 0) or 0
+        log.info("drafts.purged", count=deleted, retention_days=retention_days)
+        return deleted
+
+    # -- internals -----------------------------------------------------------
+
+    @staticmethod
+    async def _get_owned(
+        db: AsyncSession, user_id: int, draft_id: int, lock: bool = False
+    ) -> Draft:
+        stmt = select(Draft).where(Draft.id == draft_id, Draft.user_id == user_id)
+        if lock:
+            stmt = stmt.with_for_update().execution_options(populate_existing=True)
+        draft = await db.scalar(stmt)
+        if draft is None:
+            # Someone else's Draft is indistinguishable from a missing one.
+            raise DraftNotFoundException()
+        return draft
+
+    @staticmethod
+    async def _latest_number(db: AsyncSession, draft_id: int) -> int:
+        latest = await db.scalar(
+            select(func.max(Submission.number)).where(Submission.draft_id == draft_id)
+        )
+        return latest or 0
+
+    @staticmethod
+    async def _store_submission(
+        db: AsyncSession, draft: Draft, number: int, text: str, analysis: Analysis
+    ) -> list[DraftCard]:
+        submission = Submission(draft_id=draft.id, number=number)
+        db.add(submission)
+        await db.flush()
+
+        cards = [
+            DraftCard(
+                submission_id=submission.id,
+                position=position,
+                sentence_index=locate_sentence(text=text, quote=card.quote),
+                quote=card.quote,
+                pattern_code=card.pattern_code,
+                explanation=card.explanation,
+                correction=card.correction,
+            )
+            for position, card in enumerate(analysis.cards)
+        ]
+        db.add_all(cards)
+        await db.flush()
+        return cards
+
+    @staticmethod
+    async def _compute_credits(
+        db: AsyncSession, draft_id: int, latest_cards: list[DraftCard]
+    ) -> dict[str, int]:
+        first_codes = (
+            await db.scalars(
+                select(DraftCard.pattern_code)
+                .join(Submission, DraftCard.submission_id == Submission.id)
+                .where(Submission.draft_id == draft_id, Submission.number == 1)
+            )
+        ).all()
+        revealed = (
+            await db.scalars(
+                select(DraftCard)
+                .join(Submission, DraftCard.submission_id == Submission.id)
+                .where(
+                    Submission.draft_id == draft_id,
+                    DraftCard.correction_revealed_at.is_not(None),
+                )
+            )
+        ).all()
+
+        still_present = {(c.pattern_code, c.quote) for c in latest_cards}
+        # The same Error revealed in two Submissions is one forfeit, and a
+        # Card that is still present has not been fixed yet, so no forfeit.
+        forfeited = {
+            (c.pattern_code, c.quote)
+            for c in revealed
+            if (c.pattern_code, c.quote) not in still_present
+        }
+        return compute_repair_credits(
+            first=Counter(str(code) for code in first_codes),
+            latest=Counter(str(c.pattern_code) for c in latest_cards),
+            forfeits=Counter(str(code) for code, _ in forfeited),
+        )
+
+    @staticmethod
+    def _credit_changes(
+        old: Mapping[str, int], new: Mapping[str, int]
+    ) -> tuple[dict[PatternCode, int], dict[PatternCode, int]]:
+        """Split a change in credit into Repairs earned and Repairs lost."""
+        earned: dict[PatternCode, int] = {}
+        lost: dict[PatternCode, int] = {}
+        for code in set(old) | set(new):
+            delta = new.get(code, 0) - old.get(code, 0)
+            if delta > 0:
+                earned[PatternCode(code)] = delta
+            elif delta < 0:
+                lost[PatternCode(code)] = -delta
+        return earned, lost
+
+    @staticmethod
+    def _result(
+        draft: Draft, number: int, cards: list[DraftCard], analysis: Analysis
+    ) -> SubmissionResult:
+        return SubmissionResult(
+            draft_id=draft.id,
+            submission_number=number,
+            completed=draft.completed_at is not None,
+            cards=[
+                CardFeedback(
+                    id=card.id,
+                    sentence_index=card.sentence_index,
+                    quote=card.quote,
+                    pattern_code=card.pattern_code,
+                    explanation=card.explanation,
+                )
+                for card in cards
+            ],
+            confirmed_hypotheses=analysis.confirmed_hypotheses,
+        )

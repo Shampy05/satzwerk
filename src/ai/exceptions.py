@@ -10,3 +10,29 @@ class CardGenerationFailedException(AppException):
         status_code: int = status.HTTP_422_UNPROCESSABLE_CONTENT,
     ) -> None:
         super().__init__(message, status_code)
+
+
+class DraftNotFoundException(AppException):
+    def __init__(self) -> None:
+        super().__init__("Draft not found.", status.HTTP_404_NOT_FOUND)
+
+
+class DraftCompletedException(AppException):
+    def __init__(self) -> None:
+        super().__init__(
+            "This draft is already completed and accepts no further submissions.",
+            status.HTTP_409_CONFLICT,
+        )
+
+
+class CardNotFoundException(AppException):
+    def __init__(self) -> None:
+        super().__init__("Card not found.", status.HTTP_404_NOT_FOUND)
+
+
+class CorrectionNotAvailableException(AppException):
+    def __init__(self) -> None:
+        super().__init__(
+            "Corrections can only be revealed for cards of an open draft's latest submission.",
+            status.HTTP_409_CONFLICT,
+        )

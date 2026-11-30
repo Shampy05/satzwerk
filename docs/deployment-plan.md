@@ -110,7 +110,7 @@ Both items break the API and need schema changes. Doing them before the first de
   - TAXONOMY `hint` → `summary` (and the demo UI's copy of it).
   - `/ai/writing_prompt` and its `/ai/writing-prompt` alias → `/ai/writing-task`, `WritingPromptResponse` → `WritingTask`, and its `prompt` field → `scenario`.
   - AGENTS.md: the Ladder opens at L2 (which includes L1), then escalates one Rung per request.
-- **Server-owned Draft history** ([ADR 0001](adr/0001-server-owned-draft-history.md)):
+- **Server-owned Draft history** (done; [ADR 0001](adr/0001-server-owned-draft-history.md)):
   - `drafts` and stored Cards, `POST /ai/drafts`, `POST /ai/drafts/{id}/submissions`, and L5 gating.
   - Per-Error Repair accounting that follows the latest Submission.
   - 30-day retention of Cards.
@@ -150,6 +150,7 @@ Both items break the API and need schema changes. Doing them before the first de
 - Runtime and deploy service accounts with least-privilege IAM.
 - `satzwerk` database and user, secrets in Secret Manager.
 - Cloud Run service (D10) and `satzwerk-migrate` job.
+- A `satzwerk-purge-drafts` Cloud Run job (same image, `python -m src.ai.cli purge-drafts`), triggered daily by Cloud Scheduler. The free tier covers 3 Scheduler jobs per billing account, and Hansard will share them. It enforces the 30-day retention in ADR 0001 and D31.
 - Manual first deploy, then bootstrap the first admin (D22).
 - ADRs: instance-based billing, prod-only environment, no uptime pings.
 

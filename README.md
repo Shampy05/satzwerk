@@ -34,9 +34,9 @@ Learners often have **declarative knowledge** of a rule (they can pass a multipl
    - **L2 Underline:** the exact verbatim words (`quote`)
    - **L3 Category:** a taxonomy badge such as `WO-VF` or `FR-AUX` (`pattern_code`)
    - **L4 Explanation:** how the rule works, without giving away the answer (`explanation`)
-   - **L5 Rewrite:** the corrected form (`correction`)
-4. **Revise.** The learner resubmits as a revision until no cards remain. Revisions never add to the ledger, and patterns the learner has fixed are subtracted from it.
-5. **Error Ledger.** Counts of each learner's errors per pattern over time. They are weighted toward gaps at or below the learner's CEFR level and feed back into step 1.
+   - **L5 Rewrite:** the corrected form (`correction`), served only on request so the server can record the reveal
+4. **Revise.** The learner resubmits as a revision until no cards remain. The server keeps each draft's history and works out the repairs itself: every first-submission error the learner fixes without revealing its correction comes off the ledger, and comes back if the error reappears. Errors that are new in a revision are never recorded ([ADR 0001](docs/adr/0001-server-owned-draft-history.md)).
+5. **Error Ledger.** Counts of each learner's unrepaired errors per pattern. They are weighted toward gaps at or below the learner's CEFR level and feed back into step 1.
 
 ---
 
@@ -221,7 +221,9 @@ Every `/ai/*` data endpoint requires `Authorization: Bearer <access_token>`.
 | `GET` | `/health`, `/health/live` | — | Liveness check |
 | `GET` | `/health/ready` | — | Readiness check (runs `SELECT 1`; 503 if the database is down) |
 | `GET` | `/ai/demo` | — | Browser writing studio |
-| `POST` | `/ai/analyze-draft` | User | Analyse a draft and return L1–L5 cards and `confirmed_hypotheses`. Body: `draft`, optional `target_level`, `language`, `is_revision`, `repaired_patterns` |
+| `POST` | `/ai/drafts` | User | First submission: creates a Draft and returns its cards (L1–L4, each with an `id`) and `confirmed_hypotheses`. Body: `text`, optional `target_level`, `language` |
+| `POST` | `/ai/drafts/{id}/submissions` | User | A revision of an open Draft. The server works out what was repaired. Body: `text`. 409 once the Draft is completed |
+| `POST` | `/ai/drafts/{id}/cards/{card_id}/correction` | User | Reveal a card's correction (L5). Only for cards of the latest submission; the reveal is recorded |
 | `GET` | `/ai/writing-task` | User | A playful writing task (`scenario`, `target_patterns`) that targets the learner's top weaknesses. Query: `target_level`, `language` |
 | `GET` | `/ai/weaknesses` | User | Up to 3 weighted weakness codes from the ledger. Query: `language` |
 | `POST` | `/auth/register` | — | Create an account and email a 6-digit code |

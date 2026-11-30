@@ -419,6 +419,9 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
     let attemptNumber = 1;
     let isRevision = false;
+    // The server owns the Draft: the first check creates it, and every later
+    // check is a Revision of it. Corrections (L5) are fetched on request.
+    let draftId = null;
 
     function escapeHtml(str) {
       return String(str)
@@ -505,6 +508,8 @@ DEMO_HTML = r"""<!DOCTYPE html>
     function resetDraftAttempt() {
       attemptNumber = 1;
       isRevision = false;
+      draftId = null;
+      window._lastCards = [];
       updateAttemptUI();
       document.getElementById('resultsSection').classList.add('hidden');
       document.getElementById('noticeBanner').classList.add('hidden');
@@ -654,22 +659,15 @@ DEMO_HTML = r"""<!DOCTYPE html>
       cardsContainer.innerHTML = '';
 
       try {
-        const repairedPatterns = (isRevision && window._lastCards)
-          ? window._lastCards
-              .filter((_, idx) => !(window._revealedRung5 && window._revealedRung5.has(idx)))
-              .map(c => c.pattern_code)
-          : [];
+        const url = draftId === null ? '/ai/drafts' : `/ai/drafts/${draftId}/submissions`;
+        const body = draftId === null
+          ? { text: text, target_level: level, language: lang }
+          : { text: text };
 
-        const response = await fetch('/ai/analyze-draft', {
+        const response = await fetch(url, {
           method: 'POST',
           headers: getHeaders(),
-          body: JSON.stringify({
-            draft: text,
-            target_level: level,
-            language: lang,
-            is_revision: isRevision,
-            repaired_patterns: repairedPatterns
-          })
+          body: JSON.stringify(body)
         });
 
         const data = await response.json();
@@ -689,19 +687,20 @@ DEMO_HTML = r"""<!DOCTYPE html>
           confirmedBanner.classList.remove('hidden');
         }
 
-        if (!data.cards || data.cards.length === 0) {
+        if (data.completed || !data.cards || data.cards.length === 0) {
           notice.className = "p-4 rounded-2xl text-sm border bg-emerald-50 border-emerald-200/80 text-emerald-900 block";
           notice.innerHTML = isRevision
             ? `<strong>All fixed on Attempt #${attemptNumber}!</strong> Great job correcting your draft.`
             : `<strong>Looks great!</strong> No grammar errors found.`;
           attemptNumber = 1;
           isRevision = false;
+          draftId = null;
           window._lastCards = [];
-          window._revealedRung5 = new Set();
           updateAttemptUI();
           return;
         }
 
+        draftId = data.draft_id;
         attemptNumber += 1;
         isRevision = true;
         updateAttemptUI();
@@ -710,7 +709,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
         resultsSection.classList.remove('hidden');
 
         window._lastCards = data.cards;
-        window._revealedRung5 = new Set();
 
         data.cards.forEach((card, idx) => {
           const meta = TAXONOMY_DESCRIPTIONS[card.pattern_code] || { name: card.pattern_code, cefr: "?", summary: "" };
@@ -773,7 +771,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
             <!-- L5: Correction (Hidden initially) -->
             <div id="rung5-${idx}" class="hidden-rung p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/60 flex items-center justify-between gap-2">
               <span class="text-xs font-medium text-emerald-800">Correction</span>
-              <span class="font-mono text-sm font-medium text-emerald-900">${escapeHtml(card.correction)}</span>
+              <span id="correction-${idx}" class="font-mono text-sm font-medium text-emerald-900"></span>
             </div>
 
             <!-- Initial Step Button -->
@@ -802,7 +800,25 @@ DEMO_HTML = r"""<!DOCTYPE html>
       }
     }
 
-    function revealRung(cardIdx, rungNumber) {
+    async function revealRung(cardIdx, rungNumber) {
+      if (rungNumber === 5) {
+        // L5 comes from the server, which records the reveal: fixing this
+        // Error afterwards earns no Repair.
+        const card = window._lastCards && window._lastCards[cardIdx];
+        const target = document.getElementById(`correction-${cardIdx}`);
+        if (!card || draftId === null || !target) return;
+        try {
+          const res = await fetch(`/ai/drafts/${draftId}/cards/${card.id}/correction`, {
+            method: 'POST',
+            headers: getHeaders()
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.message || data.detail || 'Could not load the correction.');
+          target.textContent = data.correction;
+        } catch (err) {
+          target.textContent = err.message;
+        }
+      }
       const rungEl = document.getElementById(`rung${rungNumber}-${cardIdx}`);
       if (rungEl) rungEl.classList.remove('hidden-rung');
       if (rungNumber === 3) {
@@ -812,8 +828,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
         const btn4 = document.getElementById(`btnRung4-${cardIdx}`);
         if (btn4) btn4.classList.add('hidden');
       } else if (rungNumber === 5) {
-        if (!window._revealedRung5) window._revealedRung5 = new Set();
-        window._revealedRung5.add(cardIdx);
         const btn5 = document.getElementById(`btnRung5-${cardIdx}`);
         if (btn5) btn5.classList.add('hidden');
       }

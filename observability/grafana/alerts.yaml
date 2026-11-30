@@ -11,7 +11,7 @@ groups:
     interval: 1m
     rules:
       - uid: satzwerk-analyze-p95
-        title: analyze-draft p95 latency above 15s
+        title: draft submission p95 latency above 15s
         condition: C
         for: 10m
         noDataState: OK
@@ -19,7 +19,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: p95 of POST /ai/analyze-draft is {{ humanizeDuration $values.A.Value }}.
+          summary: p95 of draft submissions (POST /ai/drafts and /ai/drafts/{id}/submissions) is {{ humanizeDuration $values.A.Value }}.
           description: >-
             Usually the LLM provider is slow or the loop is needing more
             generator passes; check "Mean generator passes" and "LLM p95
@@ -33,7 +33,7 @@ groups:
               instant: true
               expr: >-
                 histogram_quantile(0.95, sum by (le) (rate(
-                http_server_request_duration_seconds_bucket{job="satzwerk-api",http_route="/ai/analyze-draft"}[5m])))
+                http_server_request_duration_seconds_bucket{job="satzwerk-api",http_route=~"/ai/drafts(/.+/submissions)?"}[5m])))
           - refId: C
             datasourceUid: __expr__
             model:

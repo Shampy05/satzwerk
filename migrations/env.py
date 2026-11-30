@@ -6,6 +6,7 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+import src.ai.models
 import src.auth.models  # noqa
 from src.config import settings
 from src.database import Base

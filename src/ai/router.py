@@ -4,10 +4,12 @@ from fastapi.responses import HTMLResponse
 import src.ai.service as ai_service
 from src.ai.constants import CEFRLevel, Language, PatternCode
 from src.ai.demo_html import DEMO_HTML
+from src.ai.drafts import DraftService
 from src.ai.schema import (
-    AnalyzeDraftRequest,
-    LearnerProfile,
-    LocatedAnalysis,
+    CreateDraftRequest,
+    RevealedCorrection,
+    ReviseDraftRequest,
+    SubmissionResult,
     WritingTask,
 )
 from src.auth.dependencies import CurrentUser
@@ -22,20 +24,44 @@ async def demo_ui():
 
 
 @ai_router.post(
-    "/analyze-draft",
-    response_model=LocatedAnalysis,
+    "/drafts",
+    response_model=SubmissionResult,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_draft(payload: CreateDraftRequest, user: CurrentUser, db: DbDep):
+    """First submission of a new Draft. Cards carry L1–L4 only."""
+    return await DraftService.create(
+        db=db,
+        user_id=user.id,
+        text=payload.text,
+        cefr_level=payload.target_level or user.cefr_level,
+        language=payload.language or user.target_language,
+    )
+
+
+@ai_router.post(
+    "/drafts/{draft_id}/submissions",
+    response_model=SubmissionResult,
+    status_code=status.HTTP_201_CREATED,
+)
+async def revise_draft(
+    draft_id: int, payload: ReviseDraftRequest, user: CurrentUser, db: DbDep
+):
+    """A Revision of an open Draft. Repairs are settled on the server."""
+    return await DraftService.revise(
+        db=db, user_id=user.id, draft_id=draft_id, text=payload.text
+    )
+
+
+@ai_router.post(
+    "/drafts/{draft_id}/cards/{card_id}/correction",
+    response_model=RevealedCorrection,
     status_code=status.HTTP_200_OK,
 )
-async def analyze_draft(payload: AnalyzeDraftRequest, user: CurrentUser, db: DbDep):
-    cefr_level = payload.target_level or user.cefr_level
-    language = payload.language or user.target_language
-    learner = LearnerProfile(user_id=user.id, cefr_level=cefr_level, language=language)
-    return await ai_service.AIService.analyze_draft(
-        draft=payload.draft,
-        learner=learner,
-        db=db,
-        is_revision=payload.is_revision,
-        repaired_patterns=payload.repaired_patterns,
+async def reveal_correction(draft_id: int, card_id: int, user: CurrentUser, db: DbDep):
+    """L5. Recorded, because fixing a revealed Error earns no Repair."""
+    return await DraftService.reveal_correction(
+        db=db, user_id=user.id, draft_id=draft_id, card_id=card_id
     )
 
 

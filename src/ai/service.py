@@ -24,16 +24,8 @@ from src.ai.metrics import (
     cache_lookups,
 )
 from src.ai.prompts import build_writing_task_messages
-from src.ai.schema import (
-    Analysis,
-    Card,
-    LearnerProfile,
-    LocatedAnalysis,
-    LocatedCard,
-    WritingTask,
-)
+from src.ai.schema import Analysis, WritingTask
 from src.ai.state import State
-from src.ai.utils import locate_sentence
 from src.auth.models import UserErrorLedger
 from src.cache import valkey_client
 from src.observability import tracer
@@ -54,37 +46,30 @@ def _langsmith_config() -> RunnableConfig:
 class AIService:
     @staticmethod
     def _draft_cache_key(
-        draft: str,
+        text: str,
         cefr_level: CEFRLevel,
         language: Language = Language.DE,
     ) -> str:
-        digest = hashlib.sha256(draft.strip().encode("utf-8")).hexdigest()
+        digest = hashlib.sha256(text.strip().encode("utf-8")).hexdigest()
         return f"ai:draft:{language}:{cefr_level}:{digest}"
 
     @staticmethod
-    async def analyze_draft(
-        draft: str,
-        learner: LearnerProfile | None = None,
-        db: AsyncSession | None = None,
-        is_revision: bool = False,
-        repaired_patterns: list[PatternCode] | None = None,
-    ) -> LocatedAnalysis:
-        if learner is None:
-            learner = LearnerProfile()
+    async def analyze_text(
+        text: str,
+        cefr_level: CEFRLevel = CEFRLevel.A1,
+        language: Language = Language.DE,
+    ) -> Analysis:
+        """Produce validated Cards for one Submission's text (cache, then graph).
 
+        Pure analysis: nothing here touches the Error Ledger or stored Drafts.
+        """
         with tracer.start_as_current_span("ai.analyze_draft") as span:
             started = time.perf_counter()
-            labels = {
-                "language": str(learner.language),
-                "cefr": str(learner.cefr_level),
-            }
-            span.set_attribute("ai.language", str(learner.language))
-            span.set_attribute("ai.cefr_level", str(learner.cefr_level))
-            span.set_attribute("ai.is_revision", is_revision)
+            labels = {"language": str(language), "cefr": str(cefr_level)}
+            span.set_attribute("ai.language", str(language))
+            span.set_attribute("ai.cefr_level", str(cefr_level))
 
-            cache_key = AIService._draft_cache_key(
-                draft, learner.cefr_level, learner.language
-            )
+            cache_key = AIService._draft_cache_key(text, cefr_level, language)
             analysis: Analysis | None = None
             cache_result: CacheResult = "miss"
 
@@ -104,13 +89,13 @@ class AIService:
             iterations = 0
             if analysis is None:
                 initial_state: State = {
-                    "draft": draft,
+                    "draft": text,
                     "analysis": None,
                     "is_valid": False,
                     "critique": "",
                     "iterations": 0,
-                    "cefr_level": learner.cefr_level,
-                    "language": learner.language,
+                    "cefr_level": cefr_level,
+                    "language": language,
                 }
 
                 final_state: State = cast(
@@ -150,50 +135,20 @@ class AIService:
                 cache_hit=cache_result == "hit",
                 iterations=iterations,
                 cards_count=len(analysis.cards),
-                is_revision=is_revision,
                 duration_ms=round((time.perf_counter() - started) * 1000),
                 **labels,
             )
-
-        if learner.user_id is not None and db is not None:
-            if not is_revision and analysis.cards:
-                await AIService.record_user_error(
-                    db=db, user_id=learner.user_id, cards=analysis.cards
-                )
-            elif is_revision and repaired_patterns:
-                remaining = {card.pattern_code for card in analysis.cards}
-                healed = [code for code in repaired_patterns if code not in remaining]
-
-                if healed:
-                    await AIService.heal_user_errors(
-                        db=db, user_id=learner.user_id, patterns=healed
-                    )
-        if not analysis.cards:
-            return LocatedAnalysis(
-                cards=[],
-                confirmed_hypotheses=analysis.confirmed_hypotheses,
-            )
-
-        located_cards = [
-            LocatedCard.from_card(
-                card, sentence_index=locate_sentence(text=draft, quote=card.quote)
-            )
-            for card in analysis.cards
-        ]
-
-        return LocatedAnalysis(
-            cards=located_cards,
-            confirmed_hypotheses=analysis.confirmed_hypotheses,
-        )
+        return analysis
 
     @staticmethod
     async def record_user_error(
-        db: AsyncSession, user_id: int, cards: list[Card]
+        db: AsyncSession, user_id: int, codes: list[PatternCode]
     ) -> None:
-        if not cards:
+        """Add one Error per code to the Error Ledger. The caller commits."""
+        if not codes:
             return
 
-        counts = Counter(card.pattern_code for card in cards)
+        counts = Counter(codes)
 
         stmt = pg_insert(UserErrorLedger).values(
             [
@@ -216,7 +171,34 @@ class AIService:
         )
 
         await db.execute(stmt)
-        await db.commit()
+
+    @staticmethod
+    async def remove_user_errors(
+        db: AsyncSession, user_id: int, counts: dict[PatternCode, int]
+    ) -> None:
+        """Take Repaired Errors off the Error Ledger. The caller commits.
+
+        Rows that reach zero are deleted, so they drop out of the Weaknesses.
+        """
+        if not counts:
+            return
+
+        for code, count in counts.items():
+            await db.execute(
+                update(UserErrorLedger)
+                .where(
+                    UserErrorLedger.user_id == user_id,
+                    UserErrorLedger.pattern_code == code,
+                )
+                .values(error_count=UserErrorLedger.error_count - count)
+            )
+
+        await db.execute(
+            delete(UserErrorLedger).where(
+                UserErrorLedger.user_id == user_id,
+                UserErrorLedger.error_count <= 0,
+            )
+        )
 
     @staticmethod
     async def get_top_weaknesses(
@@ -267,30 +249,3 @@ class AIService:
             cefr_level=user_cefr, target_patterns=weaknesses, language=language
         )
         return cast(WritingTask, await structured_writing_task_llm.ainvoke(messages))
-
-    @staticmethod
-    async def heal_user_errors(
-        db: AsyncSession, user_id: int, patterns: list[PatternCode]
-    ) -> None:
-        if not patterns:
-            return
-
-        counts = Counter(patterns)
-        for code, count in counts.items():
-            await db.execute(
-                update(UserErrorLedger)
-                .where(
-                    UserErrorLedger.user_id == user_id,
-                    UserErrorLedger.pattern_code == code,
-                )
-                .values(error_count=UserErrorLedger.error_count - count)
-            )
-
-        await db.execute(
-            delete(UserErrorLedger).where(
-                UserErrorLedger.user_id == user_id,
-                UserErrorLedger.error_count <= 0,
-            )
-        )
-
-        await db.commit()

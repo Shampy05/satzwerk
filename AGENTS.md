@@ -29,17 +29,30 @@ These rules are the product. A change that breaks one is a regression, even if e
 
 ## Analysis pipeline
 
-`AIService.analyze_draft` (`src/ai/service.py`) runs this sequence:
+`AIService.analyze_text` (`src/ai/service.py`) turns one Submission's text into validated Cards. It never touches the ledger or stored Drafts:
 
-1. **Cache lookup** in Valkey at `ai:draft:{language}:{cefr_level}:{sha256(draft.strip())}` (TTL 24 h). A cache hit skips the graph, but ledger updates still run.
+1. **Cache lookup** in Valkey at `ai:draft:{language}:{cefr_level}:{sha256(text.strip())}` (TTL 24 h). A cache hit skips the graph.
 2. **LangGraph loop** (`src/ai/graph.py`): `generator → deterministic_evaluator → semantic_evaluator → END`. When either evaluator fails a check, its critique goes back to `generator`, until `AI_MAX_ITERATIONS` is reached.
    - `deterministic_evaluator` (`src/ai/nodes.py`) is pure Python and uses no tokens. It runs four checks per card: verbatim quote, leak (`correction.lower() in explanation.lower()`), no-op, and that the pattern code matches the draft's language. Run cheap checks here first, then spend critic calls.
    - `semantic_evaluator` calls a second model (`CRITIC_LLM_MODEL`, temperature 0) to check three things: hypothesis-marker coverage, accuracy of the L3 code, and that cards aren't stylistic false positives.
    - If the loop runs out of iterations without a valid result, the service raises `CardGenerationFailedException` (HTTP 422). Valid analyses are written to the cache.
-3. **Ledger update** (only when a user is attached):
-   - On a first submission (`is_revision=False`), `record_user_error` upserts per-pattern counts with `INSERT … ON CONFLICT (uq_user_pattern) DO UPDATE`.
-   - On a revision (`is_revision=True`), `heal_user_errors` decrements each code in `repaired_patterns` that no longer appears in the new cards, and deletes rows whose count drops to ≤ 0. A revision never adds counts.
-4. **Location:** each `Card` becomes a `LocatedCard` with its `sentence_index`.
+
+## Drafts and the Error Ledger
+
+The server owns each Draft's history (`src/ai/drafts.py`, [ADR 0001](docs/adr/0001-server-owned-draft-history.md)). The client never says what it repaired, and a change that lets it do so again is a regression.
+
+- **Endpoints:**
+  - `POST /ai/drafts` is the First submission. It creates the Draft and fixes its language and CEFR level.
+  - `POST /ai/drafts/{id}/submissions` is a Revision. It returns 409 once the Draft is Completed.
+  - `POST /ai/drafts/{id}/cards/{card_id}/correction` serves L5.
+
+  Submission responses carry **L1–L4 only**. Someone else's Draft returns 404.
+- **Storage:** `drafts`, `submissions` and `draft_cards` (`src/ai/models.py`). The Draft text is never stored, only its Cards. `sentence_index` is computed with `locate_sentence` when a Card is stored.
+- **First submission:** `record_user_error` adds every Card's pattern with `INSERT … ON CONFLICT (uq_user_pattern) DO UPDATE`. Only First-submission Errors ever enter the ledger.
+- **Revision:** `compute_repair_credits` gives, per pattern, `max(0, fixed − forfeits)`, where `fixed = first_count − latest_count`. `Draft.repair_credits` stores what was already credited, and each Revision applies only the difference. A gain calls `remove_user_errors` (rows at ≤ 0 are deleted). A loss, meaning the Error came back, calls `record_user_error` again. So a Revision can raise counts again, but never above what its First submission recorded.
+- **Forfeits:** a revealed Correction forfeits a Repair only once its Card (same pattern and exact quote) is gone from the latest Submission. Corrections can only be revealed on Cards of an open Draft's latest Submission. A reveal changes nothing in the ledger by itself.
+- **Concurrency:** the LLM loop runs without a lock. Writing a Revision or a reveal takes `SELECT … FOR UPDATE` on the Draft row and re-checks that it is still open.
+- **Retention:** `uv run python -m src.ai.cli purge-drafts` deletes Drafts whose last Submission is older than `DRAFT_RETENTION_DAYS` (30). Their Submissions and Cards go with them through `ON DELETE CASCADE`. Production runs it on a schedule.
 
 Weakness ranking (`get_top_weaknesses`) leaves out codes from the other language and codes with `treatable == False` (`WORTW`, `SONST`, `FR-LEX`, `FR-AUTRE`). It doubles the score of a pattern whose CEFR level is at or below the learner's level, then returns the top 3. `generate_writing_task` feeds those codes into a playful 1–2 sentence English scenario that requires the target structures.
 
@@ -60,7 +73,7 @@ All three signals go through OpenTelemetry (`src/observability.py`) to one OTLP 
 - **Metrics:** domain instruments live in `src/ai/metrics.py`: `satzwerk.evaluator.rejections{check}`, `satzwerk.analysis.iterations`, `satzwerk.analysis.failures`, `satzwerk.cache.lookups{result}`, `satzwerk.llm.cost` (USD from LiteLLM's `response_cost`, per deployment; unpriced models are not counted), and `gen_ai.client.*` per Router deployment (fed by the `LLMMetricsLogger` LiteLLM callback). HTTP metrics use the stable semconv (`http.server.request.duration`). **Attributes must be low-cardinality and non-personal:** never a user id, draft, quote or correction. When you add an evaluator check, give it a `check` label so it shows up on the rejection panel.
 - **Logs:** use `structlog.get_logger(__name__)` and log **events** (`log.info("analysis.completed", iterations=n)`), never `print()`. `src/logging_config.py` renders JSON (console in development), adds `trace_id` and `span_id`, and routes uvicorn and LiteLLM through the same formatter. Field names must not collide with `LogRecord` attributes (`name`, `msg`, `args`, `module`, ...). **Never log draft text, quotes, corrections, emails or tokens.**
 - **Errors:** Sentry captures unhandled 5xx errors automatically, and `CardGenerationFailedException` explicitly (it's a 422, but it means the LLM loop failed). Ordinary `AppException` 4xx errors stay out. `data_collection` and `_scrub_event` keep request bodies, user info, frame locals and gen-AI prompts out of events.
-- **Grafana:** `observability/grafana/` is mounted into the lgtm container. It holds the "Satzwerk overview" dashboard and four alert rules (analyze-draft p95 > 15 s, 5xx ratio > 2 %, card-generation failure ratio > 10 %, LLM spend > $5 per rolling 24 h). `notifications.yaml` emails alerts to `GRAFANA_ALERT_EMAIL` (from `.env`, so the address stays out of git). Locally that mail goes to Mailpit. Edit the files, not the UI, so changes survive a restart.
+- **Grafana:** `observability/grafana/` is mounted into the lgtm container. It holds the "Satzwerk overview" dashboard and four alert rules (draft-submission p95 > 15 s, 5xx ratio > 2 %, card-generation failure ratio > 10 %, LLM spend > $5 per rolling 24 h). `notifications.yaml` emails alerts to `GRAFANA_ALERT_EMAIL` (from `.env`, so the address stays out of git). Locally that mail goes to Mailpit. Edit the files, not the UI, so changes survive a restart.
 - **Production:** the deployed API sends OTLP to Grafana Cloud, using `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_HEADERS`. `scripts/grafana_cloud_push.py` pushes the same `observability/grafana/` files to the stack through its HTTP API, swapping the datasource uids from `prometheus`/`loki` to `grafanacloud-prom`/`grafanacloud-logs`. Re-run it after editing those files. Dashboard queries must use only the `prometheus` and `loki` datasource uids so the swap keeps working.
 
 ## Commands
@@ -87,7 +100,7 @@ Before finishing a change, run `uv run pyright src/`, `uv run pytest` and `make 
 - **Port mapping:** Postgres runs on host port `5433`. Compose maps Mailpit's SMTP to host port `1026`, which matches the `SMTP_PORT` default. Mailpit's web UI is on `8025`. Grafana (`grafana/otel-lgtm`: Tempo, Prometheus, Loki) is on `3000` (admin/admin) and receives OTLP on `4317`/`4318`.
 - **Tests never export telemetry.** `tests/conftest.py` blanks the OTLP endpoints and `SENTRY_DSN` before the app is imported. Keep it that way, or every test run ships spans to whatever `.env` points at.
 - **`SQLAlchemyInstrumentor` uses `skip_dep_check=True`** because 0.66b0 declares `sqlalchemy < 2.1` and otherwise silently instruments nothing. Remove the flag once a release supports 2.1.
-- **The demo UI** is one HTML/Tailwind string in `src/ai/demo_html.py`, served by `GET /ai/demo`. Its JavaScript calls `/ai/analyze-draft`, `/ai/writing-task` and `/ai/weaknesses` with whatever token the learner pastes in.
+- **The demo UI** is one HTML/Tailwind string in `src/ai/demo_html.py`, served by `GET /ai/demo`. Its JavaScript calls the `/ai/drafts` endpoints, `/ai/writing-task` and `/ai/weaknesses` with whatever token the learner pastes in.
 
 ## Conventions
 

@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     CRITIC_LLM_MODEL: str = "openai/gpt-4o-mini"
     LLM_TEMPERATURE: float = 1.0
     AI_MAX_ITERATIONS: int = 3
+    # Drafts (with their stored Cards) are deleted this long after their last
+    # Submission. The privacy page states this period (ADR 0001).
+    DRAFT_RETENTION_DAYS: int = 30
 
     LANGCHAIN_TRACING_V2: str = "false"
     LANGCHAIN_API_KEY: str | None = None

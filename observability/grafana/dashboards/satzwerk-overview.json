@@ -101,7 +101,7 @@
     {
       "type": "timeseries",
       "title": "p95 latency by route",
-      "description": "Alert: /ai/analyze-draft p95 > 15s for 10m.",
+      "description": "Alert: draft submission (POST /ai/drafts, /ai/drafts/{id}/submissions) p95 > 15s for 10m.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

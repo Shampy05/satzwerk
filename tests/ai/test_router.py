@@ -5,88 +5,11 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.ai.constants import CEFRLevel, PatternCode
-from src.ai.schema import (
-    Analysis,
-    Card,
-    LearnerProfile,
-    LocatedAnalysis,
-    WritingTask,
-)
+from src.ai.schema import Analysis, Card, WritingTask
 from src.ai.service import AIService
 from src.auth.dependencies import get_optional_current_user
 from src.auth.models import User
 from src.auth.security import create_tokens
-
-
-@pytest.mark.asyncio
-class TestAnalyzeDraftAuth:
-    @patch("src.ai.service.AIService.analyze_draft", new_callable=AsyncMock)
-    async def test_analyze_draft_requires_authentication(
-        self, mock_analyze: AsyncMock, client: AsyncClient
-    ):
-        response = await client.post(
-            "/ai/analyze-draft",
-            json={"draft": "Ich gehe heute nach Hause."},
-        )
-
-        assert response.status_code == 401
-        mock_analyze.assert_not_called()
-
-    @patch("src.ai.service.AIService.analyze_draft", new_callable=AsyncMock)
-    async def test_analyze_draft_authenticated_user(
-        self, mock_analyze: AsyncMock, client: AsyncClient, verified_user: User
-    ):
-        mock_analyze.return_value = LocatedAnalysis(cards=[], confirmed_hypotheses=[])
-        access_token, _ = create_tokens(subject=verified_user.id)
-
-        response = await client.post(
-            "/ai/analyze-draft",
-            json={"draft": "Ich gehe heute nach Hause."},
-            headers={"Authorization": f"Bearer {access_token}"},
-        )
-
-        assert response.status_code == 200
-        mock_analyze.assert_called_once()
-        _, kwargs = mock_analyze.call_args
-        learner: LearnerProfile = kwargs["learner"]
-        assert learner.user_id == verified_user.id
-        assert learner.cefr_level == verified_user.cefr_level
-
-    @patch("src.ai.service.AIService.analyze_draft", new_callable=AsyncMock)
-    async def test_analyze_draft_with_target_level_override(
-        self, mock_analyze: AsyncMock, client: AsyncClient, verified_user: User
-    ):
-        mock_analyze.return_value = LocatedAnalysis(cards=[], confirmed_hypotheses=[])
-        access_token, _ = create_tokens(subject=verified_user.id)
-
-        response = await client.post(
-            "/ai/analyze-draft",
-            json={
-                "draft": "Ich gehe heute nach Hause.",
-                "target_level": "B2",
-            },
-            headers={"Authorization": f"Bearer {access_token}"},
-        )
-
-        assert response.status_code == 200
-        mock_analyze.assert_called_once()
-        _, kwargs = mock_analyze.call_args
-        learner: LearnerProfile = kwargs["learner"]
-        assert learner.user_id == verified_user.id
-        assert learner.cefr_level == CEFRLevel.B2
-
-    @patch("src.ai.service.AIService.analyze_draft", new_callable=AsyncMock)
-    async def test_analyze_draft_rejects_invalid_token(
-        self, mock_analyze: AsyncMock, client: AsyncClient
-    ):
-        response = await client.post(
-            "/ai/analyze-draft",
-            json={"draft": "Ich gehe heute nach Hause."},
-            headers={"Authorization": "Bearer not_a_valid_token_xyz"},
-        )
-
-        assert response.status_code == 401
-        mock_analyze.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -104,43 +27,14 @@ class TestErrorLedgerAndPrompts:
         verified_user.cefr_level = CEFRLevel.B1
         await db_session.commit()
 
-        draft_1_cards = [
-            Card(
-                quote="a",
-                pattern_code=PatternCode.KAS_GEN,
-                explanation="hint",
-                correction="b",
-            ),
-            Card(
-                quote="c",
-                pattern_code=PatternCode.KAS_GEN,
-                explanation="hint",
-                correction="d",
-            ),
-            Card(
-                quote="e",
-                pattern_code=PatternCode.WORTW,
-                explanation="hint",
-                correction="f",
-            ),
-        ]
-        draft_2_cards = [
-            Card(
-                quote="g",
-                pattern_code=PatternCode.WO_V2,
-                explanation="hint",
-                correction="h",
-            ),
-            Card(
-                quote="i",
-                pattern_code=PatternCode.WO_V2,
-                explanation="hint",
-                correction="j",
-            ),
-        ]
-
-        await AIService.record_user_error(db_session, verified_user.id, draft_1_cards)
-        await AIService.record_user_error(db_session, verified_user.id, draft_2_cards)
+        await AIService.record_user_error(
+            db_session,
+            verified_user.id,
+            [PatternCode.KAS_GEN, PatternCode.KAS_GEN, PatternCode.WORTW],
+        )
+        await AIService.record_user_error(
+            db_session, verified_user.id, [PatternCode.WO_V2, PatternCode.WO_V2]
+        )
 
         access_token, _ = create_tokens(subject=verified_user.id)
         response = await client.get(
@@ -163,16 +57,7 @@ class TestErrorLedgerAndPrompts:
         await db_session.commit()
 
         await AIService.record_user_error(
-            db_session,
-            verified_user.id,
-            [
-                Card(
-                    quote="zu den",
-                    pattern_code=PatternCode.KAS_PREP,
-                    explanation="hint",
-                    correction="zum",
-                )
-            ],
+            db_session, verified_user.id, [PatternCode.KAS_PREP]
         )
 
         mock_prompt_llm.ainvoke = AsyncMock(
@@ -195,11 +80,8 @@ class TestErrorLedgerAndPrompts:
         mock_prompt_llm.ainvoke.assert_called_once()
 
     @patch("src.ai.service.graph")
-    async def test_analyze_draft_valkey_cache_hit_and_revision_guard(
-        self,
-        mock_graph: AsyncMock,
-        db_session: AsyncSession,
-        verified_user: User,
+    async def test_analyze_text_is_served_from_the_valkey_cache(
+        self, mock_graph: AsyncMock, db_session: AsyncSession
     ):
         card = Card(
             quote="zu den Bahnhof",
@@ -217,41 +99,20 @@ class TestErrorLedgerAndPrompts:
             }
         )
 
-        learner = LearnerProfile(user_id=verified_user.id, cefr_level=CEFRLevel.B1)
-
-        # 1. First call (Cache MISS, is_revision=False) -> invokes graph + records 1 error in ledger
-        res1 = await AIService.analyze_draft(
-            draft="Ich gehe zu den Bahnhof.",
-            learner=learner,
-            db=db_session,
-            is_revision=False,
+        first = await AIService.analyze_text(
+            "Ich gehe zu den Bahnhof.", cefr_level=CEFRLevel.B1
         )
-        assert len(res1.cards) == 1
-        assert res1.cards[0].sentence_index == 0
-        assert mock_graph.ainvoke.call_count == 1
-
-        # 2. Second call with is_revision=True (Cache HIT) -> skips graph AND skips ledger
-        res2 = await AIService.analyze_draft(
-            draft="Ich gehe zu den Bahnhof.",
-            learner=learner,
-            db=db_session,
-            is_revision=True,
+        second = await AIService.analyze_text(
+            "Ich gehe zu den Bahnhof.", cefr_level=CEFRLevel.B1
         )
-        assert len(res2.cards) == 1
-        assert mock_graph.ainvoke.call_count == 1  # Still 1! Served from Valkey cache
 
-        # 3. Verify ledger only recorded the initial draft (not the revision)
-        weaknesses = await AIService.get_top_weaknesses(
-            db_session, verified_user.id, CEFRLevel.B1
-        )
-        assert weaknesses == [PatternCode.KAS_PREP]
+        assert first == second
+        assert len(second.cards) == 1
+        assert mock_graph.ainvoke.call_count == 1  # second call hit Valkey
 
     @patch("src.ai.service.graph")
-    async def test_analyze_draft_clean_draft_with_confirmed_hypothesis(
-        self,
-        mock_graph: AsyncMock,
-        db_session: AsyncSession,
-        verified_user: User,
+    async def test_analyze_text_clean_draft_with_confirmed_hypothesis(
+        self, mock_graph: AsyncMock, db_session: AsyncSession
     ):
         mock_graph.ainvoke = AsyncMock(
             return_value={
@@ -263,12 +124,7 @@ class TestErrorLedgerAndPrompts:
             }
         )
 
-        learner = LearnerProfile(user_id=verified_user.id, cefr_level=CEFRLevel.B1)
-        res = await AIService.analyze_draft(
-            draft="Ich helfe ?dem Mann?.",
-            learner=learner,
-            db=db_session,
-        )
+        res = await AIService.analyze_text("Ich helfe ?dem Mann?.", CEFRLevel.B1)
         assert res.cards == []
         assert res.confirmed_hypotheses == ["dem Mann"]
 
@@ -282,26 +138,7 @@ class TestErrorLedgerAndPrompts:
         await AIService.record_user_error(
             db_session,
             verified_user.id,
-            [
-                Card(
-                    quote="zu den",
-                    pattern_code=PatternCode.KAS_PREP,
-                    explanation="dative required",
-                    correction="zum",
-                ),
-                Card(
-                    quote="à le",
-                    pattern_code=PatternCode.FR_PREP,
-                    explanation="contraction required",
-                    correction="au",
-                ),
-                Card(
-                    quote="ai allé",
-                    pattern_code=PatternCode.FR_AUX,
-                    explanation="être required",
-                    correction="suis allé",
-                ),
-            ],
+            [PatternCode.KAS_PREP, PatternCode.FR_PREP, PatternCode.FR_AUX],
         )
 
         access_token, _ = create_tokens(subject=verified_user.id)
@@ -321,68 +158,3 @@ class TestErrorLedgerAndPrompts:
         )
         assert res_fr.status_code == 200
         assert set(res_fr.json()) == {"FR-PREP", "FR-AUX"}
-
-    @patch("src.ai.service.graph")
-    async def test_error_ledger_healing_on_revision(
-        self,
-        mock_graph: AsyncMock,
-        db_session: AsyncSession,
-        verified_user: User,
-    ):
-        learner = LearnerProfile(user_id=verified_user.id, cefr_level=CEFRLevel.B1)
-
-        # 1. Initial draft has 1 KAS-PREP error and 1 WO-VF error
-        await AIService.record_user_error(
-            db_session,
-            verified_user.id,
-            [
-                Card(
-                    quote="zu den Bahnhof",
-                    pattern_code=PatternCode.KAS_PREP,
-                    explanation="dative required",
-                    correction="zum Bahnhof",
-                ),
-                Card(
-                    quote="weil ich habe keine Zeit",
-                    pattern_code=PatternCode.WO_VF,
-                    explanation="verb at end",
-                    correction="weil ich keine Zeit habe",
-                ),
-            ],
-        )
-
-        weaknesses_before = await AIService.get_top_weaknesses(
-            db_session, verified_user.id, CEFRLevel.B1
-        )
-        assert set(weaknesses_before) == {PatternCode.KAS_PREP, PatternCode.WO_VF}
-
-        # 2. Learner revises draft and fixes KAS-PREP (without L5 spoiler), while WO-VF remains
-        wo_card = Card(
-            quote="weil ich habe keine Zeit",
-            pattern_code=PatternCode.WO_VF,
-            explanation="verb at end",
-            correction="weil ich keine Zeit habe",
-        )
-        mock_graph.ainvoke = AsyncMock(
-            return_value={
-                "draft": "Ich gehe zum Bahnhof, weil ich habe keine Zeit.",
-                "analysis": Analysis(cards=[wo_card], confirmed_hypotheses=[]),
-                "is_valid": True,
-                "critique": "",
-                "iterations": 1,
-            }
-        )
-
-        await AIService.analyze_draft(
-            draft="Ich gehe zum Bahnhof, weil ich habe keine Zeit.",
-            learner=learner,
-            db=db_session,
-            is_revision=True,
-            repaired_patterns=[PatternCode.KAS_PREP, PatternCode.WO_VF],
-        )
-
-        # KAS-PREP should be healed (count 1 -> 0 -> deleted), leaving only WO-VF!
-        weaknesses_after = await AIService.get_top_weaknesses(
-            db_session, verified_user.id, CEFRLevel.B1
-        )
-        assert weaknesses_after == [PatternCode.WO_VF]

@@ -14,24 +14,6 @@ class Card(BaseModel):
     correction: str = Field(description="L5: The corrected words")
 
 
-class LocatedCard(Card):
-    sentence_index: int = Field(
-        description="L1: Zero-indexed position of the sentence containing the error"
-    )
-
-    @classmethod
-    def from_card(cls, card: Card, sentence_index: int) -> "LocatedCard":
-        return cls(**card.model_dump(), sentence_index=sentence_index)
-
-
-class AnalyzeDraftRequest(BaseModel):
-    draft: str
-    target_level: CEFRLevel | None = None
-    language: Language | None = None
-    is_revision: bool = False
-    repaired_patterns: list[PatternCode] = []
-
-
 class Analysis(BaseModel):
     cards: list[Card] = Field(description="List of error cards detected in the draft")
     confirmed_hypotheses: list[str] = Field(
@@ -39,13 +21,41 @@ class Analysis(BaseModel):
     )
 
 
-class LocatedAnalysis(BaseModel):
-    cards: list[LocatedCard] = Field(
-        description="List of all detected error cards with sentence indices"
-    )
-    confirmed_hypotheses: list[str] = Field(
-        description="List of words marked with ? in the draft that are grammatically correct"
-    )
+class CreateDraftRequest(BaseModel):
+    """The First submission of a new Draft."""
+
+    text: str = Field(min_length=1)
+    target_level: CEFRLevel | None = None
+    language: Language | None = None
+
+
+class ReviseDraftRequest(BaseModel):
+    """A Revision; language and level come from the Draft's First submission."""
+
+    text: str = Field(min_length=1)
+
+
+class CardFeedback(BaseModel):
+    """L1–L4 of a Card. L5 is only served by the correction endpoint."""
+
+    id: int
+    sentence_index: int = Field(description="L1")
+    quote: str = Field(description="L2")
+    pattern_code: PatternCode = Field(description="L3")
+    explanation: str = Field(description="L4")
+
+
+class SubmissionResult(BaseModel):
+    draft_id: int
+    submission_number: int
+    completed: bool
+    cards: list[CardFeedback]
+    confirmed_hypotheses: list[str]
+
+
+class RevealedCorrection(BaseModel):
+    card_id: int
+    correction: str = Field(description="L5")
 
 
 class SemanticEvaluation(BaseModel):
@@ -55,12 +65,6 @@ class SemanticEvaluation(BaseModel):
     is_valid: bool = Field(
         description="True if critiques is empty []; False only if critiques is non-empty"
     )
-
-
-class LearnerProfile(BaseModel):
-    user_id: int | None = None
-    cefr_level: CEFRLevel = CEFRLevel.A1
-    language: Language = Language.DE
 
 
 class WritingTask(BaseModel):
