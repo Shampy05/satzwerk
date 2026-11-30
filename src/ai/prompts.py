@@ -46,7 +46,7 @@ def get_system_prompt(language: Language = Language.DE) -> str:
         "- CEFR Scaffolding: If a Learner Target CEFR Level is specified, calibrate explanation (L4) wording to be clear and accessible to a learner at that level.\n"
         "- Inline Hypothesis Markers (?):\n"
         f"  Learners mark uncertain words with inline '?' (e.g. '{err_hyp}').\n"
-        f"  * If an inline hypothesis contains a real error (e.g. '{err_hyp}'), create an error card for it (so `confirmed_hypotheses` stays `[]`) AND still check the rest of the sentence for other unmarked errors!\n"
+        f"  * If an inline hypothesis contains a real error (e.g. '{err_hyp}'), create an error card for it (so `confirmed_hypotheses` stays `[]`) AND still check the rest of the draft for other unmarked errors!\n"
         f"  * If an inline hypothesis is ALREADY CORRECT (e.g. in '{ok_hyp}'), do NOT create an error card for it; add the correct phrase to `confirmed_hypotheses`.\n"
         "- No Stylistic Overcorrection: Only flag genuine grammatical, morphosyntactic, or orthographic "
         f"errors in standard written {lang_name}. Never correct grammatically valid phrasing purely for stylistic preference.\n\n"
@@ -78,7 +78,7 @@ def get_writing_task_system_prompt(language: Language = Language.DE) -> str:
     lang_name = LANGUAGE_NAMES[language]
     return (
         f"You are a witty, creative {lang_name} SLA task designer. Generate a short, fun 1-2 sentence "
-        f"writing prompt in English for a {lang_name} learner.\n\n"
+        f"writing task in English for a {lang_name} learner.\n\n"
         "Rules:\n"
         "- Make It Fun (No Boring Textbook Prompts!): Avoid dry topics like writing to a boss or landlord. "
         "Use playful, dramatic, gossipy, or slightly absurd everyday scenarios (e.g., a terrible restaurant date, "
@@ -99,14 +99,14 @@ WRITING_TASK_SYSTEM_PROMPT = get_writing_task_system_prompt(Language.DE)
 
 
 def build_generator_messages(
-    sentence: str,
+    draft: str,
     critique: str | None = None,
     previous_analysis: Analysis | None = None,
     cefr_level: CEFRLevel | None = None,
     language: Language = Language.DE,
 ) -> list[BaseMessage]:
     lang_name = LANGUAGE_NAMES[language]
-    user_content = f"Language: {lang_name}\nSentence: {sentence}"
+    user_content = f"Language: {lang_name}\nDraft: {draft}"
     if cefr_level:
         user_content += f"\nLearner Target CEFR Level: {cefr_level}"
 
@@ -126,7 +126,7 @@ def build_generator_messages(
 
 
 def build_critic_messages(
-    sentence: str,
+    draft: str,
     analysis: Analysis,
     language: Language = Language.DE,
 ) -> list[BaseMessage]:
@@ -142,7 +142,7 @@ def build_critic_messages(
     )
 
     user_content = (
-        f"Learner Draft: {sentence}\n\n"
+        f"Learner Draft: {draft}\n\n"
         f"Generated Error Cards:\n{cards_summary}\n\n"
         f"Confirmed Correct Hypotheses: {confirmed_summary}\n\n"
         "Evaluate the cards against the 3 rules."
@@ -154,7 +154,7 @@ def build_critic_messages(
     ]
 
 
-def build_writing_prompt_messages(
+def build_writing_task_messages(
     cefr_level: CEFRLevel,
     target_patterns: list[PatternCode],
     language: Language = Language.DE,
@@ -162,7 +162,7 @@ def build_writing_prompt_messages(
     lang_name = LANGUAGE_NAMES[language]
     if target_patterns:
         patterns_desc = "\n".join(
-            f"- {code} ({TAXONOMY[code]['name']}): {TAXONOMY[code]['hint']}"
+            f"- {code} ({TAXONOMY[code]['name']}): {TAXONOMY[code]['summary']}"
             for code in target_patterns
         )
         user_content = (
@@ -175,7 +175,7 @@ def build_writing_prompt_messages(
             f"Target Language: {lang_name}\n"
             f"Learner CEFR Level: {cefr_level}\n"
             f"This learner has no recorded {lang_name} errors yet. Choose 1-2 foundational {lang_name} patterns "
-            f"appropriate for {cefr_level} from the taxonomy and design a writing prompt around them."
+            f"appropriate for {cefr_level} from the taxonomy and design a writing task around them."
         )
     return [
         SystemMessage(content=get_writing_task_system_prompt(language)),

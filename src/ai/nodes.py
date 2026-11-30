@@ -21,7 +21,7 @@ async def generator(state: State):
 
         language = state.get("language", Language.DE)
         messages = build_generator_messages(
-            sentence=state["sentence"],
+            draft=state["draft"],
             critique=state["critique"],
             previous_analysis=state["analysis"],
             cefr_level=state.get("cefr_level"),
@@ -52,10 +52,10 @@ def deterministic_evaluator(state: State):
             card_label = f"Card {i} ('{card.quote}')"
 
             # Check 1: Verbatim Substring Check
-            if card.quote not in state["sentence"]:
+            if card.quote not in state["draft"]:
                 failed_checks.append("verbatim")
                 critiques.append(
-                    f"{card_label}: Quote was not found verbatim in the sentence. Copy the "
+                    f"{card_label}: Quote was not found verbatim in the draft. Copy the "
                     "exact characters from the learner's text."
                 )
 
@@ -114,7 +114,7 @@ async def semantic_evaluator(state: State):
 
         language = state.get("language", Language.DE)
         messages = build_critic_messages(
-            sentence=state["sentence"],
+            draft=state["draft"],
             analysis=analysis,
             language=language,
         )

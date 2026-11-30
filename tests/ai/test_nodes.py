@@ -1,19 +1,19 @@
 from src.ai.constants import Language, PatternCode
 from src.ai.nodes import deterministic_evaluator
-from src.ai.schema import Analysis, GermanCard
+from src.ai.schema import Analysis, Card
 from src.ai.state import State
 from src.ai.utils import locate_sentence, split_sentences
 
 
 def test_evaluator_passes_valid_card():
-    card = GermanCard(
+    card = Card(
         quote="zu den Bahnhof",
         pattern_code=PatternCode.KAS_PREP,
         explanation="Nach festen Präpositionen verlangt das Nomen den Dativ.",
         correction="zum Bahnhof",
     )
     state: State = {
-        "sentence": "Ich gehe zu den Bahnhof.",
+        "draft": "Ich gehe zu den Bahnhof.",
         "analysis": Analysis(cards=[card], confirmed_hypotheses=[]),
         "critique": "",
         "is_valid": False,
@@ -26,14 +26,14 @@ def test_evaluator_passes_valid_card():
 
 
 def test_evaluator_catches_non_verbatim_quote():
-    card = GermanCard(
-        quote="zu dem Bahnhof",  # Not verbatim in sentence ("zu den Bahnhof")
+    card = Card(
+        quote="zu dem Bahnhof",  # Not verbatim in draft ("zu den Bahnhof")
         pattern_code=PatternCode.KAS_PREP,
         explanation="Dativ ist erforderlich.",
         correction="zum Bahnhof",
     )
     state: State = {
-        "sentence": "Ich gehe zu den Bahnhof.",
+        "draft": "Ich gehe zu den Bahnhof.",
         "analysis": Analysis(cards=[card], confirmed_hypotheses=[]),
         "critique": "",
         "is_valid": False,
@@ -46,14 +46,14 @@ def test_evaluator_catches_non_verbatim_quote():
 
 
 def test_evaluator_catches_leaked_correction():
-    card = GermanCard(
+    card = Card(
         quote="zu den Bahnhof",
         pattern_code=PatternCode.KAS_PREP,
         explanation="Du musst stattdessen zum Bahnhof verwenden.",  # Leaked!
         correction="zum Bahnhof",
     )
     state: State = {
-        "sentence": "Ich gehe zu den Bahnhof.",
+        "draft": "Ich gehe zu den Bahnhof.",
         "analysis": Analysis(cards=[card], confirmed_hypotheses=[]),
         "critique": "",
         "is_valid": False,
@@ -66,14 +66,14 @@ def test_evaluator_catches_leaked_correction():
 
 
 def test_evaluator_catches_noop_correction():
-    card = GermanCard(
+    card = Card(
         quote="zu den Bahnhof",
         pattern_code=PatternCode.KAS_PREP,
         explanation="Hier liegt ein Fehler vor.",
         correction="zu den Bahnhof",  # Identity / No-op!
     )
     state: State = {
-        "sentence": "Ich gehe zu den Bahnhof.",
+        "draft": "Ich gehe zu den Bahnhof.",
         "analysis": Analysis(cards=[card], confirmed_hypotheses=[]),
         "critique": "",
         "is_valid": False,
@@ -86,20 +86,20 @@ def test_evaluator_catches_noop_correction():
 
 
 def test_evaluator_accumulates_critiques_across_cards():
-    card1 = GermanCard(
+    card1 = Card(
         quote="halluziniert",  # Non-verbatim
         pattern_code=PatternCode.ORTH,
         explanation="Rechtschreibung anpassen.",
         correction="richtig",
     )
-    card2 = GermanCard(
+    card2 = Card(
         quote="zu den Bahnhof",
         pattern_code=PatternCode.KAS_PREP,
         explanation="Nimm zum Bahnhof.",  # Leaked!
         correction="zum Bahnhof",
     )
     state: State = {
-        "sentence": "Ich gehe zu den Bahnhof.",
+        "draft": "Ich gehe zu den Bahnhof.",
         "analysis": Analysis(cards=[card1, card2], confirmed_hypotheses=[]),
         "critique": "",
         "is_valid": False,
@@ -128,14 +128,14 @@ def test_locate_sentence_with_inline_markers_and_multiple_sentences():
 
 
 def test_evaluator_passes_valid_french_card():
-    card = GermanCard(
+    card = Card(
         quote="?à le? cinéma",
         pattern_code=PatternCode.FR_PREP,
         explanation="The preposition 'à' must contract with the masculine singular definite article.",
         correction="au cinéma",
     )
     state: State = {
-        "sentence": "Je vais ?à le? cinéma ce soir.",
+        "draft": "Je vais ?à le? cinéma ce soir.",
         "analysis": Analysis(cards=[card], confirmed_hypotheses=[]),
         "critique": "",
         "is_valid": False,
@@ -149,14 +149,14 @@ def test_evaluator_passes_valid_french_card():
 
 
 def test_evaluator_rejects_cross_language_taxonomy_code():
-    card = GermanCard(
+    card = Card(
         quote="?à le? cinéma",
         pattern_code=PatternCode.KAS_PREP,  # German code on a French draft!
         explanation="The preposition 'à' must contract with the masculine singular definite article.",
         correction="au cinéma",
     )
     state: State = {
-        "sentence": "Je vais ?à le? cinéma ce soir.",
+        "draft": "Je vais ?à le? cinéma ce soir.",
         "analysis": Analysis(cards=[card], confirmed_hypotheses=[]),
         "critique": "",
         "is_valid": False,
@@ -181,20 +181,20 @@ def test_evaluator_records_one_rejection_per_failed_check(monkeypatch):
     counter = _RecordingCounter()
     monkeypatch.setattr("src.ai.nodes.evaluator_rejections", counter)
 
-    leaky = GermanCard(
+    leaky = Card(
         quote="zu den Bahnhof",
         pattern_code=PatternCode.KAS_PREP,
         explanation="Schreib zum Bahnhof.",  # leak
         correction="zum Bahnhof",
     )
-    wrong_language_noop = GermanCard(
+    wrong_language_noop = Card(
         quote="Ich gehe",
         pattern_code=PatternCode.FR_PREP,  # French code on a German draft
         explanation="Irrelevant.",
         correction="Ich gehe",  # no-op
     )
     state: State = {
-        "sentence": "Ich gehe zu den Bahnhof.",
+        "draft": "Ich gehe zu den Bahnhof.",
         "analysis": Analysis(
             cards=[leaky, wrong_language_noop], confirmed_hypotheses=[]
         ),
@@ -218,14 +218,14 @@ def test_evaluator_records_one_rejection_per_failed_check(monkeypatch):
 def test_valid_evaluation_records_no_rejections(monkeypatch):
     counter = _RecordingCounter()
     monkeypatch.setattr("src.ai.nodes.evaluator_rejections", counter)
-    card = GermanCard(
+    card = Card(
         quote="zu den Bahnhof",
         pattern_code=PatternCode.KAS_PREP,
         explanation="Nach festen Präpositionen verlangt das Nomen den Dativ.",
         correction="zum Bahnhof",
     )
     state: State = {
-        "sentence": "Ich gehe zu den Bahnhof.",
+        "draft": "Ich gehe zu den Bahnhof.",
         "analysis": Analysis(cards=[card], confirmed_hypotheses=[]),
         "critique": "",
         "is_valid": False,

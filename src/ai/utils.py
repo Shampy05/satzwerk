@@ -2,7 +2,7 @@ import re
 
 
 def split_sentences(text: str) -> list[str]:
-    """Splits German text on sentence boundaries (. ! ?), ignoring inline ?...? hypothesis markers."""
+    """Splits a draft on sentence boundaries (. ! ?), ignoring inline ?...? hypothesis markers."""
     masked = re.sub(r"(?<!\S)\?([^.!?\n]+?)\?", lambda m: "_" * len(m.group(0)), text)
     spans = [m.end() for m in re.finditer(r"(?<=[.!?])\s+", masked)]
     bounds = [0, *spans, len(text)]
@@ -14,7 +14,7 @@ def split_sentences(text: str) -> list[str]:
 
 
 def locate_sentence(text: str, quote: str) -> int:
-    """Find the 0 indexed sentences containing the quotes errors."""
+    """Return the 0-indexed sentence of the draft that contains the quote."""
     sentences = split_sentences(text=text)
     for idx, sentence in enumerate(sentences):
         if quote in sentence:

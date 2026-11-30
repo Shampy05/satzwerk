@@ -2,17 +2,19 @@
 
 Satzwerk is a closed-loop writing-production trainer for German and French learners (CEFR A1–B2). A learner writes a draft, gets graduated feedback, revises until the draft is clean, and their recurring errors go into a ledger that shapes their next writing task. The product trains **procedural** grammar (producing the structure while writing) rather than **declarative** grammar (knowing the rule). Every change should protect the learner's **retrieval effort**: the learner works out the fix, and the tool only gives as much help as they ask for.
 
+Domain terms (Draft, Submission, Revision, Error, Card, Pattern, Repair, …) are defined in `GLOSSARY.md`. Use them in code, docs and prompts. Decisions that are hard to reverse live in `docs/adr/`.
+
 ## Pedagogical invariants
 
 These rules are the product. A change that breaks one is a regression, even if every test passes.
 
-1. **The 5-rung ladder escalates one rung at a time, only when the learner asks.** Each rung maps to one field:
+1. **The 5-rung ladder opens at L2 (which shows L1 too), then escalates one rung at a time, only when the learner asks.** Each rung maps to one field:
    | Rung | Field | Source |
    | :--- | :--- | :--- |
    | L1 Locate | `sentence_index: int` | Computed in Python (`src/ai/utils.py`), never by the LLM |
    | L2 Underline | `quote: str` | Must be a verbatim substring of the draft |
    | L3 Category | `pattern_code: PatternCode` | A strict enum value from `src/ai/constants.py` |
-   | L4 Rule hint | `explanation: str` | English text about the mechanism, never the answer |
+   | L4 Explanation | `explanation: str` | English text about the mechanism, never the answer |
    | L5 Rewrite | `correction: str` | The target form |
 2. **L4 never contains L5.** An explanation that states or paraphrases the correction turns retrieval into passive reading.
 3. **L2 is verbatim.** LLMs quietly "fix" umlauts, accents, casing and punctuation inside quotes. If a quote isn't verbatim, L1 lookup and UI underlining both fail.
@@ -37,9 +39,9 @@ These rules are the product. A change that breaks one is a regression, even if e
 3. **Ledger update** (only when a user is attached):
    - On a first submission (`is_revision=False`), `record_user_error` upserts per-pattern counts with `INSERT … ON CONFLICT (uq_user_pattern) DO UPDATE`.
    - On a revision (`is_revision=True`), `heal_user_errors` decrements each code in `repaired_patterns` that no longer appears in the new cards, and deletes rows whose count drops to ≤ 0. A revision never adds counts.
-4. **Enrichment:** each card becomes an `EnrichedGermanCard` with its `sentence_index`. Despite the name, this class is used for French as well.
+4. **Location:** each `Card` becomes a `LocatedCard` with its `sentence_index`.
 
-Weakness ranking (`get_top_weaknesses`) leaves out codes from the other language and codes with `treatable == False` (`WORTW`, `SONST`, `FR-LEX`, `FR-AUTRE`). It doubles the score of a pattern whose CEFR level is at or below the learner's level, then returns the top 3. `generate_writing_prompt` feeds those codes into a playful 1–2 sentence English scenario that requires the target structures.
+Weakness ranking (`get_top_weaknesses`) leaves out codes from the other language and codes with `treatable == False` (`WORTW`, `SONST`, `FR-LEX`, `FR-AUTRE`). It doubles the score of a pattern whose CEFR level is at or below the learner's level, then returns the top 3. `generate_writing_task` feeds those codes into a playful 1–2 sentence English scenario that requires the target structures.
 
 LLM access goes through one `litellm.Router` (`src/ai/llm.py`) with two deployments, `generator` and `critic`. A model name without a provider prefix gets `openai/` prepended. `litellm.drop_params = True` is set globally.
 
@@ -85,13 +87,13 @@ Before finishing a change, run `uv run pyright src/`, `uv run pytest` and `make 
 - **Port mapping:** Postgres runs on host port `5433`. Compose maps Mailpit's SMTP to host port `1026`, which matches the `SMTP_PORT` default. Mailpit's web UI is on `8025`. Grafana (`grafana/otel-lgtm`: Tempo, Prometheus, Loki) is on `3000` (admin/admin) and receives OTLP on `4317`/`4318`.
 - **Tests never export telemetry.** `tests/conftest.py` blanks the OTLP endpoints and `SENTRY_DSN` before the app is imported. Keep it that way, or every test run ships spans to whatever `.env` points at.
 - **`SQLAlchemyInstrumentor` uses `skip_dep_check=True`** because 0.66b0 declares `sqlalchemy < 2.1` and otherwise silently instruments nothing. Remove the flag once a release supports 2.1.
-- **The demo UI** is one HTML/Tailwind string in `src/ai/demo_html.py`, served by `GET /ai/demo`. Its JavaScript calls `/ai/analyze-draft`, `/ai/writing_prompt` and `/ai/weaknesses` with whatever token the learner pastes in.
+- **The demo UI** is one HTML/Tailwind string in `src/ai/demo_html.py`, served by `GET /ai/demo`. Its JavaScript calls `/ai/analyze-draft`, `/ai/writing-task` and `/ai/weaknesses` with whatever token the learner pastes in.
 
 ## Conventions
 
 - Python ≥ 3.12 with modern syntax (`str | None`). Pyright must report 0 errors and 0 warnings.
-- **Structured-output models** (`Analysis`, `SemanticEvaluation`, `WritingPromptResponse`): declare every field as required (`Field(...)`, no `default_factory`), because OpenAI Structured Outputs rejects schemas with optional properties. Put evidence fields before verdict fields (`critiques` before `is_valid`) so the model reasons before it commits to the boolean.
-- **Adding a pattern code** means adding a `PatternCode` member and a full `TAXONOMY` entry (`language`, `name`, `group`, `stage`, `cefr`, `treatable`, `hint`). The prompts pick it up automatically through `taxonomy_prompt_block`.
+- **Structured-output models** (`Analysis`, `SemanticEvaluation`, `WritingTask`): declare every field as required (`Field(...)`, no `default_factory`), because OpenAI Structured Outputs rejects schemas with optional properties. Put evidence fields before verdict fields (`critiques` before `is_valid`) so the model reasons before it commits to the boolean.
+- **Adding a pattern code** means adding a `PatternCode` member and a full `TAXONOMY` entry (`language`, `name`, `group`, `stage`, `cefr`, `treatable`, `summary`). The prompts pick it up automatically through `taxonomy_prompt_block`.
 - **Adding a language** touches `Language`, `LANGUAGE_NAMES`, its codes and their `TAXONOMY` entries, plus `_LANGUAGE_SPECIFIC_RULES` and `_LANGUAGE_HYPOTHESIS_EXAMPLES` in `src/ai/prompts.py`.
 - Configuration lives in `Settings` (`src/config.py`). Secrets go in `.env`, which is git-ignored. Never commit keys.
 - Domain errors subclass `AppException` (`src/exceptions.py`). The global handler renders them as `{"error": "domain_error", "message": …, "field"?: …}`.

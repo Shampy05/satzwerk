@@ -5,10 +5,10 @@ import src.ai.service as ai_service
 from src.ai.constants import CEFRLevel, Language, PatternCode
 from src.ai.demo_html import DEMO_HTML
 from src.ai.schema import (
-    EnrichedAnalysis,
-    GenerateCardRequest,
+    AnalyzeDraftRequest,
     LearnerProfile,
-    WritingPromptResponse,
+    LocatedAnalysis,
+    WritingTask,
 )
 from src.auth.dependencies import CurrentUser
 from src.dependencies import DbDep
@@ -23,19 +23,15 @@ async def demo_ui():
 
 @ai_router.post(
     "/analyze-draft",
-    response_model=EnrichedAnalysis,
+    response_model=LocatedAnalysis,
     status_code=status.HTTP_200_OK,
 )
-async def generate_card(
-    payload: GenerateCardRequest, user: CurrentUser, db: DbDep
-):
+async def analyze_draft(payload: AnalyzeDraftRequest, user: CurrentUser, db: DbDep):
     cefr_level = payload.target_level or user.cefr_level
     language = payload.language or user.target_language
-    learner = LearnerProfile(
-        user_id=user.id, cefr_level=cefr_level, language=language
-    )
+    learner = LearnerProfile(user_id=user.id, cefr_level=cefr_level, language=language)
     return await ai_service.AIService.analyze_draft(
-        sentence=payload.sentence,
+        draft=payload.draft,
         learner=learner,
         db=db,
         is_revision=payload.is_revision,
@@ -58,17 +54,11 @@ async def get_user_weaknesses(
 
 
 @ai_router.get(
-    "/writing_prompt",
-    response_model=WritingPromptResponse,
+    "/writing-task",
+    response_model=WritingTask,
     status_code=status.HTTP_200_OK,
 )
-@ai_router.get(
-    "/writing-prompt",
-    response_model=WritingPromptResponse,
-    status_code=status.HTTP_200_OK,
-    operation_id="get_writing_prompt_kebab",
-)
-async def get_writing_prompt(
+async def get_writing_task(
     user: CurrentUser,
     db: DbDep,
     target_level: CEFRLevel | None = None,
@@ -76,7 +66,7 @@ async def get_writing_prompt(
 ):
     cefr_level = target_level or user.cefr_level
     active_lang = language or user.target_language
-    return await ai_service.AIService.generate_writing_prompt(
+    return await ai_service.AIService.generate_writing_task(
         db=db,
         user_id=user.id,
         user_cefr=cefr_level,

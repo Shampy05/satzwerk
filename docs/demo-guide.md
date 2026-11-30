@@ -19,7 +19,7 @@ The demo's token field still says "Guest mode" and "optional". That text is out 
 
 - The editor accepts a sentence or a short paragraph. It doesn't correct text while the learner types.
 - Wrap uncertain words in question marks to ask the evaluator to check that phrase, for example `Ich gehe ?zu den? Bahnhof.` If the phrase is correct, it appears as a confirmation. If it is wrong, it gets a feedback card.
-- Feedback first locates the sentence and quotes the exact text. The learner can then reveal the grammar category (L3), a rule hint (L4) and finally a correction (L5), one step at a time.
+- Feedback first locates the sentence and quotes the exact text. The learner can then reveal the grammar category (L3), an explanation of the rule (L4) and finally a correction (L5), one step at a time.
 - After feedback, edit the draft and select **Check Revision**. Repeat until the draft has no remaining cards. **Start over** begins a fresh attempt.
 - **Try** buttons load sample drafts, including a clean example and examples with uncertain phrases. `Cmd/Ctrl+Enter` submits the current draft.
 

@@ -7,10 +7,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.ai.constants import CEFRLevel, PatternCode
 from src.ai.schema import (
     Analysis,
-    EnrichedAnalysis,
-    GermanCard,
+    Card,
     LearnerProfile,
-    WritingPromptResponse,
+    LocatedAnalysis,
+    WritingTask,
 )
 from src.ai.service import AIService
 from src.auth.dependencies import get_optional_current_user
@@ -26,7 +26,7 @@ class TestAnalyzeDraftAuth:
     ):
         response = await client.post(
             "/ai/analyze-draft",
-            json={"sentence": "Ich gehe heute nach Hause."},
+            json={"draft": "Ich gehe heute nach Hause."},
         )
 
         assert response.status_code == 401
@@ -36,12 +36,12 @@ class TestAnalyzeDraftAuth:
     async def test_analyze_draft_authenticated_user(
         self, mock_analyze: AsyncMock, client: AsyncClient, verified_user: User
     ):
-        mock_analyze.return_value = EnrichedAnalysis(cards=[], confirmed_hypotheses=[])
+        mock_analyze.return_value = LocatedAnalysis(cards=[], confirmed_hypotheses=[])
         access_token, _ = create_tokens(subject=verified_user.id)
 
         response = await client.post(
             "/ai/analyze-draft",
-            json={"sentence": "Ich gehe heute nach Hause."},
+            json={"draft": "Ich gehe heute nach Hause."},
             headers={"Authorization": f"Bearer {access_token}"},
         )
 
@@ -56,13 +56,13 @@ class TestAnalyzeDraftAuth:
     async def test_analyze_draft_with_target_level_override(
         self, mock_analyze: AsyncMock, client: AsyncClient, verified_user: User
     ):
-        mock_analyze.return_value = EnrichedAnalysis(cards=[], confirmed_hypotheses=[])
+        mock_analyze.return_value = LocatedAnalysis(cards=[], confirmed_hypotheses=[])
         access_token, _ = create_tokens(subject=verified_user.id)
 
         response = await client.post(
             "/ai/analyze-draft",
             json={
-                "sentence": "Ich gehe heute nach Hause.",
+                "draft": "Ich gehe heute nach Hause.",
                 "target_level": "B2",
             },
             headers={"Authorization": f"Bearer {access_token}"},
@@ -81,7 +81,7 @@ class TestAnalyzeDraftAuth:
     ):
         response = await client.post(
             "/ai/analyze-draft",
-            json={"sentence": "Ich gehe heute nach Hause."},
+            json={"draft": "Ich gehe heute nach Hause."},
             headers={"Authorization": "Bearer not_a_valid_token_xyz"},
         )
 
@@ -105,19 +105,19 @@ class TestErrorLedgerAndPrompts:
         await db_session.commit()
 
         draft_1_cards = [
-            GermanCard(
+            Card(
                 quote="a",
                 pattern_code=PatternCode.KAS_GEN,
                 explanation="hint",
                 correction="b",
             ),
-            GermanCard(
+            Card(
                 quote="c",
                 pattern_code=PatternCode.KAS_GEN,
                 explanation="hint",
                 correction="d",
             ),
-            GermanCard(
+            Card(
                 quote="e",
                 pattern_code=PatternCode.WORTW,
                 explanation="hint",
@@ -125,13 +125,13 @@ class TestErrorLedgerAndPrompts:
             ),
         ]
         draft_2_cards = [
-            GermanCard(
+            Card(
                 quote="g",
                 pattern_code=PatternCode.WO_V2,
                 explanation="hint",
                 correction="h",
             ),
-            GermanCard(
+            Card(
                 quote="i",
                 pattern_code=PatternCode.WO_V2,
                 explanation="hint",
@@ -151,8 +151,8 @@ class TestErrorLedgerAndPrompts:
         assert response.status_code == 200
         assert response.json() == ["WO-V2", "KAS-GEN"]
 
-    @patch("src.ai.service.structured_prompt_llm")
-    async def test_writing_prompt_endpoint(
+    @patch("src.ai.service.structured_writing_task_llm")
+    async def test_writing_task_endpoint(
         self,
         mock_prompt_llm: AsyncMock,
         client: AsyncClient,
@@ -166,7 +166,7 @@ class TestErrorLedgerAndPrompts:
             db_session,
             verified_user.id,
             [
-                GermanCard(
+                Card(
                     quote="zu den",
                     pattern_code=PatternCode.KAS_PREP,
                     explanation="hint",
@@ -176,22 +176,22 @@ class TestErrorLedgerAndPrompts:
         )
 
         mock_prompt_llm.ainvoke = AsyncMock(
-            return_value=WritingPromptResponse(
-                prompt="Tell a detective in 2 sentences why you went to the station at 3 AM using 'zu' or 'mit'.",
+            return_value=WritingTask(
+                scenario="Tell a detective in 2 sentences why you went to the station at 3 AM using 'zu' or 'mit'.",
                 target_patterns=[PatternCode.KAS_PREP],
             )
         )
 
         access_token, _ = create_tokens(subject=verified_user.id)
         response = await client.get(
-            "/ai/writing_prompt",
+            "/ai/writing-task",
             headers={"Authorization": f"Bearer {access_token}"},
         )
 
         assert response.status_code == 200
         data = response.json()
         assert data["target_patterns"] == ["KAS-PREP"]
-        assert "detective" in data["prompt"]
+        assert "detective" in data["scenario"]
         mock_prompt_llm.ainvoke.assert_called_once()
 
     @patch("src.ai.service.graph")
@@ -201,7 +201,7 @@ class TestErrorLedgerAndPrompts:
         db_session: AsyncSession,
         verified_user: User,
     ):
-        card = GermanCard(
+        card = Card(
             quote="zu den Bahnhof",
             pattern_code=PatternCode.KAS_PREP,
             explanation="This preposition requires the dative case.",
@@ -209,7 +209,7 @@ class TestErrorLedgerAndPrompts:
         )
         mock_graph.ainvoke = AsyncMock(
             return_value={
-                "sentence": "Ich gehe zu den Bahnhof.",
+                "draft": "Ich gehe zu den Bahnhof.",
                 "analysis": Analysis(cards=[card], confirmed_hypotheses=[]),
                 "is_valid": True,
                 "critique": "",
@@ -221,7 +221,7 @@ class TestErrorLedgerAndPrompts:
 
         # 1. First call (Cache MISS, is_revision=False) -> invokes graph + records 1 error in ledger
         res1 = await AIService.analyze_draft(
-            sentence="Ich gehe zu den Bahnhof.",
+            draft="Ich gehe zu den Bahnhof.",
             learner=learner,
             db=db_session,
             is_revision=False,
@@ -232,7 +232,7 @@ class TestErrorLedgerAndPrompts:
 
         # 2. Second call with is_revision=True (Cache HIT) -> skips graph AND skips ledger
         res2 = await AIService.analyze_draft(
-            sentence="Ich gehe zu den Bahnhof.",
+            draft="Ich gehe zu den Bahnhof.",
             learner=learner,
             db=db_session,
             is_revision=True,
@@ -255,7 +255,7 @@ class TestErrorLedgerAndPrompts:
     ):
         mock_graph.ainvoke = AsyncMock(
             return_value={
-                "sentence": "Ich helfe ?dem Mann?.",
+                "draft": "Ich helfe ?dem Mann?.",
                 "analysis": Analysis(cards=[], confirmed_hypotheses=["dem Mann"]),
                 "is_valid": True,
                 "critique": "",
@@ -265,7 +265,7 @@ class TestErrorLedgerAndPrompts:
 
         learner = LearnerProfile(user_id=verified_user.id, cefr_level=CEFRLevel.B1)
         res = await AIService.analyze_draft(
-            sentence="Ich helfe ?dem Mann?.",
+            draft="Ich helfe ?dem Mann?.",
             learner=learner,
             db=db_session,
         )
@@ -283,19 +283,19 @@ class TestErrorLedgerAndPrompts:
             db_session,
             verified_user.id,
             [
-                GermanCard(
+                Card(
                     quote="zu den",
                     pattern_code=PatternCode.KAS_PREP,
                     explanation="dative required",
                     correction="zum",
                 ),
-                GermanCard(
+                Card(
                     quote="à le",
                     pattern_code=PatternCode.FR_PREP,
                     explanation="contraction required",
                     correction="au",
                 ),
-                GermanCard(
+                Card(
                     quote="ai allé",
                     pattern_code=PatternCode.FR_AUX,
                     explanation="être required",
@@ -336,13 +336,13 @@ class TestErrorLedgerAndPrompts:
             db_session,
             verified_user.id,
             [
-                GermanCard(
+                Card(
                     quote="zu den Bahnhof",
                     pattern_code=PatternCode.KAS_PREP,
                     explanation="dative required",
                     correction="zum Bahnhof",
                 ),
-                GermanCard(
+                Card(
                     quote="weil ich habe keine Zeit",
                     pattern_code=PatternCode.WO_VF,
                     explanation="verb at end",
@@ -357,7 +357,7 @@ class TestErrorLedgerAndPrompts:
         assert set(weaknesses_before) == {PatternCode.KAS_PREP, PatternCode.WO_VF}
 
         # 2. Learner revises draft and fixes KAS-PREP (without L5 spoiler), while WO-VF remains
-        wo_card = GermanCard(
+        wo_card = Card(
             quote="weil ich habe keine Zeit",
             pattern_code=PatternCode.WO_VF,
             explanation="verb at end",
@@ -365,7 +365,7 @@ class TestErrorLedgerAndPrompts:
         )
         mock_graph.ainvoke = AsyncMock(
             return_value={
-                "sentence": "Ich gehe zum Bahnhof, weil ich habe keine Zeit.",
+                "draft": "Ich gehe zum Bahnhof, weil ich habe keine Zeit.",
                 "analysis": Analysis(cards=[wo_card], confirmed_hypotheses=[]),
                 "is_valid": True,
                 "critique": "",
@@ -374,7 +374,7 @@ class TestErrorLedgerAndPrompts:
         )
 
         await AIService.analyze_draft(
-            sentence="Ich gehe zum Bahnhof, weil ich habe keine Zeit.",
+            draft="Ich gehe zum Bahnhof, weil ich habe keine Zeit.",
             learner=learner,
             db=db_session,
             is_revision=True,

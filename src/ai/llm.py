@@ -3,7 +3,7 @@ from langchain_litellm import ChatLiteLLMRouter
 from litellm.router import Router
 
 from src.ai.metrics import LLMMetricsLogger
-from src.ai.schema import Analysis, SemanticEvaluation, WritingPromptResponse
+from src.ai.schema import Analysis, SemanticEvaluation, WritingTask
 from src.config import settings
 
 # Silently drop parameters not supported by the model (e.g. reasoning_effort on non-o1 models)
@@ -45,4 +45,4 @@ critic_llm = ChatLiteLLMRouter(router=llm_router, model="critic")
 
 structured_generator_llm = generator_llm.with_structured_output(Analysis)
 structured_critic_llm = critic_llm.with_structured_output(SemanticEvaluation)
-structured_prompt_llm = generator_llm.with_structured_output(WritingPromptResponse)
+structured_writing_task_llm = generator_llm.with_structured_output(WritingTask)

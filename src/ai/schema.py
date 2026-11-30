@@ -3,8 +3,8 @@ from pydantic import BaseModel, Field
 from src.ai.constants import CEFRLevel, Language, PatternCode
 
 
-class GermanCard(BaseModel):
-    quote: str = Field(description="L2: The exact broken words from the sentence")
+class Card(BaseModel):
+    quote: str = Field(description="L2: The exact broken words from the draft")
     pattern_code: PatternCode = Field(
         description="L3: Exactly one error category code from the allowed taxonomy"
     )
@@ -14,18 +14,18 @@ class GermanCard(BaseModel):
     correction: str = Field(description="L5: The corrected words")
 
 
-class EnrichedGermanCard(GermanCard):
+class LocatedCard(Card):
     sentence_index: int = Field(
         description="L1: Zero-indexed position of the sentence containing the error"
     )
 
     @classmethod
-    def from_card(cls, card: GermanCard, sentence_index: int) -> "EnrichedGermanCard":
+    def from_card(cls, card: Card, sentence_index: int) -> "LocatedCard":
         return cls(**card.model_dump(), sentence_index=sentence_index)
 
 
-class GenerateCardRequest(BaseModel):
-    sentence: str
+class AnalyzeDraftRequest(BaseModel):
+    draft: str
     target_level: CEFRLevel | None = None
     language: Language | None = None
     is_revision: bool = False
@@ -33,16 +33,14 @@ class GenerateCardRequest(BaseModel):
 
 
 class Analysis(BaseModel):
-    cards: list[GermanCard] = Field(
-        description="List of error cards detected in the sentence"
-    )
+    cards: list[Card] = Field(description="List of error cards detected in the draft")
     confirmed_hypotheses: list[str] = Field(
         description="List of words marked with ? in the draft that are grammatically correct"
     )
 
 
-class EnrichedAnalysis(BaseModel):
-    cards: list[EnrichedGermanCard] = Field(
+class LocatedAnalysis(BaseModel):
+    cards: list[LocatedCard] = Field(
         description="List of all detected error cards with sentence indices"
     )
     confirmed_hypotheses: list[str] = Field(
@@ -65,10 +63,10 @@ class LearnerProfile(BaseModel):
     language: Language = Language.DE
 
 
-class WritingPromptResponse(BaseModel):
-    prompt: str = Field(
+class WritingTask(BaseModel):
+    scenario: str = Field(
         description="A short writing task in English with specific target-language grammar constraints for the learner"
     )
     target_patterns: list[PatternCode] = Field(
-        description="The grammar pattern codes targetted by this writing prompt"
+        description="The grammar pattern codes targetted by this writing task"
     )

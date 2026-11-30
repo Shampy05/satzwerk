@@ -16,21 +16,21 @@ from valkey.exceptions import ValkeyError
 from src.ai.constants import CEFR_RANK, TAXONOMY, CEFRLevel, Language, PatternCode
 from src.ai.exceptions import CardGenerationFailedException
 from src.ai.graph import graph
-from src.ai.llm import structured_prompt_llm
+from src.ai.llm import structured_writing_task_llm
 from src.ai.metrics import (
     CacheResult,
     analysis_failures,
     analysis_iterations,
     cache_lookups,
 )
-from src.ai.prompts import build_writing_prompt_messages
+from src.ai.prompts import build_writing_task_messages
 from src.ai.schema import (
     Analysis,
-    EnrichedAnalysis,
-    EnrichedGermanCard,
-    GermanCard,
+    Card,
     LearnerProfile,
-    WritingPromptResponse,
+    LocatedAnalysis,
+    LocatedCard,
+    WritingTask,
 )
 from src.ai.state import State
 from src.ai.utils import locate_sentence
@@ -54,21 +54,21 @@ def _langsmith_config() -> RunnableConfig:
 class AIService:
     @staticmethod
     def _draft_cache_key(
-        sentence: str,
+        draft: str,
         cefr_level: CEFRLevel,
         language: Language = Language.DE,
     ) -> str:
-        digest = hashlib.sha256(sentence.strip().encode("utf-8")).hexdigest()
+        digest = hashlib.sha256(draft.strip().encode("utf-8")).hexdigest()
         return f"ai:draft:{language}:{cefr_level}:{digest}"
 
     @staticmethod
     async def analyze_draft(
-        sentence: str,
+        draft: str,
         learner: LearnerProfile | None = None,
         db: AsyncSession | None = None,
         is_revision: bool = False,
         repaired_patterns: list[PatternCode] | None = None,
-    ) -> EnrichedAnalysis:
+    ) -> LocatedAnalysis:
         if learner is None:
             learner = LearnerProfile()
 
@@ -83,7 +83,7 @@ class AIService:
             span.set_attribute("ai.is_revision", is_revision)
 
             cache_key = AIService._draft_cache_key(
-                sentence, learner.cefr_level, learner.language
+                draft, learner.cefr_level, learner.language
             )
             analysis: Analysis | None = None
             cache_result: CacheResult = "miss"
@@ -104,7 +104,7 @@ class AIService:
             iterations = 0
             if analysis is None:
                 initial_state: State = {
-                    "sentence": sentence,
+                    "draft": draft,
                     "analysis": None,
                     "is_valid": False,
                     "critique": "",
@@ -169,26 +169,26 @@ class AIService:
                         db=db, user_id=learner.user_id, patterns=healed
                     )
         if not analysis.cards:
-            return EnrichedAnalysis(
+            return LocatedAnalysis(
                 cards=[],
                 confirmed_hypotheses=analysis.confirmed_hypotheses,
             )
 
-        enriched_cards = [
-            EnrichedGermanCard.from_card(
-                card, sentence_index=locate_sentence(text=sentence, quote=card.quote)
+        located_cards = [
+            LocatedCard.from_card(
+                card, sentence_index=locate_sentence(text=draft, quote=card.quote)
             )
             for card in analysis.cards
         ]
 
-        return EnrichedAnalysis(
-            cards=enriched_cards,
+        return LocatedAnalysis(
+            cards=located_cards,
             confirmed_hypotheses=analysis.confirmed_hypotheses,
         )
 
     @staticmethod
     async def record_user_error(
-        db: AsyncSession, user_id: int, cards: list[GermanCard]
+        db: AsyncSession, user_id: int, cards: list[Card]
     ) -> None:
         if not cards:
             return
@@ -250,12 +250,12 @@ class AIService:
         return sorted(scores, key=lambda code: scores[code], reverse=True)[:3]
 
     @staticmethod
-    async def generate_writing_prompt(
+    async def generate_writing_task(
         db: AsyncSession,
         user_id: int | None,
         user_cefr: CEFRLevel,
         language: Language = Language.DE,
-    ) -> WritingPromptResponse:
+    ) -> WritingTask:
         weaknesses = (
             await AIService.get_top_weaknesses(
                 db=db, user_id=user_id, user_cefr=user_cefr, language=language
@@ -263,12 +263,10 @@ class AIService:
             if user_id is not None
             else []
         )
-        messages = build_writing_prompt_messages(
+        messages = build_writing_task_messages(
             cefr_level=user_cefr, target_patterns=weaknesses, language=language
         )
-        return cast(
-            WritingPromptResponse, await structured_prompt_llm.ainvoke(messages)
-        )
+        return cast(WritingTask, await structured_writing_task_llm.ainvoke(messages))
 
     @staticmethod
     async def heal_user_errors(

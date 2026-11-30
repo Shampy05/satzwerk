@@ -70,7 +70,7 @@ def _setup_sentry() -> None:
             "user_info": False,
             "http_bodies": [],
             "gen_ai": {"inputs": False, "outputs": False},
-            # Frame locals would include `sentence` (the learner's draft).
+            # Frame locals would include `draft` (the learner's writing).
             "stack_frame_variables": False,
         },
         before_send=_scrub_event,

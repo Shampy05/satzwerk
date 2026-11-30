@@ -5,7 +5,7 @@ from src.ai.schema import Analysis
 
 
 class State(TypedDict):
-    sentence: str
+    draft: str
     analysis: Analysis | None
     critique: str
     is_valid: bool

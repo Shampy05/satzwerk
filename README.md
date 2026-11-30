@@ -29,11 +29,11 @@ Learners often have **declarative knowledge** of a rule (they can pass a multipl
 
 1. **Targeted task.** A short, playful scenario that requires the learner's weakest patterns, which counters avoidance.
 2. **Draft.** The learner writes a full draft with no live correction. Uncertain phrases can be wrapped in question marks (`Ich gehe ?zu den? Bahnhof.`) to ask for a specific check.
-3. **Graduated feedback, the 5-rung ladder.** The learner reveals help one rung at a time:
+3. **Graduated feedback, the 5-rung ladder.** Each card opens at L2 (which shows L1 too), and the learner reveals further help one rung at a time:
    - **L1 Locate:** which sentence contains the error (`sentence_index`)
    - **L2 Underline:** the exact verbatim words (`quote`)
    - **L3 Category:** a taxonomy badge such as `WO-VF` or `FR-AUX` (`pattern_code`)
-   - **L4 Rule hint:** how the rule works, without giving away the answer (`explanation`)
+   - **L4 Explanation:** how the rule works, without giving away the answer (`explanation`)
    - **L5 Rewrite:** the corrected form (`correction`)
 4. **Revise.** The learner resubmits as a revision until no cards remain. Revisions never add to the ledger, and patterns the learner has fixed are subtracted from it.
 5. **Error Ledger.** Counts of each learner's errors per pattern over time. They are weighted toward gaps at or below the learner's CEFR level and feed back into step 1.
@@ -221,8 +221,8 @@ Every `/ai/*` data endpoint requires `Authorization: Bearer <access_token>`.
 | `GET` | `/health`, `/health/live` | — | Liveness check |
 | `GET` | `/health/ready` | — | Readiness check (runs `SELECT 1`; 503 if the database is down) |
 | `GET` | `/ai/demo` | — | Browser writing studio |
-| `POST` | `/ai/analyze-draft` | User | Analyse a draft and return L1–L5 cards and `confirmed_hypotheses`. Body: `sentence`, optional `target_level`, `language`, `is_revision`, `repaired_patterns` |
-| `GET` | `/ai/writing_prompt` (alias `/ai/writing-prompt`) | User | A playful writing task that targets the learner's top weaknesses. Query: `target_level`, `language` |
+| `POST` | `/ai/analyze-draft` | User | Analyse a draft and return L1–L5 cards and `confirmed_hypotheses`. Body: `draft`, optional `target_level`, `language`, `is_revision`, `repaired_patterns` |
+| `GET` | `/ai/writing-task` | User | A playful writing task (`scenario`, `target_patterns`) that targets the learner's top weaknesses. Query: `target_level`, `language` |
 | `GET` | `/ai/weaknesses` | User | Up to 3 weighted weakness codes from the ledger. Query: `language` |
 | `POST` | `/auth/register` | — | Create an account and email a 6-digit code |
 | `POST` | `/auth/verify-code` | — | Verify with `identifier` (email or username) and `code` |

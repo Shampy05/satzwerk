@@ -116,7 +116,7 @@ def test_scrub_event_drops_bodies_cookies_and_user():
     event = {
         "request": {
             "url": "/ai/analyze-draft",
-            "data": {"sentence": "Ich gehe"},
+            "data": {"draft": "Ich gehe"},
             "cookies": "x",
         },
         "user": {"email": "learner@example.com"},

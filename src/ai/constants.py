@@ -111,7 +111,7 @@ class PatternMetadata(TypedDict):
     stage: int | None
     cefr: CEFRLevel
     treatable: bool
-    hint: str
+    summary: str
 
 
 TAXONOMY: dict[PatternCode, PatternMetadata] = {
@@ -125,7 +125,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": 4,
         "cefr": CEFRLevel.A1,
         "treatable": True,
-        "hint": 'finite verb must be second constituent ("Gestern habe ich…")',
+        "summary": 'finite verb must be second constituent ("Gestern habe ich…")',
     },
     PatternCode.WO_SEP: {
         "language": Language.DE,
@@ -134,7 +134,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": 3,
         "cefr": CEFRLevel.A1,
         "treatable": True,
-        "hint": 'separable prefix moves to clause end ("Ich rufe dich morgen an")',
+        "summary": 'separable prefix moves to clause end ("Ich rufe dich morgen an")',
     },
     PatternCode.WO_VF: {
         "language": Language.DE,
@@ -143,7 +143,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": 5,
         "cefr": CEFRLevel.A2,
         "treatable": True,
-        "hint": "finite verb at end after weil/dass/wenn/ob/relative clauses",
+        "summary": "finite verb at end after weil/dass/wenn/ob/relative clauses",
     },
     PatternCode.WO_KLAM: {
         "language": Language.DE,
@@ -152,7 +152,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": 3,
         "cefr": CEFRLevel.A1,
         "treatable": True,
-        "hint": "participle/infinitive at clause end with haben/sein/werden/modals",
+        "summary": "participle/infinitive at clause end with haben/sein/werden/modals",
     },
     PatternCode.WO_TMP: {
         "language": Language.DE,
@@ -161,7 +161,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.B1,
         "treatable": True,
-        "hint": "adverbial ordering: temporal before manner before place",
+        "summary": "adverbial ordering: temporal before manner before place",
     },
     PatternCode.KAS_AKK: {
         "language": Language.DE,
@@ -170,7 +170,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A1,
         "treatable": True,
-        "hint": 'direct object takes accusative ("Ich sehe den Mann")',
+        "summary": 'direct object takes accusative ("Ich sehe den Mann")',
     },
     PatternCode.KAS_DAT: {
         "language": Language.DE,
@@ -179,7 +179,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A2,
         "treatable": True,
-        "hint": "indirect objects and verbs like helfen/danken/gefallen take dative",
+        "summary": "indirect objects and verbs like helfen/danken/gefallen take dative",
     },
     PatternCode.KAS_GEN: {
         "language": Language.DE,
@@ -188,7 +188,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.B2,
         "treatable": True,
-        "hint": "possession and genitive prepositions (wegen, trotz, während)",
+        "summary": "possession and genitive prepositions (wegen, trotz, während)",
     },
     PatternCode.KAS_PREP: {
         "language": Language.DE,
@@ -197,7 +197,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A2,
         "treatable": True,
-        "hint": "mit/aus/bei/nach/von/zu → dative; für/ohne/gegen/durch/um → accusative",
+        "summary": "mit/aus/bei/nach/von/zu → dative; für/ohne/gegen/durch/um → accusative",
     },
     PatternCode.KAS_2WEG: {
         "language": Language.DE,
@@ -206,7 +206,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A2,
         "treatable": True,
-        "hint": "an/auf/in/über/unter: accusative for motion, dative for location",
+        "summary": "an/auf/in/über/unter: accusative for motion, dative for location",
     },
     PatternCode.ADJ_END: {
         "language": Language.DE,
@@ -215,7 +215,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.B1,
         "treatable": True,
-        "hint": "declension after der-words, ein-words, and bare nouns",
+        "summary": "declension after der-words, ein-words, and bare nouns",
     },
     PatternCode.ART_GEN: {
         "language": Language.DE,
@@ -224,7 +224,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A1,
         "treatable": True,
-        "hint": "article/determiner must match noun's grammatical gender",
+        "summary": "article/determiner must match noun's grammatical gender",
     },
     PatternCode.N_PL: {
         "language": Language.DE,
@@ -233,7 +233,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A1,
         "treatable": True,
-        "hint": "wrong or missing plural form",
+        "summary": "wrong or missing plural form",
     },
     PatternCode.PRO_REL: {
         "language": Language.DE,
@@ -242,7 +242,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": 5,
         "cefr": CEFRLevel.B1,
         "treatable": True,
-        "hint": "relative pronoun agrees in gender/number with antecedent, case from clause",
+        "summary": "relative pronoun agrees in gender/number with antecedent, case from clause",
     },
     PatternCode.PRO_KAS: {
         "language": Language.DE,
@@ -251,7 +251,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A2,
         "treatable": True,
-        "hint": "mir/mich, ihm/ihn confusion; unclear pronoun reference",
+        "summary": "mir/mich, ihm/ihn confusion; unclear pronoun reference",
     },
     PatternCode.V_KONJ: {
         "language": Language.DE,
@@ -260,7 +260,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A1,
         "treatable": True,
-        "hint": "person/number endings, irregular present-tense stems (du fährst)",
+        "summary": "person/number endings, irregular present-tense stems (du fährst)",
     },
     PatternCode.V_TEMP: {
         "language": Language.DE,
@@ -269,7 +269,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A2,
         "treatable": True,
-        "hint": "Perfekt vs. Präteritum, haben vs. sein auxiliary, future with werden",
+        "summary": "Perfekt vs. Präteritum, haben vs. sein auxiliary, future with werden",
     },
     PatternCode.V_PART: {
         "language": Language.DE,
@@ -278,7 +278,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A2,
         "treatable": True,
-        "hint": "ge- placement, strong vs. weak participles (gegangen, gearbeitet)",
+        "summary": "ge- placement, strong vs. weak participles (gegangen, gearbeitet)",
     },
     PatternCode.V_K2: {
         "language": Language.DE,
@@ -287,7 +287,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.B1,
         "treatable": True,
-        "hint": "hypotheticals and polite forms: würde + inf, hätte/wäre/könnte",
+        "summary": "hypotheticals and polite forms: würde + inf, hätte/wäre/könnte",
     },
     PatternCode.V_REFL: {
         "language": Language.DE,
@@ -296,7 +296,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A2,
         "treatable": True,
-        "hint": "missing/wrong reflexive pronoun (sich freuen auf)",
+        "summary": "missing/wrong reflexive pronoun (sich freuen auf)",
     },
     PatternCode.PREP_W: {
         "language": Language.DE,
@@ -305,7 +305,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.B1,
         "treatable": True,
-        "hint": "wrong preposition for verb/noun (warten auf, Angst vor)",
+        "summary": "wrong preposition for verb/noun (warten auf, Angst vor)",
     },
     PatternCode.ORTH: {
         "language": Language.DE,
@@ -314,7 +314,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A1,
         "treatable": True,
-        "hint": "noun capitalization, umlauts, ß/ss",
+        "summary": "noun capitalization, umlauts, ß/ss",
     },
     PatternCode.WORTW: {
         "language": Language.DE,
@@ -323,7 +323,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.B2,
         "treatable": False,
-        "hint": "grammatical but unidiomatic German phrasing",
+        "summary": "grammatical but unidiomatic German phrasing",
     },
     PatternCode.SONST: {
         "language": Language.DE,
@@ -332,7 +332,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.B2,
         "treatable": False,
-        "hint": "anything not covered by another code",
+        "summary": "anything not covered by another code",
     },
     # -------------------------------------------------------------------------
     # FRENCH (FR)
@@ -344,7 +344,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A1,
         "treatable": True,
-        "hint": "determiner (le/la, un/une, mon/ma, ce/cet/cette) must match noun gender",
+        "summary": "determiner (le/la, un/une, mon/ma, ce/cet/cette) must match noun gender",
     },
     PatternCode.FR_ADJ: {
         "language": Language.FR,
@@ -353,7 +353,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A1,
         "treatable": True,
-        "hint": "gender/number agreement on adjectives and pre- vs post-nominal placement (BAGS)",
+        "summary": "gender/number agreement on adjectives and pre- vs post-nominal placement (BAGS)",
     },
     PatternCode.FR_ART: {
         "language": Language.FR,
@@ -362,7 +362,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A2,
         "treatable": True,
-        "hint": "partitive (du/de la/des) vs definite (le/la/les) vs reduction to 'de' after negation or quantity",
+        "summary": "partitive (du/de la/des) vs definite (le/la/les) vs reduction to 'de' after negation or quantity",
     },
     PatternCode.FR_CONJ: {
         "language": Language.FR,
@@ -371,7 +371,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A1,
         "treatable": True,
-        "hint": "person/number verb endings and irregular stems in present/future",
+        "summary": "person/number verb endings and irregular stems in present/future",
     },
     PatternCode.FR_AUX: {
         "language": Language.FR,
@@ -380,7 +380,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A2,
         "treatable": True,
-        "hint": "DR & MRS VANDERTRAMP motion/state verbs and all reflexive verbs require être in compound tenses",
+        "summary": "DR & MRS VANDERTRAMP motion/state verbs and all reflexive verbs require être in compound tenses",
     },
     PatternCode.FR_PP: {
         "language": Language.FR,
@@ -389,7 +389,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.B1,
         "treatable": True,
-        "hint": "participle form (-é/-i/-u/irregular) and agreement with subject (être) or preceding COD (avoir)",
+        "summary": "participle form (-é/-i/-u/irregular) and agreement with subject (être) or preceding COD (avoir)",
     },
     PatternCode.FR_IMP: {
         "language": Language.FR,
@@ -398,7 +398,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A2,
         "treatable": True,
-        "hint": "completed foreground event (passé composé) vs ongoing background/habitual state (imparfait)",
+        "summary": "completed foreground event (passé composé) vs ongoing background/habitual state (imparfait)",
     },
     PatternCode.FR_SUBJ: {
         "language": Language.FR,
@@ -407,7 +407,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.B1,
         "treatable": True,
-        "hint": "subjunctive required after necessity, emotion, doubt, or conjunctions like bien que / pour que",
+        "summary": "subjunctive required after necessity, emotion, doubt, or conjunctions like bien que / pour que",
     },
     PatternCode.FR_COND: {
         "language": Language.FR,
@@ -416,7 +416,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.B1,
         "treatable": True,
-        "hint": "si + imparfait → conditionnel présent; never put conditionnel or futur directly after 'si'",
+        "summary": "si + imparfait → conditionnel présent; never put conditionnel or futur directly after 'si'",
     },
     PatternCode.FR_REFL: {
         "language": Language.FR,
@@ -425,7 +425,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A2,
         "treatable": True,
-        "hint": "missing or mismatched reflexive pronoun (me/te/se/nous/vous) in pronominal verbs",
+        "summary": "missing or mismatched reflexive pronoun (me/te/se/nous/vous) in pronominal verbs",
     },
     PatternCode.FR_CLIT: {
         "language": Language.FR,
@@ -434,7 +434,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": 4,
         "cefr": CEFRLevel.B1,
         "treatable": True,
-        "hint": "direct (le/la/les) vs indirect (lui/leur) vs adverbial (y/en) choice and pre-verbal placement",
+        "summary": "direct (le/la/les) vs indirect (lui/leur) vs adverbial (y/en) choice and pre-verbal placement",
     },
     PatternCode.FR_NEG: {
         "language": Language.FR,
@@ -443,7 +443,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": 3,
         "cefr": CEFRLevel.A1,
         "treatable": True,
-        "hint": "two-part negation (ne ... pas/jamais/rien/plus) brackets the finite verb or auxiliary",
+        "summary": "two-part negation (ne ... pas/jamais/rien/plus) brackets the finite verb or auxiliary",
     },
     PatternCode.FR_REL: {
         "language": Language.FR,
@@ -452,7 +452,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": 5,
         "cefr": CEFRLevel.B1,
         "treatable": True,
-        "hint": "qui (subject), que (direct object), dont (de-complement), où (place/time)",
+        "summary": "qui (subject), que (direct object), dont (de-complement), où (place/time)",
     },
     PatternCode.FR_PREP: {
         "language": Language.FR,
@@ -461,7 +461,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A1,
         "treatable": True,
-        "hint": "mandatory contractions (à+le→au, à+les→aux, de+le→du, de+les→des) and place prepositions (à/en/dans/chez)",
+        "summary": "mandatory contractions (à+le→au, à+les→aux, de+le→du, de+les→des) and place prepositions (à/en/dans/chez)",
     },
     PatternCode.FR_INF: {
         "language": Language.FR,
@@ -470,7 +470,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.B1,
         "treatable": True,
-        "hint": "correct linking preposition before an infinitive (décider de, réussir à, vouloir + Ø)",
+        "summary": "correct linking preposition before an infinitive (décider de, réussir à, vouloir + Ø)",
     },
     PatternCode.FR_ORTH: {
         "language": Language.FR,
@@ -479,7 +479,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.A1,
         "treatable": True,
-        "hint": "accents (é/è/ê/ç), mandatory elision before vowel/mute h (j'/l'/qu'/n'), a vs à",
+        "summary": "accents (é/è/ê/ç), mandatory elision before vowel/mute h (j'/l'/qu'/n'), a vs à",
     },
     PatternCode.FR_LEX: {
         "language": Language.FR,
@@ -488,7 +488,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.B2,
         "treatable": False,
-        "hint": "grammatical but unidiomatic French phrasing",
+        "summary": "grammatical but unidiomatic French phrasing",
     },
     PatternCode.FR_AUTRE: {
         "language": Language.FR,
@@ -497,7 +497,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.B2,
         "treatable": False,
-        "hint": "French grammar issue not covered by another specific code",
+        "summary": "French grammar issue not covered by another specific code",
     },
 }
 
@@ -505,7 +505,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
 def taxonomy_prompt_block(language: Language = Language.DE) -> str:
     """Formats the taxonomy list for the given language for inclusion in prompts."""
     return "\n".join(
-        f"- {code.value} ({meta['name']}): {meta['hint']}"
+        f"- {code.value} ({meta['name']}): {meta['summary']}"
         for code, meta in TAXONOMY.items()
         if meta["language"] == language
     )

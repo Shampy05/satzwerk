@@ -279,7 +279,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
       <!-- Revision Mode Banner (Only shown on Attempt 2+) -->
       <div id="revisionBanner" class="hidden px-5 py-2.5 bg-amber-50/80 border-b border-amber-200/60 flex items-center justify-between gap-3 text-xs text-amber-900">
         <span>
-          <strong class="font-medium">Revision mode:</strong> Use the hints below to fix your sentence and check again.
+          <strong class="font-medium">Revision mode:</strong> Use the feedback below to fix your draft and check again.
         </span>
         <button
           type="button"
@@ -358,50 +358,50 @@ DEMO_HTML = r"""<!DOCTYPE html>
   <script>
     const TAXONOMY_DESCRIPTIONS = {
       // German (DE)
-      "WO-V2": { name: "Verb-Second Word Order", cefr: "A1", hint: "The conjugated verb must be the second element in a main clause." },
-      "WO-SEP": { name: "Separable Verb", cefr: "A1", hint: "The separable prefix moves to the end of the clause." },
-      "WO-VF": { name: "Subordinate Clause Word Order", cefr: "A2", hint: "The conjugated verb goes to the very end after words like weil, dass, or wenn." },
-      "WO-KLAM": { name: "Sentence Bracket", cefr: "A1", hint: "Participles and infinitives go to the end of the clause." },
-      "WO-TMP": { name: "Time–Manner–Place Order", cefr: "B1", hint: "Order expressions as: Time before Manner before Place." },
-      "KAS-AKK": { name: "Accusative Case", cefr: "A1", hint: "Direct objects take the accusative case." },
-      "KAS-DAT": { name: "Dative Case", cefr: "A2", hint: "Indirect objects and dative verbs (like helfen or danken) take dative." },
-      "KAS-GEN": { name: "Genitive Case", cefr: "B2", hint: "Used for possession and after prepositions like wegen, trotz, während." },
-      "KAS-PREP": { name: "Preposition Case", cefr: "A2", hint: "mit/zu/aus/bei/nach/von require Dative; für/ohne/gegen require Accusative." },
-      "KAS-2WEG": { name: "Two-Way Preposition", cefr: "A2", hint: "Use accusative for movement/direction and dative for static location." },
-      "ADJ-END": { name: "Adjective Ending", cefr: "B1", hint: "Adjective ending must match the article, gender, and case." },
-      "ART-GEN": { name: "Noun Gender & Article", cefr: "A1", hint: "The article must match the grammatical gender of the noun." },
-      "N-PL": { name: "Plural Form", cefr: "A1", hint: "Check the plural ending of the noun." },
-      "PRO-REL": { name: "Relative Pronoun", cefr: "B1", hint: "Matches the gender/number of the noun it refers to, and case from its role." },
-      "PRO-KAS": { name: "Pronoun Case", cefr: "A2", hint: "Check personal pronoun case (e.g., mir vs. mich, ihm vs. ihn)." },
-      "V-KONJ": { name: "Verb Conjugation", cefr: "A1", hint: "Verb ending or stem must match the subject." },
-      "V-TEMP": { name: "Tense & Auxiliary", cefr: "A2", hint: "Check past auxiliary (haben vs. sein) or tense choice." },
-      "V-PART": { name: "Past Participle", cefr: "A2", hint: "Check Partizip II spelling (ge- prefix and -t/-en ending)." },
-      "V-K2": { name: "Konjunktiv II", cefr: "B1", hint: "Used for hypothetical or polite statements (würde, hätte, wäre, könnte)." },
-      "V-REFL": { name: "Reflexive Pronoun", cefr: "A2", hint: "Missing or incorrect reflexive pronoun (mich/dich/sich)." },
-      "PREP-W": { name: "Preposition Choice", cefr: "B1", hint: "Check which preposition pairs with this verb or expression." },
-      "ORTH": { name: "Spelling & Capitalization", cefr: "A1", hint: "Check noun capitalization, umlauts, or ß/ss." },
-      "WORTW": { name: "Word Choice", cefr: "B2", hint: "Grammatically valid, but another word sounds more natural." },
-      "SONST": { name: "General Grammar", cefr: "B2", hint: "General sentence structure issue." },
+      "WO-V2": { name: "Verb-Second Word Order", cefr: "A1", summary: "The conjugated verb must be the second element in a main clause." },
+      "WO-SEP": { name: "Separable Verb", cefr: "A1", summary: "The separable prefix moves to the end of the clause." },
+      "WO-VF": { name: "Subordinate Clause Word Order", cefr: "A2", summary: "The conjugated verb goes to the very end after words like weil, dass, or wenn." },
+      "WO-KLAM": { name: "Sentence Bracket", cefr: "A1", summary: "Participles and infinitives go to the end of the clause." },
+      "WO-TMP": { name: "Time–Manner–Place Order", cefr: "B1", summary: "Order expressions as: Time before Manner before Place." },
+      "KAS-AKK": { name: "Accusative Case", cefr: "A1", summary: "Direct objects take the accusative case." },
+      "KAS-DAT": { name: "Dative Case", cefr: "A2", summary: "Indirect objects and dative verbs (like helfen or danken) take dative." },
+      "KAS-GEN": { name: "Genitive Case", cefr: "B2", summary: "Used for possession and after prepositions like wegen, trotz, während." },
+      "KAS-PREP": { name: "Preposition Case", cefr: "A2", summary: "mit/zu/aus/bei/nach/von require Dative; für/ohne/gegen require Accusative." },
+      "KAS-2WEG": { name: "Two-Way Preposition", cefr: "A2", summary: "Use accusative for movement/direction and dative for static location." },
+      "ADJ-END": { name: "Adjective Ending", cefr: "B1", summary: "Adjective ending must match the article, gender, and case." },
+      "ART-GEN": { name: "Noun Gender & Article", cefr: "A1", summary: "The article must match the grammatical gender of the noun." },
+      "N-PL": { name: "Plural Form", cefr: "A1", summary: "Check the plural ending of the noun." },
+      "PRO-REL": { name: "Relative Pronoun", cefr: "B1", summary: "Matches the gender/number of the noun it refers to, and case from its role." },
+      "PRO-KAS": { name: "Pronoun Case", cefr: "A2", summary: "Check personal pronoun case (e.g., mir vs. mich, ihm vs. ihn)." },
+      "V-KONJ": { name: "Verb Conjugation", cefr: "A1", summary: "Verb ending or stem must match the subject." },
+      "V-TEMP": { name: "Tense & Auxiliary", cefr: "A2", summary: "Check past auxiliary (haben vs. sein) or tense choice." },
+      "V-PART": { name: "Past Participle", cefr: "A2", summary: "Check Partizip II spelling (ge- prefix and -t/-en ending)." },
+      "V-K2": { name: "Konjunktiv II", cefr: "B1", summary: "Used for hypothetical or polite statements (würde, hätte, wäre, könnte)." },
+      "V-REFL": { name: "Reflexive Pronoun", cefr: "A2", summary: "Missing or incorrect reflexive pronoun (mich/dich/sich)." },
+      "PREP-W": { name: "Preposition Choice", cefr: "B1", summary: "Check which preposition pairs with this verb or expression." },
+      "ORTH": { name: "Spelling & Capitalization", cefr: "A1", summary: "Check noun capitalization, umlauts, or ß/ss." },
+      "WORTW": { name: "Word Choice", cefr: "B2", summary: "Grammatically valid, but another word sounds more natural." },
+      "SONST": { name: "General Grammar", cefr: "B2", summary: "General sentence structure issue." },
 
       // French (FR)
-      "FR-GEN": { name: "Noun Gender & Article", cefr: "A1", hint: "The article (le/la, un/une, ce/cette) must match the noun's gender." },
-      "FR-ADJ": { name: "Adjective Agreement & Position", cefr: "A1", hint: "Adjectives agree in gender/number and usually follow the noun (except BAGS)." },
-      "FR-ART": { name: "Partitive & Article Choice", cefr: "A2", hint: "Use du/de la/des for unspecified quantities, or 'de' after negation." },
-      "FR-CONJ": { name: "Verb Conjugation", cefr: "A1", hint: "Verb ending must match the subject." },
-      "FR-AUX": { name: "Auxiliary (être vs. avoir)", cefr: "A2", hint: "Motion verbs (aller, venir, partir...) and reflexive verbs use être in the past." },
-      "FR-PP": { name: "Past Participle Agreement", cefr: "B1", hint: "Check participle ending (-é/-i/-u) and agreement with être or preceding object." },
-      "FR-IMP": { name: "Passé Composé vs. Imparfait", cefr: "A2", hint: "Use passé composé for completed actions and imparfait for ongoing background." },
-      "FR-SUBJ": { name: "Subjunctive Mood", cefr: "B1", hint: "Use the subjunctive after expressions of necessity, emotion, doubt, or bien que." },
-      "FR-COND": { name: "Conditional & Si-Clauses", cefr: "B1", hint: "Use imparfait after 'si' and conditional in the result clause." },
-      "FR-REFL": { name: "Reflexive Verb", cefr: "A2", hint: "Missing or incorrect reflexive pronoun (me/te/se/nous/vous)." },
-      "FR-CLIT": { name: "Object Pronoun Order", cefr: "B1", hint: "Check pronoun choice (le/la/lui/leur/y/en) and place it before the verb." },
-      "FR-NEG": { name: "Negation Placement", cefr: "A1", hint: "Place ne ... pas around the conjugated verb or auxiliary." },
-      "FR-REL": { name: "Relative Pronoun (qui/que/dont/où)", cefr: "B1", hint: "Use qui for subject, que for direct object, dont for 'de', où for place/time." },
-      "FR-PREP": { name: "Prepositions & Contractions", cefr: "A1", hint: "Contract à+le → au, à+les → aux, de+le → du, de+les → des." },
-      "FR-INF": { name: "Verb + Infinitive Preposition", cefr: "B1", hint: "Check whether the verb takes à, de, or nothing before an infinitive." },
-      "FR-ORTH": { name: "Accents & Elision", cefr: "A1", hint: "Check accents (é/è/ê/ç) and elision before a vowel (j'/l'/qu'/n')." },
-      "FR-LEX": { name: "Word Choice", cefr: "B2", hint: "Grammatically valid, but another phrasing is more natural in French." },
-      "FR-AUTRE": { name: "General Grammar", cefr: "B2", hint: "General French sentence structure issue." }
+      "FR-GEN": { name: "Noun Gender & Article", cefr: "A1", summary: "The article (le/la, un/une, ce/cette) must match the noun's gender." },
+      "FR-ADJ": { name: "Adjective Agreement & Position", cefr: "A1", summary: "Adjectives agree in gender/number and usually follow the noun (except BAGS)." },
+      "FR-ART": { name: "Partitive & Article Choice", cefr: "A2", summary: "Use du/de la/des for unspecified quantities, or 'de' after negation." },
+      "FR-CONJ": { name: "Verb Conjugation", cefr: "A1", summary: "Verb ending must match the subject." },
+      "FR-AUX": { name: "Auxiliary (être vs. avoir)", cefr: "A2", summary: "Motion verbs (aller, venir, partir...) and reflexive verbs use être in the past." },
+      "FR-PP": { name: "Past Participle Agreement", cefr: "B1", summary: "Check participle ending (-é/-i/-u) and agreement with être or preceding object." },
+      "FR-IMP": { name: "Passé Composé vs. Imparfait", cefr: "A2", summary: "Use passé composé for completed actions and imparfait for ongoing background." },
+      "FR-SUBJ": { name: "Subjunctive Mood", cefr: "B1", summary: "Use the subjunctive after expressions of necessity, emotion, doubt, or bien que." },
+      "FR-COND": { name: "Conditional & Si-Clauses", cefr: "B1", summary: "Use imparfait after 'si' and conditional in the result clause." },
+      "FR-REFL": { name: "Reflexive Verb", cefr: "A2", summary: "Missing or incorrect reflexive pronoun (me/te/se/nous/vous)." },
+      "FR-CLIT": { name: "Object Pronoun Order", cefr: "B1", summary: "Check pronoun choice (le/la/lui/leur/y/en) and place it before the verb." },
+      "FR-NEG": { name: "Negation Placement", cefr: "A1", summary: "Place ne ... pas around the conjugated verb or auxiliary." },
+      "FR-REL": { name: "Relative Pronoun (qui/que/dont/où)", cefr: "B1", summary: "Use qui for subject, que for direct object, dont for 'de', où for place/time." },
+      "FR-PREP": { name: "Prepositions & Contractions", cefr: "A1", summary: "Contract à+le → au, à+les → aux, de+le → du, de+les → des." },
+      "FR-INF": { name: "Verb + Infinitive Preposition", cefr: "B1", summary: "Check whether the verb takes à, de, or nothing before an infinitive." },
+      "FR-ORTH": { name: "Accents & Elision", cefr: "A1", summary: "Check accents (é/è/ê/ç) and elision before a vowel (j'/l'/qu'/n')." },
+      "FR-LEX": { name: "Word Choice", cefr: "B2", summary: "Grammatically valid, but another phrasing is more natural in French." },
+      "FR-AUTRE": { name: "General Grammar", cefr: "B2", summary: "General French sentence structure issue." }
     };
 
     const EXAMPLES = {
@@ -580,13 +580,13 @@ DEMO_HTML = r"""<!DOCTYPE html>
       btnText.textContent = "Generating...";
 
       try {
-        const res = await fetch(`/ai/writing_prompt?target_level=${encodeURIComponent(level)}&language=${encodeURIComponent(lang)}`, {
+        const res = await fetch(`/ai/writing-task?target_level=${encodeURIComponent(level)}&language=${encodeURIComponent(lang)}`, {
           headers: getHeaders()
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || data.detail || 'Failed to generate prompt');
 
-        promptText.textContent = data.prompt;
+        promptText.textContent = data.scenario;
         promptBox.classList.remove('hidden');
         window._promptLevel = level;
         document.getElementById('promptLevelNote').classList.add('hidden');
@@ -664,7 +664,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
           method: 'POST',
           headers: getHeaders(),
           body: JSON.stringify({
-            sentence: text,
+            draft: text,
             target_level: level,
             language: lang,
             is_revision: isRevision,
@@ -692,7 +692,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
         if (!data.cards || data.cards.length === 0) {
           notice.className = "p-4 rounded-2xl text-sm border bg-emerald-50 border-emerald-200/80 text-emerald-900 block";
           notice.innerHTML = isRevision
-            ? `<strong>All fixed on Attempt #${attemptNumber}!</strong> Great job correcting your sentence.`
+            ? `<strong>All fixed on Attempt #${attemptNumber}!</strong> Great job correcting your draft.`
             : `<strong>Looks great!</strong> No grammar errors found.`;
           attemptNumber = 1;
           isRevision = false;
@@ -713,7 +713,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
         window._revealedRung5 = new Set();
 
         data.cards.forEach((card, idx) => {
-          const meta = TAXONOMY_DESCRIPTIONS[card.pattern_code] || { name: card.pattern_code, cefr: "?", hint: "" };
+          const meta = TAXONOMY_DESCRIPTIONS[card.pattern_code] || { name: card.pattern_code, cefr: "?", summary: "" };
           const cardEl = document.createElement('div');
           cardEl.className = "bg-white rounded-2xl border border-zinc-200/90 p-5 shadow-xs space-y-3.5";
 
@@ -748,16 +748,16 @@ DEMO_HTML = r"""<!DOCTYPE html>
                   onclick="revealRung(${idx}, 4)"
                   class="text-xs font-medium text-zinc-600 hover:text-zinc-900 px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200/70 transition"
                 >
-                  Show Hint &rarr;
+                  Show Explanation &rarr;
                 </button>
               </div>
-              <p class="text-xs text-zinc-500">${escapeHtml(meta.hint)}</p>
+              <p class="text-xs text-zinc-500">${escapeHtml(meta.summary)}</p>
             </div>
 
-            <!-- L4: Rule Hint (Hidden initially) -->
+            <!-- L4: Explanation (Hidden initially) -->
             <div id="rung4-${idx}" class="hidden-rung p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/60 space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-medium text-amber-800">Grammar Hint</span>
+                <span class="text-xs font-medium text-amber-800">Explanation</span>
                 <button
                   type="button"
                   id="btnRung5-${idx}"
