@@ -30,6 +30,24 @@ class CardNotFoundException(AppException):
         super().__init__("Card not found.", status.HTTP_404_NOT_FOUND)
 
 
+class WritingTaskNotFoundException(AppException):
+    def __init__(self) -> None:
+        super().__init__(
+            "Writing task not found.",
+            status.HTTP_404_NOT_FOUND,
+            field="writing_task_id",
+        )
+
+
+class WritingTaskMismatchException(AppException):
+    def __init__(self, mismatched: str) -> None:
+        super().__init__(
+            f"This writing task was created for a different {mismatched} than the draft.",
+            status.HTTP_409_CONFLICT,
+            field="writing_task_id",
+        )
+
+
 class CorrectionNotAvailableException(AppException):
     def __init__(self) -> None:
         super().__init__(

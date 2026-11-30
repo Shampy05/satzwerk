@@ -94,7 +94,7 @@ One of a learner's three highest-ranked treatable Patterns in a language, derive
 _Avoid_: ledger entry, focus area
 
 **Writing Task**:
-A short scenario the learner writes a Draft in response to, requiring certain Target patterns. A Draft answers at most one Writing Task; a Draft written freely answers none.
+A short scenario the learner writes a Draft in response to, requiring certain Target patterns. A Draft answers at most one Writing Task; a Draft written freely answers none. Many Drafts can answer the same Writing Task (a learner may start over).
 _Avoid_: writing prompt, prompt, exercise
 
 **Target pattern**:

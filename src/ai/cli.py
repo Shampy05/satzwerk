@@ -10,8 +10,11 @@ from src.database import AsyncSessionLocal, engine
 
 async def purge_drafts(retention_days: int) -> None:
     async with AsyncSessionLocal() as db:
-        deleted = await DraftService.purge_expired(db, retention_days)
-    print(f"Deleted {deleted} draft(s) older than {retention_days} days.")
+        purged = await DraftService.purge_expired(db, retention_days)
+    print(
+        f"Deleted {purged.drafts} draft(s) and {purged.writing_tasks} unanswered "
+        f"writing task(s) older than {retention_days} days."
+    )
 
 
 async def run(command: str, retention_days: int) -> None:
@@ -27,7 +30,10 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     purge = commands.add_parser(
         "purge-drafts",
-        help="Delete Drafts whose last Submission is older than the retention period",
+        help=(
+            "Delete Drafts whose last Submission is older than the retention "
+            "period, and Writing Tasks past it that no remaining Draft answers"
+        ),
     )
     purge.add_argument(
         "--retention-days", type=int, default=settings.DRAFT_RETENTION_DAYS

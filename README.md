@@ -221,10 +221,10 @@ Every `/ai/*` data endpoint requires `Authorization: Bearer <access_token>`.
 | `GET` | `/health`, `/health/live` | — | Liveness check |
 | `GET` | `/health/ready` | — | Readiness check (runs `SELECT 1`; 503 if the database is down) |
 | `GET` | `/ai/demo` | — | Browser writing studio |
-| `POST` | `/ai/drafts` | User | First submission: creates a Draft and returns its cards (L1–L4, each with an `id`) and `confirmed_hypotheses`. Body: `text`, optional `target_level`, `language` |
+| `POST` | `/ai/drafts` | User | First submission: creates a Draft and returns its cards (L1–L4, each with an `id`) and `confirmed_hypotheses`. Body: `text`, optional `target_level`, `language`, `writing_task_id` (the Writing Task it answers: 404 if not the learner's, 409 if its language or level differs) |
 | `POST` | `/ai/drafts/{id}/submissions` | User | A revision of an open Draft. The server works out what was repaired. Body: `text`. 409 once the Draft is completed |
 | `POST` | `/ai/drafts/{id}/cards/{card_id}/correction` | User | Reveal a card's correction (L5). Only for cards of the latest submission; the reveal is recorded |
-| `GET` | `/ai/writing-task` | User | A playful writing task (`scenario`, `target_patterns`) that targets the learner's top weaknesses. Query: `target_level`, `language` |
+| `POST` | `/ai/writing-tasks` | User | Generate and store a playful Writing Task that targets the learner's top weaknesses. Returns `id`, `language`, `cefr_level`, `scenario`, `target_patterns`. Body: optional `target_level`, `language` |
 | `GET` | `/ai/weaknesses` | User | Up to 3 weighted weakness codes from the ledger. Query: `language` |
 | `POST` | `/auth/register` | — | Create an account and email a 6-digit code |
 | `POST` | `/auth/verify-code` | — | Verify with `identifier` (email or username) and `code` |

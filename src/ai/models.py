@@ -10,11 +10,33 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.ai.constants import CEFRLevel, Language, PatternCode
 from src.database import Base
+
+
+class WritingTask(Base):
+    """A generated Writing Task. Any number of Drafts may answer it.
+
+    Stored so a Draft's link to its task survives for the later
+    Target-pattern attempt check. Purged with the Drafts (ADR 0001 retention).
+    """
+
+    __tablename__ = "writing_tasks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    language: Mapped[Language] = mapped_column(String(5))
+    cefr_level: Mapped[CEFRLevel] = mapped_column(String(5))
+    scenario: Mapped[str] = mapped_column(Text)
+    target_patterns: Mapped[list[PatternCode]] = mapped_column(ARRAY(String(20)))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
 
 
 class Draft(Base):
@@ -29,6 +51,11 @@ class Draft(Base):
     # Fixed by the First submission; every Revision inherits them.
     language: Mapped[Language] = mapped_column(String(5))
     cefr_level: Mapped[CEFRLevel] = mapped_column(String(5))
+    # The Writing Task this Draft answers; None for a free Draft. Checked at
+    # the First submission to share the Draft's user, language and level.
+    writing_task_id: Mapped[int | None] = mapped_column(
+        ForeignKey("writing_tasks.id", ondelete="SET NULL"), index=True, default=None
+    )
     # Repairs already credited to the Error Ledger, per pattern code. Each
     # Revision applies only the difference from this (ADR 0001).
     repair_credits: Mapped[dict[str, int]] = mapped_column(

@@ -5,7 +5,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.ai.constants import CEFRLevel, PatternCode
-from src.ai.schema import Analysis, Card, WritingTask
+from src.ai.schema import Analysis, Card
 from src.ai.service import AIService
 from src.auth.dependencies import get_optional_current_user
 from src.auth.models import User
@@ -44,40 +44,6 @@ class TestErrorLedgerAndPrompts:
 
         assert response.status_code == 200
         assert response.json() == ["WO-V2", "KAS-GEN"]
-
-    @patch("src.ai.service.structured_writing_task_llm")
-    async def test_writing_task_endpoint(
-        self,
-        mock_prompt_llm: AsyncMock,
-        client: AsyncClient,
-        db_session: AsyncSession,
-        verified_user: User,
-    ):
-        verified_user.cefr_level = CEFRLevel.B1
-        await db_session.commit()
-
-        await AIService.record_user_error(
-            db_session, verified_user.id, [PatternCode.KAS_PREP]
-        )
-
-        mock_prompt_llm.ainvoke = AsyncMock(
-            return_value=WritingTask(
-                scenario="Tell a detective in 2 sentences why you went to the station at 3 AM using 'zu' or 'mit'.",
-                target_patterns=[PatternCode.KAS_PREP],
-            )
-        )
-
-        access_token, _ = create_tokens(subject=verified_user.id)
-        response = await client.get(
-            "/ai/writing-task",
-            headers={"Authorization": f"Bearer {access_token}"},
-        )
-
-        assert response.status_code == 200
-        data = response.json()
-        assert data["target_patterns"] == ["KAS-PREP"]
-        assert "detective" in data["scenario"]
-        mock_prompt_llm.ainvoke.assert_called_once()
 
     @patch("src.ai.service.graph")
     async def test_analyze_text_is_served_from_the_valkey_cache(

@@ -2,16 +2,18 @@ from fastapi import APIRouter, status
 from fastapi.responses import HTMLResponse
 
 import src.ai.service as ai_service
-from src.ai.constants import CEFRLevel, Language, PatternCode
+from src.ai.constants import Language, PatternCode
 from src.ai.demo_html import DEMO_HTML
 from src.ai.drafts import DraftService
 from src.ai.schema import (
     CreateDraftRequest,
+    CreateWritingTaskRequest,
     RevealedCorrection,
     ReviseDraftRequest,
     SubmissionResult,
-    WritingTask,
+    WritingTaskResponse,
 )
+from src.ai.writing_tasks import WritingTaskService
 from src.auth.dependencies import CurrentUser
 from src.dependencies import DbDep
 
@@ -36,6 +38,7 @@ async def create_draft(payload: CreateDraftRequest, user: CurrentUser, db: DbDep
         text=payload.text,
         cefr_level=payload.target_level or user.cefr_level,
         language=payload.language or user.target_language,
+        writing_task_id=payload.writing_task_id,
     )
 
 
@@ -79,22 +82,18 @@ async def get_user_weaknesses(
     )
 
 
-@ai_router.get(
-    "/writing-task",
-    response_model=WritingTask,
-    status_code=status.HTTP_200_OK,
+@ai_router.post(
+    "/writing-tasks",
+    response_model=WritingTaskResponse,
+    status_code=status.HTTP_201_CREATED,
 )
-async def get_writing_task(
-    user: CurrentUser,
-    db: DbDep,
-    target_level: CEFRLevel | None = None,
-    language: Language | None = None,
+async def create_writing_task(
+    payload: CreateWritingTaskRequest, user: CurrentUser, db: DbDep
 ):
-    cefr_level = target_level or user.cefr_level
-    active_lang = language or user.target_language
-    return await ai_service.AIService.generate_writing_task(
+    """Generate and store a Writing Task. A Draft links to it by `id`."""
+    return await WritingTaskService.create(
         db=db,
         user_id=user.id,
-        user_cefr=cefr_level,
-        language=active_lang,
+        cefr_level=payload.target_level or user.cefr_level,
+        language=payload.language or user.target_language,
     )

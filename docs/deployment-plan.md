@@ -93,7 +93,7 @@ Estimated monthly cost: Cloud SQL about $9.40, Cloud Run about $0 (inside the fr
 | D28 | Three spend guards: a **GCP billing budget** at $40 with alerts at 50/90/100% (in Terraform), a **hard monthly limit** on the OpenAI project, and the existing Grafana $5-per-24h LLM spend alert. | With credits, overspend is silent until they run out, and the endpoint is public. |
 | D29 | **No continuous uptime pings.** Availability is covered by the per-deploy smoke test, the Grafana 5xx and p95 alerts on real traffic, and a billing alert on Cloud Run vCPU-seconds. | With instance-based billing, each request keeps a container alive for about 15 minutes. A 5-minute ping keeps it alive all month (about $40). Even an hourly ping goes over the free tier. |
 | D30 | **LangSmith tracing off in prod.** Use it locally and with the golden set only. | Traces contain learners' full drafts, which breaks the project's own logging rule. |
-| D31 | A **privacy page** listing every processor and what it receives (OpenAI, Google Cloud, Upstash, Resend, Sentry, Grafana Cloud), linked from the invite email. It also states that a Draft's Cards (quotes and corrections) are kept for 30 days after its last Submission (ADR 0001). | UK GDPR applies to real UK/EU users. |
+| D31 | A **privacy page** listing every processor and what it receives (OpenAI, Google Cloud, Upstash, Resend, Sentry, Grafana Cloud), linked from the invite email. It also states that a Draft's Cards (quotes and corrections) are kept for 30 days after its last Submission (ADR 0001), and that a Writing Task (its scenario and the Target patterns chosen from the learner's Weaknesses) is kept for 30 days, or for as long as a Draft that answers it. | UK GDPR applies to real UK/EU users. |
 | D32 | The password-reset link uses a new `PUBLIC_BASE_URL` setting and goes to a minimal **API-served page** at `GET /auth/reset-password`. **No CORS.** | The only UI is served by the API, so everything is same-origin. Add CORS only when a separate frontend exists. |
 
 ## Stages
@@ -116,9 +116,10 @@ Both items break the API and need schema changes. Doing them before the first de
   - 30-day retention of Cards.
   - Demo UI changes.
   - Update the ledger section of AGENTS.md.
-- **Store Writing Tasks and link Drafts to them (storage only):**
-  - A `writing_tasks` table. Generating a task returns its `id`.
-  - An optional `writing_task_id` on `POST /ai/drafts`, checked to belong to the same user and language.
+- **Store Writing Tasks and link Drafts to them (storage only)** (done):
+  - A `writing_tasks` table. `GET /ai/writing-task` became `POST /ai/writing-tasks`, because generating a task now creates a row, and it returns the task's `id`.
+  - An optional `writing_task_id` on `POST /ai/drafts`, checked to belong to the same user and to match the Draft's language and CEFR level (404 / 409). Many Drafts may answer one task.
+  - `purge-drafts` also deletes Writing Tasks past retention that no remaining Draft answers (D31).
   - This keeps the beta's Draft → Writing Task links, which can't be filled in afterwards. The check for whether each Target pattern was actually produced (an LLM check per Submission) is deferred to Later.
 
 ### Stage 0: Prod-readiness (this repo)

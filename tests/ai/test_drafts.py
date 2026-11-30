@@ -398,7 +398,8 @@ class TestRetention:
         expired.last_submitted_at = datetime.now(UTC) - timedelta(days=31)
         await db_session.commit()
 
-        assert await DraftService.purge_expired(db_session, retention_days=30) == 1
+        purged = await DraftService.purge_expired(db_session, retention_days=30)
+        assert purged.drafts == 1
 
         remaining = (
             await db_session.scalars(

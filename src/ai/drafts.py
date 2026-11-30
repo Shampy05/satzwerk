@@ -8,9 +8,10 @@ reveal is always recorded.
 from collections import Counter
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
+from typing import NamedTuple
 
 import structlog
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.ai.constants import CEFRLevel, Language, PatternCode
@@ -20,7 +21,7 @@ from src.ai.exceptions import (
     DraftCompletedException,
     DraftNotFoundException,
 )
-from src.ai.models import Draft, DraftCard, Submission
+from src.ai.models import Draft, DraftCard, Submission, WritingTask
 from src.ai.schema import (
     Analysis,
     CardFeedback,
@@ -29,8 +30,14 @@ from src.ai.schema import (
 )
 from src.ai.service import AIService
 from src.ai.utils import locate_sentence
+from src.ai.writing_tasks import WritingTaskService
 
 log = structlog.get_logger(__name__)
+
+
+class PurgeResult(NamedTuple):
+    drafts: int
+    writing_tasks: int
 
 
 def compute_repair_credits(
@@ -98,8 +105,15 @@ class DraftService:
         text: str,
         cefr_level: CEFRLevel,
         language: Language,
+        writing_task_id: int | None = None,
     ) -> SubmissionResult:
         """First submission: creates the Draft and records its Errors."""
+        # Checked before the LLM call, so a bad link costs no tokens.
+        if writing_task_id is not None:
+            await WritingTaskService.check_answerable(
+                db, user_id, writing_task_id, language=language, cefr_level=cefr_level
+            )
+
         analysis = await AIService.analyze_text(
             text, cefr_level=cefr_level, language=language
         )
@@ -109,6 +123,7 @@ class DraftService:
             user_id=user_id,
             language=language,
             cefr_level=cefr_level,
+            writing_task_id=writing_task_id,
             repair_credits={},
             last_submitted_at=now,
             completed_at=None if analysis.cards else now,
@@ -127,6 +142,7 @@ class DraftService:
             submission_number=1,
             cards_count=len(cards),
             completed=draft.completed_at is not None,
+            answers_writing_task=writing_task_id is not None,
             language=str(language),
         )
         return DraftService._result(draft, 1, cards, analysis)
@@ -213,14 +229,32 @@ class DraftService:
         return RevealedCorrection(card_id=card.id, correction=card.correction)
 
     @staticmethod
-    async def purge_expired(db: AsyncSession, retention_days: int) -> int:
-        """Delete Drafts (and their Submissions and Cards) past retention."""
+    async def purge_expired(db: AsyncSession, retention_days: int) -> PurgeResult:
+        """Delete Drafts (with their Submissions and Cards) past retention.
+
+        A Writing Task past retention goes too, once no remaining Draft
+        answers it: the link is only worth keeping while the Draft exists.
+        """
         cutoff = _now() - timedelta(days=retention_days)
-        result = await db.execute(delete(Draft).where(Draft.last_submitted_at < cutoff))
+        drafts = await db.execute(delete(Draft).where(Draft.last_submitted_at < cutoff))
+        tasks = await db.execute(
+            delete(WritingTask).where(
+                WritingTask.created_at < cutoff,
+                ~exists().where(Draft.writing_task_id == WritingTask.id),
+            )
+        )
         await db.commit()
-        deleted: int = getattr(result, "rowcount", 0) or 0
-        log.info("drafts.purged", count=deleted, retention_days=retention_days)
-        return deleted
+        result = PurgeResult(
+            drafts=getattr(drafts, "rowcount", 0) or 0,
+            writing_tasks=getattr(tasks, "rowcount", 0) or 0,
+        )
+        log.info(
+            "drafts.purged",
+            count=result.drafts,
+            writing_tasks_count=result.writing_tasks,
+            retention_days=retention_days,
+        )
+        return result
 
     # -- internals -----------------------------------------------------------
 

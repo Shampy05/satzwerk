@@ -42,7 +42,7 @@ These rules are the product. A change that breaks one is a regression, even if e
 The server owns each Draft's history (`src/ai/drafts.py`, [ADR 0001](docs/adr/0001-server-owned-draft-history.md)). The client never says what it repaired, and a change that lets it do so again is a regression.
 
 - **Endpoints:**
-  - `POST /ai/drafts` is the First submission. It creates the Draft and fixes its language and CEFR level.
+  - `POST /ai/drafts` is the First submission. It creates the Draft and fixes its language and CEFR level. An optional `writing_task_id` links the Writing Task it answers (see below).
   - `POST /ai/drafts/{id}/submissions` is a Revision. It returns 409 once the Draft is Completed.
   - `POST /ai/drafts/{id}/cards/{card_id}/correction` serves L5.
 
@@ -52,9 +52,10 @@ The server owns each Draft's history (`src/ai/drafts.py`, [ADR 0001](docs/adr/00
 - **Revision:** `compute_repair_credits` gives, per pattern, `max(0, fixed − forfeits)`, where `fixed = first_count − latest_count`. `Draft.repair_credits` stores what was already credited, and each Revision applies only the difference. A gain calls `remove_user_errors` (rows at ≤ 0 are deleted). A loss, meaning the Error came back, calls `record_user_error` again. So a Revision can raise counts again, but never above what its First submission recorded.
 - **Forfeits:** a revealed Correction forfeits a Repair only once its Error is gone from the latest Submission. The same Error means the same pattern and one quote containing the other (`same_error`), because the LLM often re-quotes an Error with a different span. Corrections can only be revealed on Cards of an open Draft's latest Submission. A reveal changes nothing in the ledger by itself.
 - **Concurrency:** the LLM loop runs without a lock. Writing a Revision or a reveal takes `SELECT … FOR UPDATE` on the Draft row and re-checks that it is still open.
-- **Retention:** `uv run python -m src.ai.cli purge-drafts` deletes Drafts whose last Submission is older than `DRAFT_RETENTION_DAYS` (30). Their Submissions and Cards go with them through `ON DELETE CASCADE`. Production runs it on a schedule.
+- **Writing Tasks** (`src/ai/writing_tasks.py`): `POST /ai/writing-tasks` generates a task and stores it in `writing_tasks` (scenario and Target patterns). A First submission may link one with `writing_task_id`. `check_answerable` runs before the LLM call: a task that is missing or belongs to someone else returns 404, and one whose language or CEFR level differs from the Draft's returns 409. Any number of Drafts may answer one task, for example after a restart. This is **storage only**: nothing yet checks whether a Draft produced its Target patterns (*Later* in `docs/deployment-plan.md`).
+- **Retention:** `uv run python -m src.ai.cli purge-drafts` deletes Drafts whose last Submission is older than `DRAFT_RETENTION_DAYS` (30). Their Submissions and Cards go with them through `ON DELETE CASCADE`. The same run deletes Writing Tasks created before that cutoff that no remaining Draft answers. `drafts.writing_task_id` is `ON DELETE SET NULL`, so a task is never what deletes a Draft. Production runs it on a schedule.
 
-Weakness ranking (`get_top_weaknesses`) leaves out codes from the other language and codes with `treatable == False` (`WORTW`, `SONST`, `FR-LEX`, `FR-AUTRE`). It doubles the score of a pattern whose CEFR level is at or below the learner's level, then returns the top 3. `generate_writing_task` feeds those codes into a playful 1–2 sentence English scenario that requires the target structures.
+Weakness ranking (`get_top_weaknesses`) leaves out codes from the other language and codes with `treatable == False` (`WORTW`, `SONST`, `FR-LEX`, `FR-AUTRE`). It doubles the score of a pattern whose CEFR level is at or below the learner's level, then returns the top 3. `generate_writing_task` feeds those codes into a playful 1–2 sentence English scenario that requires the Target patterns. Its structured output is `schema.WritingTask`, and the stored row is `models.WritingTask`.
 
 LLM access goes through one `litellm.Router` (`src/ai/llm.py`) with two deployments, `generator` and `critic`. A model name without a provider prefix gets `openai/` prepended. `litellm.drop_params = True` is set globally.
 
@@ -100,7 +101,7 @@ Before finishing a change, run `uv run pyright src/`, `uv run pytest` and `make 
 - **Port mapping:** Postgres runs on host port `5433`. Compose maps Mailpit's SMTP to host port `1026`, which matches the `SMTP_PORT` default. Mailpit's web UI is on `8025`. Grafana (`grafana/otel-lgtm`: Tempo, Prometheus, Loki) is on `3000` (admin/admin) and receives OTLP on `4317`/`4318`.
 - **Tests never export telemetry.** `tests/conftest.py` blanks the OTLP endpoints and `SENTRY_DSN` before the app is imported. Keep it that way, or every test run ships spans to whatever `.env` points at.
 - **`SQLAlchemyInstrumentor` uses `skip_dep_check=True`** because 0.66b0 declares `sqlalchemy < 2.1` and otherwise silently instruments nothing. Remove the flag once a release supports 2.1.
-- **The demo UI** is one HTML/Tailwind string in `src/ai/demo_html.py`, served by `GET /ai/demo`. Its JavaScript calls the `/ai/drafts` endpoints, `/ai/writing-task` and `/ai/weaknesses` with whatever token the learner pastes in.
+- **The demo UI** is one HTML/Tailwind string in `src/ai/demo_html.py`, served by `GET /ai/demo`. Its JavaScript calls the `/ai/drafts` endpoints, `/ai/writing-tasks` and `/ai/weaknesses` with whatever token the learner pastes in. It sends the on-screen task's id with a First submission only while the selected language and level match the task's, and forgets the task when the language changes.
 
 ## Conventions
 

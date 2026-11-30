@@ -422,6 +422,9 @@ DEMO_HTML = r"""<!DOCTYPE html>
     // The server owns the Draft: the first check creates it, and every later
     // check is a Revision of it. Corrections (L5) are fetched on request.
     let draftId = null;
+    // The Writing Task on screen ({id, language, cefr_level}). A new Draft
+    // answers it while its language and level match; restarts reuse it.
+    let writingTask = null;
 
     function escapeHtml(str) {
       return String(str)
@@ -446,6 +449,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
     function onLanguageChange() {
       document.getElementById('draftInput').lang = document.getElementById('languageSelect').value;
+      writingTask = null;
       document.getElementById('promptTargets').innerHTML = '';
       document.getElementById('promptBox').classList.add('hidden');
       setExample(1);
@@ -520,8 +524,8 @@ DEMO_HTML = r"""<!DOCTYPE html>
       const level = document.getElementById('cefrSelect').value;
       document.getElementById('levelStatus').textContent = `Level ${level} · feedback & new topics`;
       const promptNote = document.getElementById('promptLevelNote');
-      if (window._promptLevel && window._promptLevel !== level && !document.getElementById('promptBox').classList.contains('hidden')) {
-        promptNote.textContent = `This topic was created for ${window._promptLevel}. Choose “New Topic” to get one for ${level}.`;
+      if (writingTask && writingTask.cefr_level !== level && !document.getElementById('promptBox').classList.contains('hidden')) {
+        promptNote.textContent = `This topic was created for ${writingTask.cefr_level}, so a ${level} draft won't count as answering it. Choose “New Topic” to get one for ${level}.`;
         promptNote.classList.remove('hidden');
       } else {
         promptNote.classList.add('hidden');
@@ -585,15 +589,17 @@ DEMO_HTML = r"""<!DOCTYPE html>
       btnText.textContent = "Generating...";
 
       try {
-        const res = await fetch(`/ai/writing-task?target_level=${encodeURIComponent(level)}&language=${encodeURIComponent(lang)}`, {
-          headers: getHeaders()
+        const res = await fetch('/ai/writing-tasks', {
+          method: 'POST',
+          headers: getHeaders(),
+          body: JSON.stringify({ target_level: level, language: lang })
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.message || data.detail || 'Failed to generate prompt');
+        if (!res.ok) throw new Error(data.message || data.detail || 'Failed to generate a writing task');
 
+        writingTask = { id: data.id, language: data.language, cefr_level: data.cefr_level };
         promptText.textContent = data.scenario;
         promptBox.classList.remove('hidden');
-        window._promptLevel = level;
         document.getElementById('promptLevelNote').classList.add('hidden');
         promptTargets.innerHTML = (data.target_patterns || []).map(code => {
           const meta = TAXONOMY_DESCRIPTIONS[code] || { name: code };
@@ -602,6 +608,8 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
         resetDraftAttempt();
       } catch (err) {
+        writingTask = null;  // the old task is no longer on screen
+        promptTargets.innerHTML = '';
         promptText.innerHTML = `<span class="text-rose-600">${escapeHtml(err.message)}</span>`;
         promptBox.classList.remove('hidden');
       } finally {
@@ -660,8 +668,10 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
       try {
         const url = draftId === null ? '/ai/drafts' : `/ai/drafts/${draftId}/submissions`;
+        // Only the First submission links a Writing Task; Revisions inherit it.
+        const answersTask = writingTask && writingTask.language === lang && writingTask.cefr_level === level;
         const body = draftId === null
-          ? { text: text, target_level: level, language: lang }
+          ? { text: text, target_level: level, language: lang, writing_task_id: answersTask ? writingTask.id : null }
           : { text: text };
 
         const response = await fetch(url, {

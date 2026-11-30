@@ -27,6 +27,10 @@ class CreateDraftRequest(BaseModel):
     text: str = Field(min_length=1)
     target_level: CEFRLevel | None = None
     language: Language | None = None
+    writing_task_id: int | None = Field(
+        default=None,
+        description="The Writing Task this Draft answers; omit for a free Draft",
+    )
 
 
 class ReviseDraftRequest(BaseModel):
@@ -67,7 +71,24 @@ class SemanticEvaluation(BaseModel):
     )
 
 
+class CreateWritingTaskRequest(BaseModel):
+    target_level: CEFRLevel | None = None
+    language: Language | None = None
+
+
+class WritingTaskResponse(BaseModel):
+    """A stored Writing Task. Send its `id` with the First submission."""
+
+    id: int
+    language: Language
+    cefr_level: CEFRLevel
+    scenario: str
+    target_patterns: list[PatternCode]
+
+
 class WritingTask(BaseModel):
+    """The generator's structured output (not the stored row)."""
+
     scenario: str = Field(
         description="A short writing task in English with specific target-language grammar constraints for the learner"
     )
