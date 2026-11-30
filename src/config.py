@@ -9,6 +9,10 @@ class Settings(BaseSettings):
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )
     DATABASE_URL: PostgresDsn
+    # Per-instance pool. Two apps share one db-f1-micro (~25 connections) and
+    # each runs at most 2 instances, so keep pool + overflow at 5 (D13).
+    DB_POOL_SIZE: int = 5
+    DB_MAX_OVERFLOW: int = 0
     # Only the test suite reads this; production has no test database.
     TEST_DATABASE_URL: str | None = None
     VALKEY_URL: str = "valkey://localhost:6379"
