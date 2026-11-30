@@ -1,9 +1,14 @@
 import re
 
+# A hypothesis marker hugs its content: `?zu den?`. Requiring non-space right
+# inside both '?'s keeps French spaced punctuation ("Tu viens ? Je…") from
+# being read as a marker.
+_HYPOTHESIS_MARKER = re.compile(r"(?<!\S)\?(?=[^\s.!?])[^.!?\n]*?(?<=\S)\?")
+
 
 def split_sentences(text: str) -> list[str]:
     """Splits a draft on sentence boundaries (. ! ?), ignoring inline ?...? hypothesis markers."""
-    masked = re.sub(r"(?<!\S)\?([^.!?\n]+?)\?", lambda m: "_" * len(m.group(0)), text)
+    masked = _HYPOTHESIS_MARKER.sub(lambda m: "_" * len(m.group(0)), text)
     spans = [m.end() for m in re.finditer(r"(?<=[.!?])\s+", masked)]
     bounds = [0, *spans, len(text)]
     return [

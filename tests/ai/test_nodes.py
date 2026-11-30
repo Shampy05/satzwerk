@@ -1,3 +1,5 @@
+import pytest
+
 from src.ai.constants import Language, PatternCode
 from src.ai.nodes import deterministic_evaluator
 from src.ai.schema import Analysis, Card
@@ -125,6 +127,30 @@ def test_locate_sentence_with_inline_markers_and_multiple_sentences():
     assert locate_sentence(draft, "?zu den? Bahnhof") == 0
     assert locate_sentence(draft, "weil ich habe keine Zeit") == 0
     assert locate_sentence(draft, "Gestern ich habe") == 1
+
+
+@pytest.mark.parametrize("space", [" ", " ", " "])
+def test_split_sentences_handles_french_spaced_question_marks(space):
+    # French typography puts a (often non-breaking) space before '?', so a
+    # spaced '?' ends a sentence and never opens a hypothesis marker.
+    draft = f"Tu viens{space}? Je pense ?que? oui. Pourquoi{space}? Je ne sais pas."
+    assert split_sentences(draft) == [
+        f"Tu viens{space}?",
+        "Je pense ?que? oui.",
+        f"Pourquoi{space}?",
+        "Je ne sais pas.",
+    ]
+
+
+def test_split_sentences_spaced_question_mark_before_marker_in_next_sentence():
+    draft = "Tu viens ? ?Où? vas-tu demain."
+    assert split_sentences(draft) == ["Tu viens ?", "?Où? vas-tu demain."]
+
+
+def test_locate_sentence_with_french_spaced_question_marks():
+    draft = "Tu viens ? Je pense ?que? oui. Il est parti."
+    assert locate_sentence(draft, "?que? oui") == 1
+    assert locate_sentence(draft, "Il est parti") == 2
 
 
 def test_evaluator_passes_valid_french_card():
