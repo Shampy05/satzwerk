@@ -1,0 +1,102 @@
+# Satzwerk
+
+Satzwerk trains German and French learners to produce grammar while writing. A learner submits a Draft, works through graduated feedback, and revises until it is clean; their recurring Errors shape their next Writing Task.
+
+## Writing
+
+**Draft**:
+One piece of writing by a learner, across every version of its text.
+_Avoid_: Sentence, text, essay
+
+**Submission**:
+One check of a Draft's current text, whichever version it is.
+_Avoid_: Attempt, analysis, request
+
+**First submission**:
+The first Submission of a Draft.
+
+**Revision**:
+Any Submission of a Draft after its First submission.
+_Avoid_: Attempt #n, retry
+
+**Completed draft**:
+A Draft whose latest Submission produced no Cards; it accepts no further Submissions. A Draft that is never completed is simply open, not failed.
+_Avoid_: clean draft, finished, closed
+
+**Sentence**:
+One unit of a Draft's text, as produced by splitting the Draft on sentence boundaries.
+_Avoid_: using it for a whole Draft
+
+**Hypothesis**:
+A word or phrase the learner marks as uncertain with `?…?` inside a Draft.
+_Avoid_: question mark, guess
+
+**Confirmed hypothesis**:
+A Hypothesis that turned out to be correct; it gets no Card.
+
+**Refuted hypothesis**:
+A Hypothesis that turned out to be wrong; it is an Error like any other and gets a Card.
+
+## Feedback
+
+**Pattern**:
+One category of grammatical structure in the taxonomy, belonging to one language.
+_Avoid_: error type, category code, rule
+
+**Error**:
+One place in a Submission where the learner produced a Pattern wrongly.
+_Avoid_: mistake, issue, card
+
+**Card**:
+The graduated feedback about one Error, made of five Rungs.
+_Avoid_: German card, error card, issue
+
+**Ladder**:
+The ordered set of five Rungs on a Card, from least to most help.
+_Avoid_: hint levels
+
+**Rung**:
+One level of help on a Card: L1 Locate, L2 Underline, L3 Category, L4 Explanation, L5 Rewrite. A Card opens at L2 (which includes L1); each further Rung is shown only when the learner asks.
+
+**Quote**:
+The verbatim words of the Draft that contain an Error (L2).
+
+**Pattern summary**:
+The fixed one-line description of a Pattern, shown with L3 on every Card of that Pattern.
+_Avoid_: hint, taxonomy hint
+
+**Explanation**:
+The Error-specific description of the mechanism behind one Error (L4); it never states the Correction.
+_Avoid_: hint, rule hint, grammar hint
+
+**Correction**:
+The target form for one Error (L5).
+_Avoid_: answer, rewrite, fix
+
+## Learner model
+
+**Error Ledger**:
+Each learner's count, per Pattern, of Errors made in First submissions that have not since been Repaired.
+_Avoid_: ledger badges, error history
+
+**Repair**:
+An Error from a Draft's First submission that does not appear in the Draft's latest Revision, produced without its Correction revealed. Counted per Error, so fixing one of two Errors of the same Pattern is one Repair; an Error that reappears in a later Revision is no longer Repaired.
+_Avoid_: heal, fix
+
+**Forfeited repair**:
+An Error the learner fixed after revealing its Correction (L5); it earns no Repair. Revealing the Explanation (L4) forfeits nothing.
+
+**Avoidance**:
+Removing or rewriting around a structure instead of producing it correctly. It is indistinguishable from a Repair today and is credited as one.
+
+**Weakness**:
+One of a learner's three highest-ranked treatable Patterns in a language, derived from their Error Ledger.
+_Avoid_: ledger entry, focus area
+
+**Writing Task**:
+A short scenario the learner writes a Draft in response to, requiring certain Target patterns. A Draft answers at most one Writing Task; a Draft written freely answers none.
+_Avoid_: writing prompt, prompt, exercise
+
+**Target pattern**:
+A Pattern that a Writing Task requires the learner to produce.
+_Avoid_: weakness (they are chosen from Weaknesses today, but the terms are independent)
