@@ -7,7 +7,8 @@ class Settings(BaseSettings):
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )
     DATABASE_URL: PostgresDsn
-    TEST_DATABASE_URL: str
+    # Only the test suite reads this; production has no test database.
+    TEST_DATABASE_URL: str | None = None
     VALKEY_URL: str = "valkey://localhost:6379"
     SECRET_KEY: str
     ALGORITHM: str = "HS256"

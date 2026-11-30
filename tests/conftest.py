@@ -24,7 +24,13 @@ from src.main import app
 
 valkey_client = valkey.Redis.from_url(settings.VALKEY_URL)
 
-engine = create_async_engine(settings.TEST_DATABASE_URL, echo=False, poolclass=NullPool)
+# Optional in Settings (production has none), so tests that need the database
+# fail loudly below instead of quietly skipping.
+engine = (
+    create_async_engine(settings.TEST_DATABASE_URL, echo=False, poolclass=NullPool)
+    if settings.TEST_DATABASE_URL
+    else None
+)
 TestingSessionLocal = async_sessionmaker(
     engine, expire_on_commit=False, autoflush=False
 )
@@ -38,6 +44,9 @@ async def setup_database(request: pytest.FixtureRequest):
     if not (_DB_FIXTURES & set(request.fixturenames)):
         yield
         return
+
+    if engine is None:
+        pytest.fail("Set TEST_DATABASE_URL to run tests that use the database.")
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
