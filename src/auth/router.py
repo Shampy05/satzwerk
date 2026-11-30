@@ -1,14 +1,17 @@
 import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, BackgroundTasks, status
+from fastapi.responses import HTMLResponse
 
 import src.auth.service as auth_service
 from src.auth.dependencies import CurrentAdmin
 from src.auth.email import email_service
 from src.auth.exceptions import InvalidTokenException
 from src.auth.models import Invite, User
+from src.auth.reset_page import RESET_PASSWORD_HTML
 from src.auth.schema import (
     CreateInvitePayload,
     ForgotPasswordPayload,
@@ -26,6 +29,7 @@ from src.auth.schema import (
     VerifyCodeResponse,
 )
 from src.auth.security import create_tokens, verify_refresh_tokens
+from src.config import settings
 from src.dependencies import DbDep
 from src.exceptions import AppException
 
@@ -148,7 +152,10 @@ async def forgot_password(
     user, token = await auth_service.request_password_reset(db, payload.identifier)
 
     if user and token:
-        reset_link = f"http://localhost:3000/reset-password?token={token}"
+        reset_link = (
+            f"{settings.PUBLIC_BASE_URL.rstrip('/')}/auth/reset-password?"
+            + urlencode({"token": token})
+        )
 
         background_tasks.add_task(
             email_service.send_password_reset_email,
@@ -158,6 +165,17 @@ async def forgot_password(
 
     return VerifyCodeResponse(
         message="If an account with that identifier exists, a password link has been sent."
+    )
+
+
+@auth_router.get(
+    "/reset-password", response_class=HTMLResponse, include_in_schema=False
+)
+async def reset_password_page():
+    # The token is in this page's URL: keep it out of Referer headers and caches.
+    return HTMLResponse(
+        RESET_PASSWORD_HTML,
+        headers={"Referrer-Policy": "no-referrer", "Cache-Control": "no-store"},
     )
 
 

@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     OTP_EXPIRATION_SECONDS: int = 900
     OTP_COOLDOWN_SECONDS: int = 60
     ENVIRONMENT: str = "development"
+    # Where learners reach the API; links in emails start here.
+    PUBLIC_BASE_URL: str = "http://localhost:8000"
 
     SMTP_HOST: str = "localhost"
     SMTP_PORT: int = 1026

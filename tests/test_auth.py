@@ -1,4 +1,4 @@
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from httpx import AsyncClient
@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.auth.models import User
 from src.auth.security import create_tokens
 from src.cache import valkey_client
+from src.config import settings
 
 
 class TestRegistration:
@@ -216,6 +217,40 @@ class TestForgotPassword:
 
         assert response.status_code == 200
         assert "If an account" in response.json()["message"]
+
+    async def test_reset_link_points_at_public_base_url(
+        self, client: AsyncClient, verified_user: User, monkeypatch
+    ):
+        send = AsyncMock()
+        monkeypatch.setattr(
+            "src.auth.router.email_service.send_password_reset_email", send
+        )
+        monkeypatch.setattr(settings, "PUBLIC_BASE_URL", "https://api.satzwerk.app/")
+
+        await client.post(
+            "/auth/forgot-password", json={"identifier": verified_user.email}
+        )
+
+        (key,) = await valkey_client.keys("password_reset:*")
+        key = key.decode() if isinstance(key, bytes) else key
+        token = key.split(":", 1)[1]
+        assert send.call_args.kwargs["link"] == (
+            f"https://api.satzwerk.app/auth/reset-password?token={token}"
+        )
+
+    async def test_reset_page_is_served_without_leaking_the_token(
+        self, client: AsyncClient
+    ):
+        response = await client.get("/auth/reset-password?token=abc")
+
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/html")
+        # The token sits in the URL: keep it out of Referer headers and caches,
+        # and load nothing from a third party on this page.
+        assert response.headers["referrer-policy"] == "no-referrer"
+        assert response.headers["cache-control"] == "no-store"
+        assert "<script src" not in response.text
+        assert "/auth/reset-password" in response.text
 
     @pytest.mark.asyncio
     async def test_full_password_reset_flow(
