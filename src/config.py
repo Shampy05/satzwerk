@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     LANGCHAIN_TRACING_V2: str = "false"
     LANGCHAIN_API_KEY: str | None = None
     LANGCHAIN_PROJECT: str = "satzwerk"
+    # LangSmith traces hold learners' full Drafts, so production forces
+    # tracing off unless this is set as well (D30).
+    LANGSMITH_ALLOW_IN_PRODUCTION: bool = False
     OTEL_SERVICE_NAME: str = "satzwerk-api"
     OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: str | None = None
     OTEL_EXPORTER_OTLP_ENDPOINT: str | None = None

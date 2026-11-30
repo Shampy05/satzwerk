@@ -2,6 +2,7 @@ import logging
 import os
 from typing import Any
 
+import langsmith.utils as ls_utils
 import sentry_sdk
 from fastapi import FastAPI
 from opentelemetry import metrics, trace
@@ -77,13 +78,36 @@ def _setup_sentry() -> None:
     )
 
 
-def setup_observability(app: FastAPI) -> None:
-    # Ensure LangSmith variables are accessible to LangChain if not already exported
-    if settings.LANGCHAIN_TRACING_V2.lower() == "true" and settings.LANGCHAIN_API_KEY:
+# Every variable LangSmith reads to decide whether to trace.
+_LANGSMITH_TRACING_VARS = (
+    "LANGSMITH_TRACING",
+    "LANGSMITH_TRACING_V2",
+    "LANGCHAIN_TRACING",
+    "LANGCHAIN_TRACING_V2",
+)
+
+
+def _setup_langsmith() -> None:
+    if (
+        settings.ENVIRONMENT == "production"
+        and not settings.LANGSMITH_ALLOW_IN_PRODUCTION
+    ):
+        # Traces hold learners' full Drafts (D30). Override the process env
+        # too: LangSmith reads it directly, e.g. from a copied .env.
+        for var in _LANGSMITH_TRACING_VARS:
+            os.environ[var] = "false"
+    elif settings.LANGCHAIN_TRACING_V2.lower() == "true" and settings.LANGCHAIN_API_KEY:
+        # Make .env's LangSmith settings visible to LangChain.
         os.environ.setdefault("LANGCHAIN_TRACING_V2", "true")
         os.environ.setdefault("LANGCHAIN_API_KEY", settings.LANGCHAIN_API_KEY)
         os.environ.setdefault("LANGCHAIN_PROJECT", settings.LANGCHAIN_PROJECT)
+    # LangSmith caches env lookups; a value read before this point would stick.
+    # Called directly so a langsmith change breaks loudly; its stubs hide lru_cache.
+    ls_utils.get_env_var.cache_clear()  # pyright: ignore[reportFunctionMemberAccess]
 
+
+def setup_observability(app: FastAPI) -> None:
+    _setup_langsmith()
     _setup_sentry()
 
     base = _otlp_base_endpoint()

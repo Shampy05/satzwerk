@@ -1,12 +1,20 @@
 import logging
 
+import langsmith.utils as ls_utils
 import pytest
+from fastapi import FastAPI
 from opentelemetry.sdk.trace import TracerProvider
 
 from src.ai import metrics as ai_metrics
 from src.ai.metrics import LLMMetricsLogger
+from src.config import settings
 from src.logging_config import _add_trace_context
-from src.observability import _otlp_base_endpoint, _otlp_headers, _scrub_event
+from src.observability import (
+    _otlp_base_endpoint,
+    _otlp_headers,
+    _scrub_event,
+    setup_observability,
+)
 
 
 class _RecordingHistogram:
@@ -176,3 +184,49 @@ def test_log_events_outside_a_span_have_no_trace_ids():
     assert _add_trace_context(logging.getLogger(), "info", {"event": "x"}) == {
         "event": "x"
     }
+
+
+# --- LangSmith in production (D30) ---
+
+_TRACING_VARS = (
+    "LANGSMITH_TRACING",
+    "LANGSMITH_TRACING_V2",
+    "LANGCHAIN_TRACING",
+    "LANGCHAIN_TRACING_V2",
+)
+
+
+@pytest.fixture
+def tracing_requested(monkeypatch):
+    """Every variable LangSmith reads says "on", as if .env were copied into prod."""
+    for var in _TRACING_VARS:
+        monkeypatch.setenv(var, "true")
+    monkeypatch.setattr(settings, "LANGCHAIN_TRACING_V2", "true")
+    ls_utils.get_env_var.cache_clear()
+    yield
+    ls_utils.get_env_var.cache_clear()
+
+
+def _langsmith_tracing_after_setup() -> bool:
+    setup_observability(FastAPI())
+    ls_utils.get_env_var.cache_clear()
+    return ls_utils.tracing_is_enabled() is True
+
+
+def test_langsmith_tracing_forced_off_in_production(tracing_requested, monkeypatch):
+    # Traces carry learners' full Drafts.
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+    assert _langsmith_tracing_after_setup() is False
+
+
+def test_langsmith_tracing_in_production_needs_explicit_opt_in(
+    tracing_requested, monkeypatch
+):
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+    monkeypatch.setattr(settings, "LANGSMITH_ALLOW_IN_PRODUCTION", True)
+    assert _langsmith_tracing_after_setup() is True
+
+
+def test_langsmith_tracing_untouched_in_development(tracing_requested, monkeypatch):
+    monkeypatch.setattr(settings, "ENVIRONMENT", "development")
+    assert _langsmith_tracing_after_setup() is True
