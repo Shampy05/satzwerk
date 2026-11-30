@@ -54,6 +54,38 @@ def compute_repair_credits(
     return credits
 
 
+def same_error(a: tuple[str, str], b: tuple[str, str]) -> bool:
+    """Whether two (pattern code, quote) Cards point at the same Error.
+
+    The LLM often quotes one Error with a different span in consecutive
+    Submissions ("weil ich habe keine Zeit", then "ich habe keine Zeit"), so
+    one quote containing the other counts as the same Error. It is still an
+    exact substring check, with no fuzzy matching.
+    """
+    (code_a, quote_a), (code_b, quote_b) = a, b
+    quote_a, quote_b = quote_a.strip(), quote_b.strip()
+    return code_a == code_b and (quote_a in quote_b or quote_b in quote_a)
+
+
+def count_forfeits(
+    revealed: list[tuple[str, str]], latest: list[tuple[str, str]]
+) -> Counter[str]:
+    """Count revealed Cards whose Error is gone from the latest Submission.
+
+    A revealed Error that is still present has not been fixed yet, so it
+    forfeits nothing. The same Error revealed in two Submissions is one
+    forfeit.
+    """
+    gone: list[tuple[str, str]] = []
+    for card in revealed:
+        if any(same_error(card, other) for other in latest):
+            continue
+        if any(same_error(card, other) for other in gone):
+            continue
+        gone.append(card)
+    return Counter(code for code, _ in gone)
+
+
 def _now() -> datetime:
     return datetime.now(UTC)
 
@@ -258,18 +290,13 @@ class DraftService:
             )
         ).all()
 
-        still_present = {(c.pattern_code, c.quote) for c in latest_cards}
-        # The same Error revealed in two Submissions is one forfeit, and a
-        # Card that is still present has not been fixed yet, so no forfeit.
-        forfeited = {
-            (c.pattern_code, c.quote)
-            for c in revealed
-            if (c.pattern_code, c.quote) not in still_present
-        }
+        latest = [(str(c.pattern_code), c.quote) for c in latest_cards]
         return compute_repair_credits(
             first=Counter(str(code) for code in first_codes),
-            latest=Counter(str(c.pattern_code) for c in latest_cards),
-            forfeits=Counter(str(code) for code, _ in forfeited),
+            latest=Counter(code for code, _ in latest),
+            forfeits=count_forfeits(
+                [(str(c.pattern_code), c.quote) for c in revealed], latest
+            ),
         )
 
     @staticmethod

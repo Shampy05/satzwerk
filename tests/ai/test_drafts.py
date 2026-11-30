@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.ai.constants import CEFRLevel, Language, PatternCode
-from src.ai.drafts import DraftService, compute_repair_credits
+from src.ai.drafts import DraftService, compute_repair_credits, count_forfeits
 from src.ai.models import Draft, DraftCard
 from src.ai.schema import Analysis, Card
 from src.ai.service import AIService
@@ -68,6 +68,33 @@ class TestComputeRepairCredits:
 
     def test_more_errors_than_the_first_submission_clamps_at_zero(self):
         assert compute_repair_credits({"WO-V2": 1}, {"WO-V2": 3}, {}) == {}
+
+
+class TestCountForfeits:
+    VF = "WO-VF"
+
+    def test_requoted_error_is_still_present(self):
+        # Seen against the real LLM: the same Error, quoted with a shorter span.
+        revealed = [(self.VF, "weil ich habe keine Zeit")]
+        latest = [(self.VF, "ich habe keine Zeit")]
+        assert count_forfeits(revealed, latest) == {}
+
+    def test_containment_needs_the_same_pattern(self):
+        revealed = [(self.VF, "weil ich habe keine Zeit")]
+        latest = [("WO-V2", "ich habe keine Zeit")]
+        assert count_forfeits(revealed, latest) == {self.VF: 1}
+
+    def test_unrelated_quote_is_a_forfeit(self):
+        revealed = [(self.VF, "weil ich habe keine Zeit")]
+        latest = [(self.VF, "dass er kommt nicht")]
+        assert count_forfeits(revealed, latest) == {self.VF: 1}
+
+    def test_one_error_revealed_in_two_submissions_is_one_forfeit(self):
+        revealed = [
+            (self.VF, "weil ich habe keine Zeit"),
+            (self.VF, "ich habe keine Zeit"),
+        ]
+        assert count_forfeits(revealed, []) == {self.VF: 1}
 
 
 # -- The API ---------------------------------------------------------------------
@@ -247,6 +274,32 @@ class TestRepairs:
 
         await self._revise(client, verified_user, draft["draft_id"])
         assert await ledger(db_session, verified_user) == {"WO-V2": 1}
+
+    @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
+    async def test_a_requoted_revealed_error_does_not_forfeit_early(
+        self,
+        mock_analyze: AsyncMock,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        vf = PatternCode.WO_VF
+        mock_analyze.side_effect = [
+            analysis(
+                card("weil ich habe keine Zeit", vf), card("dass er kommt nicht", vf)
+            ),
+            # The second Error is fixed unaided; the revealed one remains but
+            # the LLM quotes it with a shorter span.
+            analysis(card("ich habe keine Zeit", vf)),
+        ]
+        draft = await self._create(client, verified_user)
+        await client.post(
+            f"/ai/drafts/{draft['draft_id']}/cards/{draft['cards'][0]['id']}/correction",
+            headers=auth(verified_user),
+        )
+
+        await self._revise(client, verified_user, draft["draft_id"])
+        assert await ledger(db_session, verified_user) == {"WO-VF": 1}
 
 
 @pytest.mark.asyncio
