@@ -26,9 +26,13 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 FROM python:3.12-slim-bookworm AS runner
 
+# uvicorn already parses X-Forwarded-* headers, but only trusts them from
+# 127.0.0.1. On Cloud Run every request arrives from Google's front end, so
+# trust any peer: the container is only reachable through that front end.
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PATH="/app/.venv/bin:$PATH"
+    PATH="/app/.venv/bin:$PATH" \
+    FORWARDED_ALLOW_IPS="*"
 
 RUN groupadd --system --gid 1001 appgroup && \
     useradd --system --uid 1001 --gid 1001 --no-create-home appuser
