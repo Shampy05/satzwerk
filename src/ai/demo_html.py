@@ -385,6 +385,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
       // French (FR)
       "FR-GEN": { name: "Noun Gender & Article", cefr: "A1", summary: "The article (le/la, un/une, ce/cette) must match the noun's gender." },
+      "FR-PL": { name: "Written Plural", cefr: "A1", summary: "Plural nouns take a silent -s or -x, and the article must match the noun's number." },
       "FR-ADJ": { name: "Adjective Agreement & Position", cefr: "A1", summary: "Adjectives agree in gender/number and usually follow the noun (except BAGS)." },
       "FR-ART": { name: "Partitive & Article Choice", cefr: "A2", summary: "Use du/de la/des for unspecified quantities, or 'de' after negation." },
       "FR-CONJ": { name: "Verb Conjugation", cefr: "A1", summary: "Verb ending must match the subject." },
@@ -399,6 +400,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
       "FR-REL": { name: "Relative Pronoun (qui/que/dont/où)", cefr: "B1", summary: "Use qui for subject, que for direct object, dont for 'de', où for place/time." },
       "FR-PREP": { name: "Prepositions & Contractions", cefr: "A1", summary: "Contract à+le → au, à+les → aux, de+le → du, de+les → des." },
       "FR-INF": { name: "Verb + Infinitive Preposition", cefr: "B1", summary: "Check whether the verb takes à, de, or nothing before an infinitive." },
+      "FR-CEST": { name: "C'est vs. Il/Elle est", cefr: "A2", summary: "Use c'est before an article + noun, or an adjective about a situation (c'est génial). Use il/elle est before a bare profession, or an adjective describing a specific person or thing." },
       "FR-ORTH": { name: "Accents & Elision", cefr: "A1", summary: "Check accents (é/è/ê/ç) and elision before a vowel (j'/l'/qu'/n')." },
       "FR-LEX": { name: "Word Choice", cefr: "B2", summary: "Grammatically valid, but another phrasing is more natural in French." },
       "FR-AUTRE": { name: "General Grammar", cefr: "B2", summary: "General French sentence structure issue." }

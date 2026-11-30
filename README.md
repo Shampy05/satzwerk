@@ -59,7 +59,7 @@ START → generator → deterministic_evaluator ──pass──→ semantic_eva
 
 ## Error taxonomy
 
-Each language has its own strict code set: **24 German codes** and **18 French codes**, 42 in total. Every code carries:
+Each language has its own strict code set: **24 German codes** and **20 French codes**, 44 in total. Every code carries:
 
 - **`cefr`:** the level where the structure is typically taught and acquired.
 - **`stage`:** the processability stage (3–5), set only for word-order and constituent-movement codes.
@@ -101,6 +101,7 @@ German levels follow *Profile deutsch* (Goethe-Institut) and the MERLIN/Falko le
 | Group | Code | CEFR | Stage | Treatable | Description |
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | Agreement | `FR-GEN` | A1 | — | Yes | Noun gender and determiner agreement |
+| | `FR-PL` | A1 | — | Yes | Written plural and number agreement (*les enfants, des chevaux*) |
 | | `FR-ADJ` | A1 | — | Yes | Adjective agreement and placement |
 | | `FR-ART` | A2 | — | Yes | Article and partitive selection |
 | Verbs | `FR-CONJ` | A1 | — | Yes | Subject–verb conjugation |
@@ -112,6 +113,7 @@ German levels follow *Profile deutsch* (Goethe-Institut) and the MERLIN/Falko le
 | | `FR-COND` | B1 | — | Yes | Conditionnel and *si*-clause tense sequence |
 | Syntax | `FR-NEG` | A1 | 3 | Yes | Negation structure and placement |
 | | `FR-PREP` | A1 | — | Yes | Prepositions and mandatory contractions (*au, du*) |
+| | `FR-CEST` | A2 | — | Yes | *c'est* vs *il/elle est* |
 | | `FR-CLIT` | B1 | 4 | Yes | Clitic object pronouns and ordering |
 | | `FR-REL` | B1 | 5 | Yes | Relative pronouns (*qui/que/dont/où*) |
 | | `FR-INF` | B1 | — | Yes | Verb + infinitive government (*à / de / Ø*) |

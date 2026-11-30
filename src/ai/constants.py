@@ -52,10 +52,11 @@ class PatternCode(StrEnum):
     SONST = "SONST"  # Other
 
     # =========================================================================
-    # FRENCH (FR) — 18-Code SLA Taxonomy (Bartning & Schlyter / CEFR)
+    # FRENCH (FR) — 20-Code SLA Taxonomy (Bartning & Schlyter / CEFR)
     # =========================================================================
     # --- Nominal & Agreement ---
     FR_GEN = "FR-GEN"  # Noun gender & determiner agreement (le/la, un/une, ce/cette)
+    FR_PL = "FR-PL"  # Written plural of nouns & number agreement in the noun phrase (les enfants, des chevaux)
     FR_ADJ = "FR-ADJ"  # Adjective agreement & placement (BAGS vs post-nominal)
     FR_ART = "FR-ART"  # Article & partitive selection (du/de la/des vs le/la vs de after negation)
 
@@ -82,6 +83,7 @@ class PatternCode(StrEnum):
         "FR-PREP"  # Prepositions & contractions (à/au/aux, de/du/des, en/dans/chez)
     )
     FR_INF = "FR-INF"  # Verb + infinitive government (à vs de vs bare infinitive)
+    FR_CEST = "FR-CEST"  # c'est vs il/elle est
 
     # --- Orthography & Register ---
     FR_ORTH = "FR-ORTH"  # Diacritics (é/è/ê/ç), elision (l'/qu'/j'), & homophones (a/à, ou/où)
@@ -346,6 +348,15 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "treatable": True,
         "summary": "determiner (le/la, un/une, mon/ma, ce/cet/cette) must match noun gender",
     },
+    PatternCode.FR_PL: {
+        "language": Language.FR,
+        "name": "Written plural & number agreement",
+        "group": "Agreement",
+        "stage": None,
+        "cefr": CEFRLevel.A1,
+        "treatable": True,
+        "summary": "silent plural -s/-x on nouns (-al → -aux, -eau → -eaux) and number match between determiner and noun",
+    },
     PatternCode.FR_ADJ: {
         "language": Language.FR,
         "name": "Adjective agreement & placement",
@@ -471,6 +482,15 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "cefr": CEFRLevel.B1,
         "treatable": True,
         "summary": "correct linking preposition before an infinitive (décider de, réussir à, vouloir + Ø)",
+    },
+    PatternCode.FR_CEST: {
+        "language": Language.FR,
+        "name": "c'est vs il/elle est",
+        "group": "Syntax",
+        "stage": None,
+        "cefr": CEFRLevel.A2,
+        "treatable": True,
+        "summary": "c'est before a determiner + noun, a stressed pronoun, or an adjective about a situation or idea (c'est génial); il/elle est before a bare profession or nationality, or an adjective describing a specific person or thing",
     },
     PatternCode.FR_ORTH: {
         "language": Language.FR,

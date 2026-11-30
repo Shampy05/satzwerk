@@ -20,6 +20,8 @@ _LANGUAGE_SPECIFIC_RULES: dict[Language, str] = {
         "   - Auxiliary choice in compound tenses (using 'avoir' instead of 'être' with motion/reflexive verbs like 'je suis allé') is ALWAYS `FR-AUX`, whereas past participle spelling/agreement is `FR-PP`.\n"
         "   - Subjunctive mood required after expressions like 'il faut que', 'bien que', 'vouloir que' is ALWAYS `FR-SUBJ`.\n"
         "   - Conditional / si-clause tense errors (e.g. 'si j'aurais' instead of 'si j'avais') are ALWAYS `FR-COND`.\n"
+        "   - A missing or wrong written plural on a noun, or a determiner whose number doesn't match its noun (e.g. 'les enfant', 'des chevals'), is ALWAYS `FR-PL`; `FR-GEN` is for gender only, and a wrong verb ending (e.g. 'ils mange') is `FR-CONJ`. An adjective that doesn't agree in number (e.g. 'les enfants sont content') stays `FR-ADJ`, and a past participle that doesn't agree stays `FR-PP`.\n"
+        "   - Choosing 'il/elle est' where 'c'est' is required, or the reverse (e.g. 'il est un bon ami', 'c'est médecin'), is ALWAYS `FR-CEST`. 'c'est' + masculine adjective referring to a situation or idea ('c'est génial', 'c'est difficile de…', 'c'est intéressant' about a film) is CORRECT: only flag 'c'est' + adjective when it describes a specific person or thing just named.\n"
     ),
 }
 
