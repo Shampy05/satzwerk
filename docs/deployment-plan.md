@@ -124,16 +124,18 @@ Both items break the API and need schema changes. Doing them before the first de
 
 ### Stage 0: Prod-readiness (this repo)
 
-- Make `TEST_DATABASE_URL` optional. Today `Settings` won't start without it.
-- Add `PUBLIC_BASE_URL` and the reset page, and replace the hardcoded `localhost:3000` link in `src/auth/router.py` (D32).
-- Make SMTP TLS configurable: implicit TLS on 465 or STARTTLS on 587. `src/auth/email.py` currently hardcodes `use_tls=False`.
-- Start uvicorn with `--proxy-headers` (Cloud Run sits behind Google's front end).
-- Copy `migrations/` and `alembic.ini` into the runtime image so the migrate job can run.
-- Make `/health/ready` check Valkey as well as Postgres.
-- Check that the Valkey client accepts Upstash's TLS (`rediss://`) URL.
-- Make the DB pool size configurable (D13).
-- Make sure LangSmith tracing is off when `ENVIRONMENT=production` unless explicitly enabled (D30).
-- Add the expand/contract rule to `AGENTS.md` (D20).
+Done. Each item has a test or an image check that failed before the fix.
+
+- `TEST_DATABASE_URL` is optional. Without this, the production image didn't boot: `Settings` raised at import.
+- `PUBLIC_BASE_URL` and the API-served reset page at `GET /auth/reset-password` replace the hardcoded `localhost:3000` link (D32). The page sends `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, loads no third-party script, and drops the token from the address bar.
+- `SMTP_SECURITY` (`none` / `starttls` / `tls`) replaces the hardcoded `use_tls=False`. `start_tls` is always passed explicitly, because aiosmtplib otherwise upgrades whenever the server offers STARTTLS.
+- Proxy headers: the plan said to add `--proxy-headers`, but uvicorn already enables it by default and trusts only `127.0.0.1`. On Cloud Run the peer is Google's front end, so redirects kept `http://`. The image now sets `FORWARDED_ALLOW_IPS="*"`.
+- The runtime image ships `migrations/` and `alembic.ini`, so the migrate job can run `alembic upgrade head`.
+- `/health/ready` checks Postgres and Valkey, 2 s each, and returns 503 naming the one that failed.
+- The Valkey client accepts Upstash's `rediss://` (and `valkeys://`) URL, with certificate verification. A real Upstash handshake is still a Stage 2 smoke check.
+- `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` default to 5 / 0 (D13).
+- With `ENVIRONMENT=production`, LangSmith tracing is forced off, including when the process environment turns it on, unless `LANGSMITH_ALLOW_IN_PRODUCTION=true` (D30).
+- The expand/contract rule is in `AGENTS.md` (D20).
 
 ### Stage 1: Platform (`platform-infra` repo)
 

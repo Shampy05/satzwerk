@@ -152,7 +152,8 @@ make dev           # http://localhost:8000 (docs at /docs, demo at /ai/demo)
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
 | `DATABASE_URL` | — | e.g. `postgresql+asyncpg://postgres:postgres@localhost:5433/satzwerk` |
-| `TEST_DATABASE_URL` | — | e.g. `postgresql+asyncpg://postgres:postgres@localhost:5433/satzwerk_test` |
+| `TEST_DATABASE_URL` | unset | Test suite only, e.g. `postgresql+asyncpg://postgres:postgres@localhost:5433/satzwerk_test`. Tests that use the database fail until it is set |
+| `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` | `5` / `0` | Connections per instance. Keep the total across instances and apps under the Postgres limit |
 | `SECRET_KEY` | — | JWT signing key |
 | `VALKEY_URL` | `valkey://localhost:6379` | OTP, rate limits, reset tokens, draft cache |
 | `OPENAI_API_KEY` (or other provider keys) | — | Read directly by LiteLLM |
@@ -162,6 +163,9 @@ make dev           # http://localhost:8000 (docs at /docs, demo at /ai/demo)
 | `AI_MAX_ITERATIONS` | `3` | Most generator passes per analysis |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` / `REFRESH_TOKEN_EXPIRE_DAYS` | `30` / `7` | Token lifetimes |
 | `SMTP_HOST` / `SMTP_PORT` | `localhost` / `1026` | Mailpit from Compose. Read mail at http://localhost:8025 |
+| `SMTP_USER` / `SMTP_PASSWORD` | unset | SMTP login, if the server needs one |
+| `SMTP_SECURITY` | `none` | `tls` (implicit TLS, usually port 465), `starttls` (usually 587) or `none` (Mailpit only) |
+| `PUBLIC_BASE_URL` | `http://localhost:8000` | Where learners reach the API. Links in emails start here |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP base, e.g. `http://localhost:4318`. Enables traces, metrics and logs (`/v1/traces`, `/v1/metrics`, `/v1/logs`). View them in Grafana at http://localhost:3000 (admin/admin) |
 | `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | unset | Traces-only override. If it is the only one set, its base is reused for metrics and logs |
 | `OTEL_EXPORTER_OTLP_HEADERS` | unset | Auth headers for a hosted backend, e.g. Grafana Cloud's `Authorization=Basic%20<base64>` |
@@ -171,11 +175,12 @@ make dev           # http://localhost:8000 (docs at /docs, demo at /ai/demo)
 | `SENTRY_DSN` | unset | Enables Sentry error tracking. Request bodies, user info, frame locals and LLM prompts are never sent |
 | `SENTRY_TRACES_SAMPLE_RATE` | unset | Leave unset: OTel owns tracing. Set a rate only to also send spans to Sentry |
 | `SENTRY_RELEASE` | git commit (local) | Release tag on Sentry events. The image has no `.git`, so pass it at build time: `docker build --build-arg SENTRY_RELEASE=$(git rev-parse HEAD) .` |
-| `LANGCHAIN_TRACING_V2` / `LANGCHAIN_API_KEY` / `LANGCHAIN_PROJECT` | `false` / — / `satzwerk` | Optional LangSmith tracing |
+| `LANGCHAIN_TRACING_V2` / `LANGCHAIN_API_KEY` / `LANGCHAIN_PROJECT` | `false` / — / `satzwerk` | Optional LangSmith tracing. Traces hold learners' full Drafts, so it is forced off when `ENVIRONMENT=production` |
+| `LANGSMITH_ALLOW_IN_PRODUCTION` | `false` | Lets LangSmith tracing run in production anyway |
 
 ### Production
 
-Wherever the API is deployed, set `ENVIRONMENT=production` (JSON logs, and Sentry's `environment` tag) and `SENTRY_DSN` (project `personal-yjy/satzwerk-api`). Build the image with `SENTRY_RELEASE` as above so each Sentry issue names the deploy that introduced it.
+Wherever the API is deployed, set `ENVIRONMENT=production` (JSON logs, Sentry's `environment` tag, LangSmith off), `PUBLIC_BASE_URL`, `SMTP_SECURITY` and `SENTRY_DSN` (project `personal-yjy/satzwerk-api`). Build the image with `SENTRY_RELEASE` as above so each Sentry issue names the deploy that introduced it.
 
 Production telemetry goes to **Grafana Cloud** (free tier). One-time setup:
 
@@ -221,7 +226,7 @@ Every `/ai/*` data endpoint requires `Authorization: Bearer <access_token>`.
 | Method | Endpoint | Auth | Description |
 | :--- | :--- | :---: | :--- |
 | `GET` | `/health`, `/health/live` | — | Liveness check |
-| `GET` | `/health/ready` | — | Readiness check (runs `SELECT 1`; 503 if the database is down) |
+| `GET` | `/health/ready` | — | Readiness check: Postgres (`SELECT 1`) and Valkey (`PING`), 2 s each. 503 if either fails, and the body says which |
 | `GET` | `/ai/demo` | — | Browser writing studio |
 | `POST` | `/ai/drafts` | User | First submission: creates a Draft and returns its cards (L1–L4, each with an `id`) and `confirmed_hypotheses`. Body: `text`, optional `target_level`, `language`, `writing_task_id` (the Writing Task it answers: 404 if not the learner's, 409 if its language or level differs) |
 | `POST` | `/ai/drafts/{id}/submissions` | User | A revision of an open Draft. The server works out what was repaired. Body: `text`. 409 once the Draft is completed |
@@ -234,6 +239,7 @@ Every `/ai/*` data endpoint requires `Authorization: Bearer <access_token>`.
 | `POST` | `/auth/login` | — | Exchange `identifier` and `password` for access and refresh tokens |
 | `POST` | `/auth/refresh` | — | Get new tokens for a refresh token |
 | `POST` | `/auth/forgot-password` | — | Email a reset link (always returns 200, so it doesn't reveal which accounts exist) |
+| `GET` | `/auth/reset-password` | — | The page the emailed reset link opens (`?token=…`) |
 | `POST` | `/auth/reset-password` | — | Set a new password with a reset token |
 | `POST` | `/auth/invites` | Admin | Create an invite. The plaintext token is returned once |
 | `DELETE` | `/auth/invites/{id}` | Admin | Revoke an invite |
