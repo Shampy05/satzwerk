@@ -61,7 +61,7 @@ The author builds the golden set and the eval runner. Claude reviews the labels 
 
 1. **Before the first deploy** (deterministic, so none of it waits on the golden set):
    - Stage 0 of the deployment plan.
-   - Sign-in and the phone layout (L15).
+   - Sign-in and the phone layout (L15). **Done:** invite-only sign-up from an `/ai/demo?invite=` link, verification, sign-in and silent token refresh, all on the demo page.
    - `first_submission_stats` with the Analyzer version (L5, L6).
    - Practice days and the Streak (L13).
    - **Open item, not yet agreed:** a way to delete an account (an endpoint, or a CLI for the beta). L5 keeps carryover until the account is deleted, and no such path exists yet. Every user-owned table already uses `ON DELETE CASCADE` from `users`.

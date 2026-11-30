@@ -1,6 +1,9 @@
 import asyncio
+import hashlib
 import secrets
 import string
+from datetime import UTC, datetime, timedelta
+from urllib.parse import urlencode
 
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
@@ -9,12 +12,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.auth.exceptions import (
     DuplicateEntityException,
     InvalidCredentialsException,
+    InvalidInviteException,
     InvalidTokenException,
     InvalidVerificationException,
     RateLimitException,
     UnverifiedAccountException,
 )
-from src.auth.models import User
+from src.auth.models import Invite, User
 from src.auth.schema import UserRegister
 from src.auth.security import hash_password, verify_password
 from src.cache import valkey_client
@@ -43,7 +47,64 @@ async def get_user_by_indentifier(db: AsyncSession, identifier: str) -> User | N
     return result.scalar_one_or_none()
 
 
+async def create_invite(
+    db: AsyncSession, email: str, *, created_by: int | None, expires_in_days: int
+) -> tuple[Invite, str, str]:
+    """Store a new Invite. Returns it, its plaintext token and its sign-up link.
+
+    Only the token's hash is stored, so the token and link are shown once.
+    """
+    token = secrets.token_urlsafe(32)
+    invite = Invite(
+        email=email.lower(),
+        token_hash=hashlib.sha256(token.encode()).hexdigest(),
+        created_by=created_by,
+        expires_at=datetime.now(UTC) + timedelta(days=expires_in_days),
+    )
+    db.add(invite)
+    await db.commit()
+    await db.refresh(invite)
+    link = f"{settings.PUBLIC_BASE_URL.rstrip('/')}/ai/demo?" + urlencode(
+        {"invite": token}
+    )
+    return invite, token, link
+
+
+async def claim_invite(db: AsyncSession, token: str, email: str) -> Invite:
+    """Lock the Invite for `token` and check it may create an account for `email`.
+
+    The row stays locked until the caller commits, so two registrations racing
+    on one Invite can't both succeed.
+    """
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    invite = (
+        await db.execute(
+            select(Invite).where(Invite.token_hash == token_hash).with_for_update()
+        )
+    ).scalar_one_or_none()
+
+    if (
+        invite is None
+        or invite.revoked_at is not None
+        or invite.used_at is not None
+        or invite.expires_at <= datetime.now(UTC)
+    ):
+        raise InvalidInviteException()
+
+    if invite.email.lower() != email.lower():
+        # Never echo the invited address: the link may have been forwarded.
+        raise InvalidInviteException(
+            "This invite is for a different email address. "
+            "Register with the address the invite was sent to."
+        )
+
+    return invite
+
+
 async def register_user(db: AsyncSession, user_data: UserRegister) -> tuple[User, str]:
+    # The Invite comes first, so without one nobody learns which accounts exist.
+    invite = await claim_invite(db, user_data.invite_token, user_data.email)
+
     existing = await get_user_by_email_or_username(
         db, user_data.email, user_data.username
     )
@@ -62,6 +123,7 @@ async def register_user(db: AsyncSession, user_data: UserRegister) -> tuple[User
     )
 
     db.add(new_user)
+    invite.used_at = datetime.now(UTC)
 
     try:
         await db.commit()

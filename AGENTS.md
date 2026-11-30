@@ -62,8 +62,9 @@ LLM access goes through one `litellm.Router` (`src/ai/llm.py`) with two deployme
 ## Auth and access
 
 - Every `/ai/*` data endpoint requires a valid access JWT (`CurrentUser`). Only `/ai/demo` and `/health` (plus `/health/live`, `/health/ready`) are open. `OptionalCurrentUser` still exists in `src/auth/dependencies.py` but no route uses it.
-- `users.role` is either `"user"` or `"admin"`. `CurrentAdmin` protects `POST /auth/invites` and `DELETE /auth/invites/{id}`. Invite tokens are stored only as SHA-256 hashes, and the plaintext token is returned once, when the invite is created.
-- The first admin is created from a trusted shell, never through the API: `uv run python -m src.auth.cli bootstrap-admin <email>`. This only works for an existing, verified account, and only while no admin exists.
+- `users.role` is either `"user"` or `"admin"`. `CurrentAdmin` protects `POST /auth/invites` and `DELETE /auth/invites/{id}`. Invite tokens are stored only as SHA-256 hashes, and the plaintext token (and its `/ai/demo?invite=` link) is returned once, when the invite is created.
+- **Registration is invite-only** (D1). `register_user` calls `claim_invite` first, so without a valid Invite nobody learns which accounts exist. It locks the Invite row (`FOR UPDATE`), rejects it with 403 (`field: "invite_token"`) if it is unknown, revoked, expired, already used or for another email (compared case-insensitively, never echoed back), and sets `used_at` in the transaction that creates the User.
+- The first admin is created from a trusted shell, never through the API: `uv run python -m src.auth.cli create-invite <email>` prints a sign-up link (the Invite has `created_by = NULL`), then `bootstrap-admin <email>` promotes the verified account. `bootstrap-admin` only works while no admin exists.
 - Valkey key namespaces: `email_verification:{user_id}`, `resend_lock:{user_id}`, `password_reset:{token}`, `ai:draft:…`.
 
 ## Observability
@@ -104,7 +105,7 @@ Before finishing a change, run `uv run pyright src/`, `uv run pytest` and `make 
 - **Port mapping:** Postgres runs on host port `5433`. Compose maps Mailpit's SMTP to host port `1026`, which matches the `SMTP_PORT` default. Mailpit's web UI is on `8025`. Grafana (`grafana/otel-lgtm`: Tempo, Prometheus, Loki) is on `3000` (admin/admin) and receives OTLP on `4317`/`4318`.
 - **Tests never export telemetry.** `tests/conftest.py` blanks the OTLP endpoints and `SENTRY_DSN` before the app is imported. Keep it that way, or every test run ships spans to whatever `.env` points at.
 - **`SQLAlchemyInstrumentor` uses `skip_dep_check=True`** because 0.66b0 declares `sqlalchemy < 2.1` and otherwise silently instruments nothing. Remove the flag once a release supports 2.1.
-- **The demo UI** is one HTML/Tailwind string in `src/ai/demo_html.py`, served by `GET /ai/demo`. Its JavaScript calls the `/ai/drafts` endpoints, `/ai/writing-tasks` and `/ai/weaknesses` with whatever token the learner pastes in. It sends the on-screen task's id with a First submission only while the selected language and level match the task's, and forgets the task when the language changes.
+- **The demo UI** is one HTML/Tailwind string in `src/ai/demo_html.py`, served by `GET /ai/demo` (same-origin, no CORS: D32). It holds the sign-in screens (`#authView`: sign in, register from an `?invite=` link, verify, forgot password) and the writing studio (`#studioView`). Tokens live in `localStorage`. Every signed-in request goes through `api()`, which on a 401 refreshes once (one shared refresh for concurrent requests), retries, and shows sign-in if that fails. Log out clears the studio. A session that expires keeps the Draft for the same learner (`lastUserId`). Insert learner and Card text only through `escapeHtml` or `textContent`, because any injected script could read the tokens. The page sends the on-screen task's id with a First submission only while the selected language and level match the task's, and forgets the task when the language changes.
 
 ## Conventions
 

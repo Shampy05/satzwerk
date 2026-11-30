@@ -14,11 +14,14 @@ from src.config import settings
 class TestRegistration:
     @patch("src.auth.router.email_service.send_verification_code")
     @pytest.mark.asyncio
-    async def test_register_user_success(self, mock_email, client: AsyncClient):
+    async def test_register_user_success(
+        self, mock_email, client: AsyncClient, make_invite
+    ):
         payload = {
             "email": "newuser@example.com",
             "username": "newuser123",
             "password": "SecurePassword123",
+            "invite_token": await make_invite("newuser@example.com"),
         }
 
         response = await client.post("/auth/register", json=payload)
@@ -36,16 +39,19 @@ class TestRegistration:
         assert "code" in call_kwargs
 
     @pytest.mark.asyncio
-    async def test_register_duplicate_user(self, client: AsyncClient):
+    async def test_register_duplicate_user(self, client: AsyncClient, make_invite):
         payload = {
             "email": "duplicate@example.com",
             "username": "duplicate_user",
             "password": "SecurePassword123",
+            "invite_token": await make_invite("duplicate@example.com"),
         }
 
         response1 = await client.post("/auth/register", json=payload)
         assert response1.status_code == 201
 
+        # A second, unused Invite for the same address still can't duplicate it.
+        payload["invite_token"] = await make_invite("duplicate@example.com")
         response2 = await client.post("/auth/register", json=payload)
 
         assert response2.status_code == 409
@@ -92,12 +98,13 @@ class TestRegistration:
 class TestVerifificationCode:
     @pytest.mark.asyncio
     async def test_verify_code_successful(
-        self, client: AsyncClient, db_session: AsyncSession
+        self, client: AsyncClient, db_session: AsyncSession, make_invite
     ):
         register_payload = {
             "email": "test_verify@example.com",
             "username": "newuser123",
             "password": "SecurePassword123",
+            "invite_token": await make_invite("test_verify@example.com"),
         }
 
         await client.post("/auth/register", json=register_payload)
@@ -129,7 +136,7 @@ class TestVerifificationCode:
 
     @pytest.mark.asyncio
     async def test_verify_code_invalid_code(
-        self, client: AsyncClient, db_session: AsyncSession
+        self, client: AsyncClient, db_session: AsyncSession, make_invite
     ):
         await client.post(
             "/auth/register",
@@ -137,6 +144,7 @@ class TestVerifificationCode:
                 "email": "badcode@example.com",
                 "username": "badcode",
                 "password": "SecureCode123",
+                "invite_token": await make_invite("badcode@example.com"),
             },
         )
 

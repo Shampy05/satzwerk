@@ -1,5 +1,9 @@
 import asyncio
+import hashlib
 import os
+import secrets
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
 
 # Tests must not ship telemetry or errors anywhere. Env vars beat .env in
 # pydantic-settings, and this runs before src.config is first imported.
@@ -16,7 +20,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from src.auth.models import User
+from src.auth.models import Invite, User
 from src.auth.security import hash_password
 from src.config import settings
 from src.database import Base, get_db
@@ -113,3 +117,42 @@ async def verified_user(db_session: AsyncSession) -> User:
     await db_session.commit()
     await db_session.refresh(user)
     return user
+
+
+@pytest.fixture
+async def admin(db_session: AsyncSession) -> User:
+    user = User(
+        email="admin@example.com",
+        username="admin",
+        hashed_password="not-used",
+        is_verified=True,
+        role="admin",
+    )
+    db_session.add(user)
+    await db_session.commit()
+    await db_session.refresh(user)
+    return user
+
+
+@pytest.fixture
+def make_invite(db_session: AsyncSession, admin: User) -> Callable[..., Awaitable[str]]:
+    async def make(
+        email: str = "learner@example.com",
+        *,
+        expires_at: datetime | None = None,
+        revoked: bool = False,
+    ) -> str:
+        token = secrets.token_urlsafe(16)
+        db_session.add(
+            Invite(
+                email=email,
+                token_hash=hashlib.sha256(token.encode()).hexdigest(),
+                created_by=admin.id,
+                expires_at=expires_at or datetime.now(UTC) + timedelta(days=7),
+                revoked_at=datetime.now(UTC) if revoked else None,
+            )
+        )
+        await db_session.commit()
+        return token
+
+    return make

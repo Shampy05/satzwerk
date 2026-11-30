@@ -1,13 +1,11 @@
-import hashlib
-import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, BackgroundTasks, status
 from fastapi.responses import HTMLResponse
 
 import src.auth.service as auth_service
-from src.auth.dependencies import CurrentAdmin
+from src.auth.dependencies import CurrentAdmin, CurrentUser
 from src.auth.email import email_service
 from src.auth.exceptions import InvalidTokenException
 from src.auth.models import Invite, User
@@ -17,6 +15,7 @@ from src.auth.schema import (
     ForgotPasswordPayload,
     InviteResponse,
     LoginPayload,
+    MeResponse,
     RefreshPayload,
     RegistrationData,
     RegistrationResponse,
@@ -40,19 +39,18 @@ auth_router = APIRouter(prefix="/auth", tags=["auth"])
     "/invites", response_model=InviteResponse, status_code=status.HTTP_201_CREATED
 )
 async def create_invite(payload: CreateInvitePayload, admin: CurrentAdmin, db: DbDep):
-    token = secrets.token_urlsafe(32)
-    expires_at = datetime.now(UTC) + timedelta(days=payload.expires_in_days)
-    invite = Invite(
-        email=str(payload.email).lower(),
-        token_hash=hashlib.sha256(token.encode()).hexdigest(),
+    invite, token, link = await auth_service.create_invite(
+        db,
+        str(payload.email),
         created_by=admin.id,
-        expires_at=expires_at,
+        expires_in_days=payload.expires_in_days,
     )
-    db.add(invite)
-    await db.commit()
-    await db.refresh(invite)
     return InviteResponse(
-        id=invite.id, email=invite.email, token=token, expires_at=invite.expires_at
+        id=invite.id,
+        email=invite.email,
+        token=token,
+        link=link,
+        expires_at=invite.expires_at,
     )
 
 
@@ -126,6 +124,11 @@ async def login(payload: LoginPayload, db: DbDep):
     access_token, refresh_token = create_tokens(subject=user.id)
 
     return TokenResponse(access_token=access_token, refresh_token=refresh_token)
+
+
+@auth_router.get("/me", response_model=MeResponse)
+async def me(user: CurrentUser):
+    return MeResponse.model_validate(user)
 
 
 @auth_router.post("/refresh", response_model=TokenResponse)

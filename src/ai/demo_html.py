@@ -43,7 +43,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
       padding-top: 28px;
       padding-bottom: 22px;
     }
-    header > div:first-child > div:first-child {
+    .brand-mark {
       width: 34px;
       height: 34px;
       border-radius: 11px;
@@ -51,16 +51,124 @@ DEMO_HTML = r"""<!DOCTYPE html>
       display: grid;
       place-items: center;
       box-shadow: 0 5px 14px #254b3c24;
+      font-size: 0;
     }
-    header > div:first-child > div:first-child::after {
+    .brand-mark::after {
       content: 'S';
       color: white;
       font-family: var(--serif);
       font-size: 21px;
       line-height: 1;
     }
-    header > div:first-child > div:first-child { font-size: 0; }
-    header > div:first-child > span { color: var(--ink); font-size: 19px; letter-spacing: -.04em; }
+    .brand-name { color: var(--ink); font-size: 19px; font-weight: 600; letter-spacing: -.04em; }
+    .account-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 4px 12px 4px 4px;
+      border: 1px solid #dce5dc;
+      border-radius: 999px;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      transition: background .15s;
+    }
+    .account-btn:hover, .account-btn[aria-expanded="true"] { background: var(--mint); }
+    .account-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: var(--forest);
+      color: white;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .account-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .quiet-btn {
+      min-height: 40px;
+      padding: 0 14px;
+      border: 1px solid #d5e2d6;
+      border-radius: 10px;
+      color: var(--forest);
+      font-size: 13px;
+      font-weight: 500;
+      transition: background .15s;
+    }
+    .quiet-btn:hover { background: var(--mint); }
+
+    /* Sign-in screens */
+    .auth-view {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 64px 16px 48px;
+    }
+    .auth-shell { width: 100%; max-width: 420px; }
+    .auth-brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 24px; }
+    .auth-card {
+      background: var(--paper);
+      border: 1px solid #dce5dc;
+      border-radius: 22px;
+      box-shadow: 0 18px 55px #213b2c0d, 0 2px 8px #213b2c05;
+      padding: 32px 30px 26px;
+    }
+    .auth-title { font-family: var(--serif); font-size: 28px; line-height: 1.2; letter-spacing: -.02em; color: var(--ink); }
+    .auth-lede { margin-top: 8px; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+    .auth-field { display: block; margin-top: 18px; }
+    .auth-field > span { display: block; margin-bottom: 6px; color: #3d4a42; font-size: 13px; font-weight: 500; }
+    .auth-input {
+      width: 100%;
+      height: 48px;
+      padding: 0 14px;
+      border: 1px solid #d5ded5;
+      border-radius: 12px;
+      background: #fbfcf9;
+      color: var(--ink);
+      font-size: 16px; /* 16px or more stops iOS zooming into the field */
+      transition: border-color .15s, box-shadow .15s, background .15s;
+    }
+    .auth-input::placeholder { color: #a7b1a8; }
+    .auth-input:focus { outline: none; border-color: var(--forest); background: var(--paper); box-shadow: 0 0 0 3px #254b3c1f; }
+    .auth-input.code-input { font-family: 'JetBrains Mono', monospace; font-size: 24px; letter-spacing: .45em; text-align: center; padding-left: calc(14px + .45em); }
+    .auth-hint { margin-top: 6px; color: var(--muted); font-size: 12.5px; }
+    .auth-primary {
+      width: 100%;
+      min-height: 48px;
+      margin-top: 24px;
+      border-radius: 12px;
+      background: var(--forest);
+      color: white;
+      font-size: 15px;
+      font-weight: 500;
+      box-shadow: 0 4px 10px #254b3c1c;
+      transition: background .15s;
+    }
+    .auth-primary:hover { background: var(--forest-dark); }
+    .auth-primary:disabled { opacity: .7; cursor: progress; }
+    .auth-row { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; color: var(--muted); font-size: 14px; }
+    .auth-link {
+      min-height: 44px;
+      padding: 0 4px;
+      color: var(--forest);
+      font-weight: 500;
+      text-decoration: underline;
+      text-decoration-color: #254b3c55;
+      text-underline-offset: 3px;
+    }
+    .auth-link:hover { text-decoration-color: var(--forest); }
+    .auth-link:disabled { opacity: .6; cursor: progress; }
+    .auth-message { margin-bottom: 20px; padding: 11px 14px; border-radius: 12px; font-size: 14px; line-height: 1.45; }
+    .auth-message.error { background: #fdf1ef; border: 1px solid #f2cdc6; color: #8a2c1f; }
+    .auth-message.success { background: var(--mint); border: 1px solid #cfe3d3; color: #1f4a33; }
+    .auth-message.info { background: #f7f5ee; border: 1px solid #e7e1cc; color: #5c5132; }
+    .auth-footnote { margin-top: 22px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.5; }
     .level-label { color: #748078; font-size: 10px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
     .level-help { color: #748078; font-size: 10px; white-space: nowrap; }
     main.max-w-2xl { max-width: 920px; padding-bottom: 72px; }
@@ -149,8 +257,16 @@ DEMO_HTML = r"""<!DOCTYPE html>
       outline-offset: 3px;
     }
     @media (max-width: 640px) {
-      header.max-w-2xl { padding-top: 16px; padding-bottom: 18px; align-items: flex-start; }
-      header.max-w-2xl > div:last-child { justify-content: flex-end; flex-wrap: wrap; }
+      /* Brand and account on the first row, the language and level pills under them. */
+      header.max-w-2xl { padding-top: 16px; padding-bottom: 16px; flex-wrap: wrap; row-gap: 14px; }
+      .account-btn { order: 2; margin-left: auto; padding: 4px; }
+      .account-name { display: none; }
+      .studio-controls { order: 3; width: 100%; justify-content: space-between; align-items: flex-end; }
+      .lang-btn, .cefr-btn { min-height: 40px; padding-left: 12px; padding-right: 12px; font-size: 13px; }
+      #analyzeBtn, #promptBtn, #cardsContainer button, #revisionBanner button,
+      main > div:nth-child(2) > div:last-child button { min-height: 44px; }
+      .auth-view { padding-top: 32px; }
+      .auth-card { padding: 26px 20px 20px; border-radius: 18px; }
       main > div:nth-child(2) > div:first-child { padding: 16px 18px; }
       main > div:nth-child(2) > div:nth-child(4) { padding: 20px 19px; }
       main > div:nth-child(2) > div:last-child { padding: 14px 18px; }
@@ -170,14 +286,98 @@ DEMO_HTML = r"""<!DOCTYPE html>
 </head>
 <body class="min-h-screen font-sans">
 
+  <!-- Sign-in screens: one panel shows at a time (see showAuth) -->
+  <div id="authView" class="auth-view hidden">
+    <div class="auth-shell">
+      <div class="auth-brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <span class="brand-name">Satzwerk</span>
+      </div>
+
+      <div class="auth-card">
+        <p id="authMessage" class="auth-message hidden" role="status" aria-live="polite"></p>
+
+        <form data-panel="signin" class="auth-panel" onsubmit="submitSignIn(event)">
+          <h1 class="auth-title">Welcome back</h1>
+          <p class="auth-lede">Write in German or French, then find and fix your own mistakes.</p>
+          <label class="auth-field">
+            <span>Email or username</span>
+            <input id="signinIdentifier" class="auth-input" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+          </label>
+          <label class="auth-field">
+            <span>Password</span>
+            <input id="signinPassword" class="auth-input" type="password" name="password" autocomplete="current-password" required>
+          </label>
+          <button type="submit" class="auth-primary">Sign in</button>
+          <div class="auth-row">
+            <button type="button" class="auth-link" onclick="showAuth('forgot')">Forgot password?</button>
+          </div>
+          <p id="inviteHint" class="auth-footnote"></p>
+        </form>
+
+        <form data-panel="register" class="auth-panel" onsubmit="submitRegister(event)">
+          <h1 class="auth-title">Create your account</h1>
+          <p class="auth-lede">You've been invited to Satzwerk. Use the email address your invite was sent to.</p>
+          <label class="auth-field">
+            <span>Email</span>
+            <input id="registerEmail" class="auth-input" type="email" name="email" autocomplete="email" autocapitalize="off" spellcheck="false" required>
+          </label>
+          <label class="auth-field">
+            <span>Username</span>
+            <input id="registerUsername" class="auth-input" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" minlength="3" maxlength="50" required>
+          </label>
+          <label class="auth-field">
+            <span>Password</span>
+            <input id="registerPassword" class="auth-input" type="password" name="new-password" autocomplete="new-password" minlength="8" maxlength="72" required>
+            <p class="auth-hint">At least 8 characters.</p>
+          </label>
+          <button type="submit" class="auth-primary">Create account</button>
+          <div class="auth-row">
+            <span>Already have an account?</span>
+            <button type="button" class="auth-link" onclick="showAuth('signin')">Sign in</button>
+          </div>
+        </form>
+
+        <form data-panel="verify" class="auth-panel" onsubmit="submitVerify(event)">
+          <h1 class="auth-title">Check your email</h1>
+          <p class="auth-lede">We sent a 6-digit code to <strong id="verifyTarget" class="font-medium text-zinc-800"></strong>. It's valid for 15 minutes.</p>
+          <label class="auth-field">
+            <span>Verification code</span>
+            <input id="verifyCode" class="auth-input code-input" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="······" required>
+          </label>
+          <button type="submit" class="auth-primary">Verify and continue</button>
+          <div class="auth-row">
+            <button id="resendBtn" type="button" class="auth-link" onclick="resendCode()">Send a new code</button>
+            <span aria-hidden="true">·</span>
+            <button type="button" class="auth-link" onclick="showAuth('signin')">Back to sign in</button>
+          </div>
+        </form>
+
+        <form data-panel="forgot" class="auth-panel" onsubmit="submitForgot(event)">
+          <h1 class="auth-title">Reset your password</h1>
+          <p class="auth-lede">Enter your email or username, and we'll email you a link to choose a new password.</p>
+          <label class="auth-field">
+            <span>Email or username</span>
+            <input id="forgotIdentifier" class="auth-input" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+          </label>
+          <button type="submit" class="auth-primary">Send reset link</button>
+          <div class="auth-row">
+            <button type="button" class="auth-link" onclick="showAuth('signin')">Back to sign in</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="studioView" class="hidden">
   <!-- Minimal Top Navigation -->
   <header class="max-w-2xl mx-auto px-4 pt-8 pb-4 flex items-center justify-between gap-3">
     <div class="flex items-center gap-2.5">
-      <div class="w-2.5 h-2.5 rounded-full bg-zinc-900"></div>
-      <span class="font-semibold text-lg tracking-tight text-zinc-900">Satzwerk</span>
+      <div class="brand-mark" aria-hidden="true"></div>
+      <span class="brand-name">Satzwerk</span>
     </div>
 
-    <div class="flex items-center gap-2">
+    <div class="studio-controls flex items-center gap-2 ml-auto">
       <!-- Language Pill -->
       <div class="inline-flex bg-zinc-200/70 p-0.5 rounded-lg text-xs font-medium">
         <button type="button" onclick="selectLanguage('de')" data-lang="de" class="lang-btn px-2.5 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm">German</button>
@@ -206,44 +406,38 @@ DEMO_HTML = r"""<!DOCTYPE html>
         <option value="B2">B2</option>
       </select>
 
-      <!-- Subtle Ledger / Auth Toggle -->
-      <button
-        type="button"
-        onclick="toggleLedgerDrawer()"
-        title="Personal Error Ledger"
-        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60 transition"
-      >
-        <span id="authStatusDot" class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>
-        <span>Ledger</span>
-      </button>
     </div>
+
+    <!-- Account: opens the drawer with the Error Ledger and Log out -->
+    <button
+      id="accountBtn"
+      type="button"
+      onclick="toggleLedgerDrawer()"
+      aria-expanded="false"
+      aria-controls="ledgerDrawer"
+      title="Your account and Error Ledger"
+      class="account-btn"
+    >
+      <span id="accountInitial" class="account-avatar" aria-hidden="true"></span>
+      <span id="accountName" class="account-name">Account</span>
+    </button>
   </header>
 
   <main class="max-w-2xl mx-auto px-4 pb-16 space-y-5">
 
-    <!-- Collapsible Personal Error Ledger Drawer (Hidden by default) -->
+    <!-- Account and Error Ledger drawer (hidden by default) -->
     <div id="ledgerDrawer" class="hidden bg-white rounded-xl border border-zinc-200/80 p-4 shadow-sm space-y-3">
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <span class="text-xs font-medium text-zinc-700">Personal Error Ledger</span>
-        <div id="ledgerBadges" class="flex items-center gap-1.5 flex-wrap text-xs text-zinc-500">
-          <span>Guest mode — add token to track recurring grammar gaps</span>
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-xs text-zinc-500">Signed in as</div>
+          <div id="drawerName" class="text-sm font-medium text-zinc-900 truncate"></div>
+          <div id="drawerEmail" class="text-xs text-zinc-500 truncate"></div>
         </div>
+        <button type="button" onclick="signOut()" class="quiet-btn shrink-0">Log out</button>
       </div>
-      <div class="flex items-center gap-2">
-        <input
-          id="jwtInput"
-          type="password"
-          oninput="onTokenChange()"
-          placeholder="Paste Bearer access_token (optional)..."
-          class="flex-1 bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-1.5 text-xs font-mono text-zinc-800 placeholder-zinc-400 focus:outline-none focus:border-zinc-400"
-        />
-        <button
-          type="button"
-          onclick="fetchWeaknesses()"
-          class="px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-100 hover:bg-zinc-200 text-zinc-700 transition"
-        >
-          Sync
-        </button>
+      <div class="pt-3 border-t border-zinc-100 space-y-2">
+        <span class="text-xs font-medium text-zinc-700">Error Ledger · your top Weaknesses</span>
+        <div id="ledgerBadges" class="flex items-center gap-1.5 flex-wrap text-xs text-zinc-500"></div>
       </div>
     </div>
 
@@ -354,6 +548,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
     </div>
 
   </main>
+  </div>
 
   <script>
     const TAXONOMY_DESCRIPTIONS = {
@@ -428,6 +623,338 @@ DEMO_HTML = r"""<!DOCTYPE html>
     // answers it while its language and level match; restarts reuse it.
     let writingTask = null;
 
+    // ---- Session ---------------------------------------------------------
+    // Tokens live in localStorage so a learner stays signed in across reloads.
+    // The trade-off: any script running on this page could read them, so
+    // learner and Card text is only ever inserted escaped (escapeHtml).
+    const SESSION_KEY = 'satzwerk.session';
+    const INVITE_KEY = 'satzwerk.invite';
+
+    let session = loadSession();   // {access, refresh} or null
+    let account = null;            // GET /auth/me, once loaded
+    // Whose work is on screen. After a session expires, signing back in as
+    // the same learner keeps their Draft; anyone else starts clean.
+    let lastUserId = null;
+    // Between sign-up and verification only, so the learner is signed in
+    // straight after entering the code. Memory only, never stored.
+    let pendingSignIn = null;      // {identifier, password}
+    let inviteToken = takeInviteFromUrl();
+    let refreshing = null;
+
+    class SessionExpired extends Error {}
+
+    function loadSession() {
+      try {
+        const stored = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+        return stored && stored.access && stored.refresh ? stored : null;
+      } catch { return null; }
+    }
+
+    function saveSession(next) {
+      session = next;
+      try {
+        if (next) localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+        else localStorage.removeItem(SESSION_KEY);
+      } catch { /* storage blocked: the session lasts until reload */ }
+    }
+
+    // An invite link is /ai/demo?invite=<token>. Keep the token for this tab
+    // and take it out of the address bar, so it isn't bookmarked or shared.
+    function takeInviteFromUrl() {
+      const params = new URLSearchParams(location.search);
+      const fromUrl = params.get('invite');
+      if (fromUrl) {
+        params.delete('invite');
+        const query = params.toString();
+        history.replaceState(null, '', location.pathname + (query ? `?${query}` : '') + location.hash);
+        try { sessionStorage.setItem(INVITE_KEY, fromUrl); } catch {}
+        return fromUrl;
+      }
+      try { return sessionStorage.getItem(INVITE_KEY); } catch { return null; }
+    }
+
+    function forgetInvite() {
+      inviteToken = null;
+      try { sessionStorage.removeItem(INVITE_KEY); } catch {}
+    }
+
+    async function readJson(res) {
+      try { return await res.json(); } catch { return {}; }
+    }
+
+    function errorMessage(data, fallback) {
+      if (data && data.message) return data.message;
+      if (data && typeof data.detail === 'string') return data.detail;
+      if (data && Array.isArray(data.detail) && data.detail.length) {
+        return data.detail.map(d => d.msg).join(' ');
+      }
+      return fallback;
+    }
+
+    // One refresh at a time: requests that hit 401 together share it.
+    // Resolves false when the server rejects the refresh token. A network
+    // failure rejects instead, so going offline never signs anyone out.
+    function refreshSession() {
+      if (!session) return Promise.resolve(false);
+      if (!refreshing) {
+        const refreshToken = session.refresh;
+        refreshing = (async () => {
+          try {
+            const res = await fetch('/auth/refresh', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ refresh_token: refreshToken })
+            });
+            if (!res.ok) return false;
+            const data = await res.json();
+            saveSession({ access: data.access_token, refresh: data.refresh_token });
+            return true;
+          } finally {
+            refreshing = null;
+          }
+        })();
+      }
+      return refreshing;
+    }
+
+    // Every signed-in request goes through here. On 401 it refreshes once and
+    // retries; if that fails too, it shows the sign-in screen.
+    async function api(path, { method = 'GET', body } = {}) {
+      const send = () => {
+        const headers = { 'Content-Type': 'application/json' };
+        if (session) headers['Authorization'] = `Bearer ${session.access}`;
+        return fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      };
+      let res = await send();
+      if (res.status === 401) {
+        if (await refreshSession()) res = await send();
+        if (res.status === 401) {
+          endSession('Your session has expired. Sign in again to carry on.');
+          throw new SessionExpired();
+        }
+      }
+      return res;
+    }
+
+    // Requests that need no token: sign-up, verification, sign-in, reset.
+    async function publicPost(path, body) {
+      const res = await fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      return { ok: res.ok, status: res.status, data: await readJson(res) };
+    }
+
+    // ---- Views -----------------------------------------------------------
+    function showView(name) {
+      document.getElementById('authView').classList.toggle('hidden', name !== 'auth');
+      document.getElementById('studioView').classList.toggle('hidden', name !== 'studio');
+    }
+
+    function setAuthMessage(text, kind = 'error') {
+      const el = document.getElementById('authMessage');
+      if (!text) {
+        el.classList.add('hidden');
+        el.textContent = '';
+        return;
+      }
+      el.className = `auth-message ${kind}`;
+      el.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+      el.textContent = text;
+    }
+
+    function showAuth(panel, message = null, kind = 'info') {
+      if (panel === 'register' && !inviteToken) panel = 'signin';
+      showView('auth');
+      document.querySelectorAll('.auth-panel').forEach(form => {
+        form.classList.toggle('hidden', form.dataset.panel !== panel);
+      });
+      setAuthMessage(message, kind);
+      document.getElementById('inviteHint').innerHTML = inviteToken
+        ? `Have an invite? <button type="button" class="auth-link" onclick="showAuth('register')">Create your account</button>`
+        : 'Satzwerk is invite-only for now. To create an account, open the link in your invite.';
+      if (panel === 'verify') document.getElementById('verifyCode').focus();
+      window.scrollTo(0, 0);
+    }
+
+    // Runs a form's request with its button disabled, and shows any error.
+    async function withBusy(form, busyLabel, work) {
+      const button = form.querySelector('button[type="submit"]');
+      const label = button.textContent;
+      button.disabled = true;
+      button.textContent = busyLabel;
+      setAuthMessage(null);
+      try {
+        await work();
+      } catch (err) {
+        setAuthMessage(err instanceof TypeError
+          ? "Couldn't reach Satzwerk. Check your connection and try again."
+          : (err.message || 'Something went wrong. Please try again.'));
+      } finally {
+        button.disabled = false;
+        button.textContent = label;
+      }
+    }
+
+    // ---- Sign-in flows ---------------------------------------------------
+    async function signIn(identifier, password) {
+      const { ok, status, data } = await publicPost('/auth/login', { identifier, password });
+      if (ok) {
+        pendingSignIn = null;
+        document.querySelectorAll('.auth-panel').forEach(form => form.reset());
+        saveSession({ access: data.access_token, refresh: data.refresh_token });
+        await startStudio();
+        return;
+      }
+      if (status === 403) {
+        // The password was right, but the email address isn't verified yet.
+        pendingSignIn = { identifier, password };
+        showVerify(identifier, "Your email address isn't verified yet. Enter the code we sent you, or send a new one.");
+        return;
+      }
+      throw new Error(errorMessage(data, "We couldn't sign you in. Please try again."));
+    }
+
+    function submitSignIn(event) {
+      event.preventDefault();
+      const identifier = document.getElementById('signinIdentifier').value.trim();
+      const password = document.getElementById('signinPassword').value;
+      return withBusy(event.target, 'Signing in…', () => signIn(identifier, password));
+    }
+
+    function submitRegister(event) {
+      event.preventDefault();
+      const email = document.getElementById('registerEmail').value.trim();
+      const username = document.getElementById('registerUsername').value.trim();
+      const password = document.getElementById('registerPassword').value;
+      return withBusy(event.target, 'Creating your account…', async () => {
+        const { ok, data } = await publicPost('/auth/register', {
+          email, username, password, invite_token: inviteToken
+        });
+        if (!ok) throw new Error(errorMessage(data, "We couldn't create your account."));
+        forgetInvite();
+        pendingSignIn = { identifier: email, password };
+        showVerify(email);
+      });
+    }
+
+    function showVerify(identifier, message = null) {
+      document.getElementById('verifyTarget').textContent = identifier.includes('@') ? identifier : 'your email address';
+      document.getElementById('verifyCode').value = '';
+      showAuth('verify', message);
+    }
+
+    function submitVerify(event) {
+      event.preventDefault();
+      const code = document.getElementById('verifyCode').value.trim();
+      return withBusy(event.target, 'Checking…', async () => {
+        if (!pendingSignIn) {
+          showAuth('signin', 'Sign in to finish verifying your email address.');
+          return;
+        }
+        const { ok, data } = await publicPost('/auth/verify-code', { identifier: pendingSignIn.identifier, code });
+        if (!ok) throw new Error(errorMessage(data, "That code didn't work. Please try again."));
+        await signIn(pendingSignIn.identifier, pendingSignIn.password);
+      });
+    }
+
+    async function resendCode() {
+      const button = document.getElementById('resendBtn');
+      if (!pendingSignIn) return showAuth('signin');
+      button.disabled = true;
+      try {
+        const { ok, data } = await publicPost('/auth/resend-code', { identifier: pendingSignIn.identifier });
+        setAuthMessage(
+          ok ? 'A new code is on its way. Check your inbox.' : errorMessage(data, "We couldn't send a new code."),
+          ok ? 'success' : 'error'
+        );
+      } catch {
+        setAuthMessage("Couldn't reach Satzwerk. Check your connection and try again.");
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function submitForgot(event) {
+      event.preventDefault();
+      const identifier = document.getElementById('forgotIdentifier').value.trim();
+      return withBusy(event.target, 'Sending…', async () => {
+        const { ok, data } = await publicPost('/auth/forgot-password', { identifier });
+        if (!ok) throw new Error(errorMessage(data, "We couldn't send a reset link."));
+        showAuth('signin', 'If an account matches, a reset link is on its way. It works for 15 minutes.', 'success');
+      });
+    }
+
+    async function startStudio() {
+      showView('studio');
+      try {
+        const res = await api('/auth/me');
+        const data = await readJson(res);
+        if (!res.ok) throw new Error(errorMessage(data, "Couldn't load your account."));
+        if (lastUserId !== null && lastUserId !== data.id) resetStudio();
+        account = data;
+        lastUserId = data.id;
+        renderAccount();
+        fetchWeaknesses();
+      } catch (err) {
+        if (err instanceof SessionExpired) return;
+        document.getElementById('ledgerBadges').innerHTML = `<span class="text-rose-600">${escapeHtml(err.message)}</span>`;
+      }
+    }
+
+    function renderAccount() {
+      const name = account ? account.username : '';
+      document.getElementById('accountInitial').textContent = name.slice(0, 1);
+      document.getElementById('accountName').textContent = name || 'Account';
+      document.getElementById('drawerName').textContent = name;
+      document.getElementById('drawerEmail').textContent = account ? account.email : '';
+    }
+
+    // Clears everything that belongs to one learner: their Draft, the Writing
+    // Task on screen and their Weaknesses.
+    function resetStudio() {
+      writingTask = null;
+      document.getElementById('promptTargets').innerHTML = '';
+      document.getElementById('promptText').textContent = '';
+      document.getElementById('promptBox').classList.add('hidden');
+      document.getElementById('promptLevelNote').classList.add('hidden');
+      document.getElementById('promptBtnText').textContent = 'Generate Topic';
+      document.getElementById('ledgerBadges').innerHTML = '';
+      setExample(1);
+    }
+
+    // Leaves the studio. The Draft on screen stays, in case the same learner
+    // signs back in (see lastUserId).
+    function endSession(message) {
+      saveSession(null);
+      account = null;
+      renderAccount();
+      setDrawerOpen(false);
+      showAuth('signin', message);
+    }
+
+    function signOut() {
+      resetStudio();
+      lastUserId = null;
+      endSession(null);
+    }
+
+    // Signing out (or in) in another tab follows here.
+    window.addEventListener('storage', event => {
+      if (event.key !== SESSION_KEY) return;
+      const next = loadSession();
+      if (!next && session) {
+        session = null;
+        endSession('You signed out in another tab.');
+      } else if (next && !session) {
+        session = next;
+        startStudio();
+      } else {
+        session = next;
+      }
+    });
+
     function escapeHtml(str) {
       return String(str)
         .replace(/&/g, '&amp;')
@@ -455,9 +982,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
       document.getElementById('promptTargets').innerHTML = '';
       document.getElementById('promptBox').classList.add('hidden');
       setExample(1);
-      if (document.getElementById('jwtInput').value.trim()) {
-        fetchWeaknesses();
-      }
+      if (account) fetchWeaknesses();
     }
 
     function selectCefr(level) {
@@ -474,8 +999,13 @@ DEMO_HTML = r"""<!DOCTYPE html>
       onLevelChange();
     }
 
+    function setDrawerOpen(open) {
+      document.getElementById('ledgerDrawer').classList.toggle('hidden', !open);
+      document.getElementById('accountBtn').setAttribute('aria-expanded', String(open));
+    }
+
     function toggleLedgerDrawer() {
-      document.getElementById('ledgerDrawer').classList.toggle('hidden');
+      setDrawerOpen(document.getElementById('ledgerDrawer').classList.contains('hidden'));
     }
 
     function handleEditorKeydown(e) {
@@ -483,15 +1013,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
         e.preventDefault();
         analyzeDraft();
       }
-    }
-
-    function getHeaders() {
-      const headers = { 'Content-Type': 'application/json' };
-      const token = document.getElementById('jwtInput').value.trim();
-      if (token) {
-        headers['Authorization'] = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
-      }
-      return headers;
     }
 
     function updateAttemptUI() {
@@ -532,36 +1053,17 @@ DEMO_HTML = r"""<!DOCTYPE html>
       } else {
         promptNote.classList.add('hidden');
       }
-      if (document.getElementById('jwtInput').value.trim()) {
-        fetchWeaknesses();
-      }
-    }
-
-    function onTokenChange() {
-      const token = document.getElementById('jwtInput').value.trim();
-      const dot = document.getElementById('authStatusDot');
-      if (token) {
-        dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500";
-        fetchWeaknesses();
-      } else {
-        dot.className = "w-1.5 h-1.5 rounded-full bg-zinc-400";
-        document.getElementById('ledgerBadges').innerHTML =
-          '<span>Guest mode — add token to track recurring grammar gaps</span>';
-      }
+      if (account) fetchWeaknesses();
     }
 
     async function fetchWeaknesses() {
-      const token = document.getElementById('jwtInput').value.trim();
       const lang = document.getElementById('languageSelect').value;
       const ledgerBadges = document.getElementById('ledgerBadges');
-      const dot = document.getElementById('authStatusDot');
-      if (!token) return;
 
       try {
-        const res = await fetch(`/ai/weaknesses?language=${encodeURIComponent(lang)}`, { headers: getHeaders() });
-        if (!res.ok) throw new Error('Invalid token');
-        const codes = await res.json();
-        dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-500";
+        const res = await api(`/ai/weaknesses?language=${encodeURIComponent(lang)}`);
+        const codes = await readJson(res);
+        if (!res.ok) throw new Error(errorMessage(codes, "Couldn't load your Error Ledger."));
         if (!codes.length) {
           ledgerBadges.innerHTML = `<span class="text-emerald-600">No recorded ${lang.toUpperCase()} errors yet</span>`;
           return;
@@ -571,7 +1073,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
           return `<span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 font-mono text-xs" title="${escapeHtml(meta.name)}">${escapeHtml(code)}</span>`;
         }).join('');
       } catch (err) {
-        dot.className = "w-1.5 h-1.5 rounded-full bg-rose-500";
+        if (err instanceof SessionExpired) return;
         ledgerBadges.innerHTML = `<span class="text-rose-600">${escapeHtml(err.message)}</span>`;
       }
     }
@@ -591,13 +1093,12 @@ DEMO_HTML = r"""<!DOCTYPE html>
       btnText.textContent = "Generating...";
 
       try {
-        const res = await fetch('/ai/writing-tasks', {
+        const res = await api('/ai/writing-tasks', {
           method: 'POST',
-          headers: getHeaders(),
-          body: JSON.stringify({ target_level: level, language: lang })
+          body: { target_level: level, language: lang }
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || data.detail || 'Failed to generate a writing task');
+        const data = await readJson(res);
+        if (!res.ok) throw new Error(errorMessage(data, 'Failed to generate a writing task'));
 
         writingTask = { id: data.id, language: data.language, cefr_level: data.cefr_level };
         promptText.textContent = data.scenario;
@@ -610,6 +1111,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
         resetDraftAttempt();
       } catch (err) {
+        if (err instanceof SessionExpired) return;
         writingTask = null;  // the old task is no longer on screen
         promptTargets.innerHTML = '';
         promptText.innerHTML = `<span class="text-rose-600">${escapeHtml(err.message)}</span>`;
@@ -676,24 +1178,18 @@ DEMO_HTML = r"""<!DOCTYPE html>
           ? { text: text, target_level: level, language: lang, writing_task_id: answersTask ? writingTask.id : null }
           : { text: text };
 
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: getHeaders(),
-          body: JSON.stringify(body)
-        });
+        const response = await api(url, { method: 'POST', body });
 
-        const data = await response.json();
+        const data = await readJson(response);
         if (!response.ok) {
-          throw new Error(data.message || data.detail || 'Analysis failed.');
+          throw new Error(errorMessage(data, 'Analysis failed.'));
         }
 
-        if (document.getElementById('jwtInput').value.trim()) {
-          fetchWeaknesses();
-        }
+        fetchWeaknesses();
 
         if (data.confirmed_hypotheses && data.confirmed_hypotheses.length > 0) {
           const pills = data.confirmed_hypotheses.map(
-            h => `<code class="px-1.5 py-0.5 rounded bg-white border border-emerald-200 text-emerald-800 font-mono text-xs">&#10003; ${escapeHtml(h)}</code>`
+            h => `<code class="inline-block whitespace-nowrap px-1.5 py-0.5 rounded bg-white border border-emerald-200 text-emerald-800 font-mono text-xs">&#10003; ${escapeHtml(h)}</code>`
           ).join(' ');
           confirmedBanner.innerHTML = `Confirmed correct: ${pills}`;
           confirmedBanner.classList.remove('hidden');
@@ -802,6 +1298,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
         });
 
       } catch (err) {
+        if (err instanceof SessionExpired) return;
         notice.className = "p-4 rounded-2xl text-sm border bg-rose-50 border-rose-200 text-rose-800 block";
         notice.textContent = err.message;
       } finally {
@@ -820,14 +1317,12 @@ DEMO_HTML = r"""<!DOCTYPE html>
         const target = document.getElementById(`correction-${cardIdx}`);
         if (!card || draftId === null || !target) return;
         try {
-          const res = await fetch(`/ai/drafts/${draftId}/cards/${card.id}/correction`, {
-            method: 'POST',
-            headers: getHeaders()
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.message || data.detail || 'Could not load the correction.');
+          const res = await api(`/ai/drafts/${draftId}/cards/${card.id}/correction`, { method: 'POST' });
+          const data = await readJson(res);
+          if (!res.ok) throw new Error(errorMessage(data, 'Could not load the correction.'));
           target.textContent = data.correction;
         } catch (err) {
+          if (err instanceof SessionExpired) return;
           target.textContent = err.message;
         }
       }
@@ -843,6 +1338,13 @@ DEMO_HTML = r"""<!DOCTYPE html>
         const btn5 = document.getElementById(`btnRung5-${cardIdx}`);
         if (btn5) btn5.classList.add('hidden');
       }
+    }
+
+    // ---- Start -----------------------------------------------------------
+    if (session) {
+      startStudio();
+    } else {
+      showAuth(inviteToken ? 'register' : 'signin');
     }
   </script>
 </body>

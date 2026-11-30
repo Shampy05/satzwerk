@@ -184,6 +184,7 @@ Done. Each item has a test or an image check that failed before the fix.
 - **Move the Hansard RAG project** into `hansard-prod`.
 - **A staging environment**, when budget allows.
 - **A separate frontend**, which also brings CORS back.
+- **An httpOnly refresh-token cookie** in place of `localStorage` (L15 keeps both tokens there, so a script injected into the page could read them). It needs a cookie-reading `/auth/refresh`, CSRF protection, and a logout endpoint that clears the cookie.
 
 ## Facts to verify before relying on them
 

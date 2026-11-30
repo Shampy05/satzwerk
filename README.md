@@ -199,13 +199,19 @@ Production telemetry goes to **Grafana Cloud** (free tier). One-time setup:
 
 ### First administrator
 
-Invites are admin-only. To promote the first admin, register and verify an account through the API, then run:
+Registration is invite-only, and on a fresh database no admin exists to create invites. Make the first one from a trusted shell:
+
+```bash
+uv run python -m src.auth.cli create-invite you@example.com   # prints a sign-up link, once
+```
+
+Open the link, create and verify the account, then promote it:
 
 ```bash
 uv run python -m src.auth.cli bootstrap-admin you@example.com
 ```
 
-The command refuses to run if an admin already exists.
+`bootstrap-admin` refuses to run if an admin already exists. After that, the admin invites learners with `POST /auth/invites` (or the same `create-invite` command).
 
 ### Quality checks
 
@@ -227,21 +233,22 @@ Every `/ai/*` data endpoint requires `Authorization: Bearer <access_token>`.
 | :--- | :--- | :---: | :--- |
 | `GET` | `/health`, `/health/live` | — | Liveness check |
 | `GET` | `/health/ready` | — | Readiness check: Postgres (`SELECT 1`) and Valkey (`PING`), 2 s each. 503 if either fails, and the body says which |
-| `GET` | `/ai/demo` | — | Browser writing studio |
+| `GET` | `/ai/demo` | — | Browser writing studio, with sign-up (`?invite=…`), verification and sign-in |
 | `POST` | `/ai/drafts` | User | First submission: creates a Draft and returns its cards (L1–L4, each with an `id`) and `confirmed_hypotheses`. Body: `text`, optional `target_level`, `language`, `writing_task_id` (the Writing Task it answers: 404 if not the learner's, 409 if its language or level differs) |
 | `POST` | `/ai/drafts/{id}/submissions` | User | A revision of an open Draft. The server works out what was repaired. Body: `text`. 409 once the Draft is completed |
 | `POST` | `/ai/drafts/{id}/cards/{card_id}/correction` | User | Reveal a card's correction (L5). Only for cards of the latest submission; the reveal is recorded |
 | `POST` | `/ai/writing-tasks` | User | Generate and store a playful Writing Task that targets the learner's top weaknesses. Returns `id`, `language`, `cefr_level`, `scenario`, `target_patterns`. Body: optional `target_level`, `language` |
 | `GET` | `/ai/weaknesses` | User | Up to 3 weighted weakness codes from the ledger. Query: `language` |
-| `POST` | `/auth/register` | — | Create an account and email a 6-digit code |
+| `POST` | `/auth/register` | — | Create an account and email a 6-digit code. Needs `invite_token`: an unused, unexpired, unrevoked Invite for the same email (else 403) |
 | `POST` | `/auth/verify-code` | — | Verify with `identifier` (email or username) and `code` |
 | `POST` | `/auth/resend-code` | — | Resend the verification code (60 s cooldown) |
 | `POST` | `/auth/login` | — | Exchange `identifier` and `password` for access and refresh tokens |
 | `POST` | `/auth/refresh` | — | Get new tokens for a refresh token |
+| `GET` | `/auth/me` | User | The signed-in account: `id`, `username`, `email`, `role` |
 | `POST` | `/auth/forgot-password` | — | Email a reset link (always returns 200, so it doesn't reveal which accounts exist) |
 | `GET` | `/auth/reset-password` | — | The page the emailed reset link opens (`?token=…`) |
 | `POST` | `/auth/reset-password` | — | Set a new password with a reset token |
-| `POST` | `/auth/invites` | Admin | Create an invite. The plaintext token is returned once |
+| `POST` | `/auth/invites` | Admin | Create an invite. The plaintext token and its sign-up `link` (`/ai/demo?invite=…`) are returned once |
 | `DELETE` | `/auth/invites/{id}` | Admin | Revoke an invite |
 
 The interactive docs at `/docs` have the full request and response schemas.

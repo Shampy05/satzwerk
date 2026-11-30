@@ -4,16 +4,18 @@ The demo is served at `/ai/demo` by the FastAPI app. It is a small writing studi
 
 ## Access
 
-Analysis, topic generation and the ledger all require a logged-in account. The page itself loads without one, but every **Check Writing**, **New Topic** and **Sync** request returns `401` until you paste a valid access token.
+Satzwerk is invite-only. The page opens on a sign-in screen, and everything else needs an account.
 
-1. Register with `POST /auth/register` using `username`, `email` and `password` (name fields are optional). The verification code is emailed to that address. Locally, open Mailpit at http://localhost:8025 to read it.
-2. Verify the account with `POST /auth/verify-code`, passing the email or username as `identifier` and the six-digit `code`.
-3. Log in with `POST /auth/login`, passing `identifier` and `password`. The response includes an `access_token` and a `refresh_token`.
-4. Open **Ledger** in the demo and paste the `access_token` into the token field. The field also accepts the full `Bearer <access_token>` form.
+1. **Get an invite.** An admin calls `POST /auth/invites` with the learner's email. Before any admin exists, someone at a trusted shell runs `uv run python -m src.auth.cli create-invite <email>` instead. Both give a sign-up link like `/ai/demo?invite=<token>`, shown once. Send it to the learner. It works for one account, for that email address only, until it expires (7 days by default).
+2. **Create the account.** The link opens the page on **Create your account**. The token leaves the address bar as soon as the page loads, and the tab remembers it until the account exists. Use the email address the invite was sent to.
+3. **Verify.** A 6-digit code is emailed to that address. Locally, read it in Mailpit at http://localhost:8025. Entering it signs the learner straight in. **Send a new code** works once a minute.
+4. **Write.** The learner stays signed in across reloads. The page renews the 30-minute access token by itself, and asks for the password again only once the 7-day refresh token runs out. If that happens mid-Draft, signing back in as the same learner keeps the Draft on screen.
 
-The demo has no sign-up or login form, so use the API for these steps (or its interactive docs at `/docs`). Paste the access token, not the refresh token. Access tokens expire after 30 minutes by default; log in again to get a new one when the demo reports an invalid token.
+**Forgot password?** on the sign-in screen emails a reset link. It opens the reset page at `/auth/reset-password`.
 
-The demo's token field still says "Guest mode" and "optional". That text is out of date: guest access was removed.
+The account button (top right) shows who is signed in, their Error Ledger, and **Log out**. Logging out clears the Draft, the Writing Task on screen and the Weaknesses, so the next learner on the same device starts clean.
+
+Tokens are kept in the browser's `localStorage`, so any script running on this page could read them. The page loads no third-party script apart from Tailwind's CDN, and it always escapes learner and Card text before inserting it. An httpOnly refresh cookie would be safer, and is listed under *Later* in the deployment plan.
 
 ## Writing and feedback
 
@@ -25,10 +27,10 @@ The demo's token field still says "Guest mode" and "optional". That text is out 
 
 ## Personal Error Ledger
 
-Each first submission records the diagnosed pattern counts in the user's error ledger. When a revision no longer contains a pattern that was flagged before, that pattern's count goes down. Revisions never add counts. Select **Sync** to load the account's top weakness patterns for the selected language.
+Each first submission records the diagnosed pattern counts in the user's error ledger. When a revision no longer contains a pattern that was flagged before, that pattern's count goes down. Revisions never add counts. Open the account button to see the top Weaknesses for the selected language. They reload after every check and whenever the language or level changes.
 
 The ledger is kept separately for each language. It ranks treatable patterns and gives extra weight to those at or below the learner's level. **New Topic** uses those patterns to build a scenario that requires them.
 
 ## Run locally
 
-Start the app as described in the [README](../README.md), then visit http://localhost:8000/ai/demo. Live analysis and topic generation need the database, Valkey and model credentials to be available.
+Start the app as described in the [README](../README.md), then visit http://localhost:8000/ai/demo. To try it on a phone, open the same address from a device on your network (start the server with `--host 0.0.0.0`). Live analysis and topic generation need the database, Valkey and model credentials to be available.

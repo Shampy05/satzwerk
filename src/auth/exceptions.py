@@ -49,6 +49,14 @@ class RateLimitException(AppException):
         super().__init__(message, status_code)
 
 
+class InvalidInviteException(AppException):
+    def __init__(
+        self,
+        message: str = "This invite link is invalid, expired or already used.",
+    ) -> None:
+        super().__init__(message, status.HTTP_403_FORBIDDEN, field="invite_token")
+
+
 class InvalidTokenException(AppException):
     def __init__(
         self,
