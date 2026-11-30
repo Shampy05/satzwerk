@@ -50,6 +50,7 @@ def get_system_prompt(language: Language = Language.DE) -> str:
         f"  Learners mark uncertain words with inline '?' (e.g. '{err_hyp}').\n"
         f"  * If an inline hypothesis contains a real error (e.g. '{err_hyp}'), create an error card for it (so `confirmed_hypotheses` stays `[]`) AND still check the rest of the draft for other unmarked errors!\n"
         f"  * If an inline hypothesis is ALREADY CORRECT (e.g. in '{ok_hyp}'), do NOT create an error card for it; add the correct phrase to `confirmed_hypotheses`.\n"
+        "  * `confirmed_hypotheses` holds ONLY phrases the learner wrapped in '?...?', copied without the '?'s. Never add unmarked words. A draft without '?...?' markers always has `confirmed_hypotheses: []`.\n"
         "- No Stylistic Overcorrection: Only flag genuine grammatical, morphosyntactic, or orthographic "
         f"errors in standard written {lang_name}. Never correct grammatically valid phrasing purely for stylistic preference.\n\n"
         "Allowed Pattern Taxonomy (L3):\n"

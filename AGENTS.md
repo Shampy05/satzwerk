@@ -33,7 +33,7 @@ These rules are the product. A change that breaks one is a regression, even if e
 
 1. **Cache lookup** in Valkey at `ai:draft:{language}:{cefr_level}:{sha256(text.strip())}` (TTL 24 h). A cache hit skips the graph.
 2. **LangGraph loop** (`src/ai/graph.py`): `generator → deterministic_evaluator → semantic_evaluator → END`. When either evaluator fails a check, its critique goes back to `generator`, until `AI_MAX_ITERATIONS` is reached.
-   - `deterministic_evaluator` (`src/ai/nodes.py`) is pure Python and uses no tokens. It runs four checks per card: verbatim quote, leak (`correction.lower() in explanation.lower()`), no-op, and that the pattern code matches the draft's language. Run cheap checks here first, then spend critic calls.
+   - `deterministic_evaluator` (`src/ai/nodes.py`) is pure Python and uses no tokens. It runs four checks per card: verbatim quote, leak (`correction.lower() in explanation.lower()`), no-op, and that the pattern code matches the draft's language. A fifth check (`hypothesis`) covers the whole analysis: every confirmed hypothesis must be the inside of a `?…?` marker in the draft (`hypothesis_markers`, whitespace collapsed), and must not overlap any Card's quote. Run cheap checks here first, then spend critic calls.
    - `semantic_evaluator` calls a second model (`CRITIC_LLM_MODEL`, temperature 0) to check three things: hypothesis-marker coverage, accuracy of the L3 code, and that cards aren't stylistic false positives.
    - If the loop runs out of iterations without a valid result, the service raises `CardGenerationFailedException` (HTTP 422). Valid analyses are written to the cache.
 

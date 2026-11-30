@@ -8,6 +8,7 @@ from src.ai.metrics import DeterministicCheck, evaluator_rejections
 from src.ai.prompts import build_critic_messages, build_generator_messages
 from src.ai.schema import Analysis, SemanticEvaluation
 from src.ai.state import State
+from src.ai.utils import hypothesis_markers
 from src.observability import tracer
 
 log = structlog.get_logger(__name__)
@@ -84,6 +85,38 @@ def deterministic_evaluator(state: State):
                     f"but the draft language is '{expected_language}'. Choose a valid '{expected_language}' pattern code."
                 )
 
+        # Check 5: Confirmed hypotheses (invariant 9). Only a phrase the learner
+        # wrapped in ?...? can be confirmed, and never one a Card flags: a wrong
+        # form shown as "confirmed correct" teaches the error.
+        marked = {_squash(m) for m in hypothesis_markers(state["draft"])}
+        for hypothesis in analysis.confirmed_hypotheses:
+            phrase = _squash(hypothesis)
+            if phrase not in marked:
+                failed_checks.append("hypothesis")
+                allowed = ", ".join(f"'{m}'" for m in sorted(marked)) or "none"
+                critiques.append(
+                    f"Confirmed hypothesis '{hypothesis}' is not a phrase the learner "
+                    "wrapped in '?...?' markers. Only list marked phrases (without the "
+                    f"'?'s) that are correct. Marked phrases in this draft: {allowed}."
+                )
+                continue
+            flagged = next(
+                (
+                    card.quote
+                    for card in analysis.cards
+                    if phrase in _squash(card.quote) or _squash(card.quote) in phrase
+                ),
+                None,
+            )
+            if flagged is not None:
+                failed_checks.append("hypothesis")
+                critiques.append(
+                    f"Confirmed hypothesis '{hypothesis}' overlaps the error card for "
+                    f"'{flagged}'. A phrase with an error is not confirmed: remove it "
+                    "from `confirmed_hypotheses`, or remove the card if the phrase is "
+                    "correct."
+                )
+
         for check in failed_checks:
             evaluator_rejections.add(
                 1, {"check": check, "language": str(expected_language)}
@@ -104,6 +137,11 @@ def deterministic_evaluator(state: State):
             return {"is_valid": False, "critique": "\n".join(critiques)}
 
         return {"is_valid": True, "critique": ""}
+
+
+def _squash(text: str) -> str:
+    """Collapse whitespace, so ' au  professeur ' matches the marker."""
+    return " ".join(text.split())
 
 
 async def semantic_evaluator(state: State):

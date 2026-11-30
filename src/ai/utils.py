@@ -6,6 +6,11 @@ import re
 _HYPOTHESIS_MARKER = re.compile(r"(?<!\S)\?(?=[^\s.!?])[^.!?\n]*?(?<=\S)\?")
 
 
+def hypothesis_markers(text: str) -> list[str]:
+    """The phrases a learner marked as hypotheses, without their '?'s."""
+    return [m.group(0)[1:-1] for m in _HYPOTHESIS_MARKER.finditer(text)]
+
+
 def split_sentences(text: str) -> list[str]:
     """Splits a draft on sentence boundaries (. ! ?), ignoring inline ?...? hypothesis markers."""
     masked = _HYPOTHESIS_MARKER.sub(lambda m: "_" * len(m.group(0)), text)

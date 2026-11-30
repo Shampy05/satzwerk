@@ -4,7 +4,7 @@ from src.ai.constants import Language, PatternCode
 from src.ai.nodes import deterministic_evaluator
 from src.ai.schema import Analysis, Card
 from src.ai.state import State
-from src.ai.utils import locate_sentence, split_sentences
+from src.ai.utils import hypothesis_markers, locate_sentence, split_sentences
 
 
 def test_evaluator_passes_valid_card():
@@ -260,3 +260,66 @@ def test_valid_evaluation_records_no_rejections(monkeypatch):
 
     assert deterministic_evaluator(state)["is_valid"] is True
     assert counter.calls == []
+
+
+def _state(draft: str, cards: list[Card], confirmed: list[str]) -> State:
+    return {
+        "draft": draft,
+        "analysis": Analysis(cards=cards, confirmed_hypotheses=confirmed),
+        "critique": "",
+        "is_valid": False,
+        "iterations": 1,
+        "language": Language.FR,
+    }
+
+
+_A_LE = Card(
+    quote="à le",
+    pattern_code=PatternCode.FR_PREP,
+    explanation="This preposition contracts with the masculine article.",
+    correction="au",
+)
+
+
+def test_hypothesis_markers_returns_the_marked_phrases():
+    assert hypothesis_markers(
+        "Je parle ?au professeur? et ?à le? chef. Tu viens ?"
+    ) == [
+        "au professeur",
+        "à le",
+    ]
+
+
+def test_evaluator_rejects_a_confirmed_hypothesis_the_learner_never_marked(
+    monkeypatch,
+):
+    counter = _RecordingCounter()
+    monkeypatch.setattr("src.ai.nodes.evaluator_rejections", counter)
+    # Seen live: no markers, yet the erroneous phrase came back "confirmed correct".
+    state = _state("Hier je suis allé à le marché.", [_A_LE], ["à le marché"])
+
+    result = deterministic_evaluator(state)
+
+    assert result["is_valid"] is False
+    assert "à le marché" in result["critique"]
+    assert [attrs["check"] for _, attrs in counter.calls] == ["hypothesis"]
+
+
+def test_evaluator_rejects_a_hypothesis_that_a_card_flags():
+    state = _state("Je vais ?à le? marché.", [_A_LE], ["à le"])
+
+    result = deterministic_evaluator(state)
+
+    assert result["is_valid"] is False
+    assert "à le" in result["critique"]
+
+
+@pytest.mark.parametrize("confirmed", [["au professeur"], [" au  professeur "]])
+def test_evaluator_accepts_a_marked_correct_hypothesis(confirmed: list[str]):
+    state = _state(
+        "Je parle ?au professeur? parce que j'ai une question.", [], confirmed
+    )
+
+    result = deterministic_evaluator(state)
+
+    assert result["is_valid"] is True
