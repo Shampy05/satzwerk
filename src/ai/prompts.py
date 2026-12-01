@@ -68,7 +68,8 @@ _LANGUAGE_TASK_EXAMPLES: dict[Language, tuple[str, str]] = {
             "   - Separable verbs: name a verb that really is separable, in the infinitive (*anrufen*, *einkaufen*, *aufräumen*).\n"
             "   - Reflexive verbs: name the verb without *sich* (*beeilen*, *freuen*).\n"
             "   - Article/gender, plurals, adjective endings: ask them to mention or describe two or three everyday things "
-            "they already know the words for (not word bank nouns), with no trigger word.\n"
+            "they already know the words for, of a kind that fits the situation but is not in the word bank "
+            "(vary it: clothes, furniture, food, things in a bag, a room, a shop window), with no trigger word.\n"
             "   - Case and prepositions: ask who gives, helps or thanks whom, or where something is or goes.\n"
             "   - Tense: set the time frame (what happened yesterday).\n"
         ),
@@ -79,7 +80,8 @@ _LANGUAGE_TASK_EXAMPLES: dict[Language, tuple[str, str]] = {
             "   - Negation, relative clauses, subjunctive: name the trigger (*jamais*, *rien*, *dont*, *il faut que*).\n"
             "   - Reflexive verbs: name the verb without *se* (*reposer*, *dépêcher*).\n"
             "   - Gender/articles, plurals, adjective agreement: ask them to mention or describe two or three everyday things "
-            "they already know the words for (not word bank nouns), with no trigger word.\n"
+            "they already know the words for, of a kind that fits the situation but is not in the word bank "
+            "(vary it: clothes, furniture, food, things in a bag, a room, a shop window), with no trigger word.\n"
             "   - Verb + infinitive, prepositions: name the verb alone (*commencer*, *oublier*), never its preposition.\n"
             "   - Passé composé vs imparfait: ask what happened and what it was like at the time.\n"
         ),
@@ -198,7 +200,9 @@ def get_writing_task_system_prompt(language: Language = Language.DE) -> str:
         "   - Never show a Target pattern's form: no reflexive pronoun (sich, se, s') when a reflexive pattern is a Target, "
         "and no preposition after a verb when a preposition or verb+infinitive pattern is a Target.\n"
         "   - Only single words (a compound noun is fine). No possessives (my, mon, mein) and no phrases.\n"
-        "   - Leave out words every learner at this level knows.\n\n"
+        "   - Leave out words every learner at this level knows (e.g. tea, coffee, morning, good, house).\n"
+        "   - When a gender, article or adjective-ending pattern is a Target, the word bank shows the article, "
+        "so it must hold no noun of the kind that requirement asks about: if it asks about drinks, no drink is in the word bank.\n\n"
         f"NEVER write {lang_name} sentences for the learner."
     )
 

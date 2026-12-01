@@ -131,7 +131,7 @@ The line of a Writing Task that tells the learner what to express so that they p
 _Avoid_: constraint, grammar rule
 
 **Word bank**:
-The few words a Writing Task's scenario needs, given in dictionary form (nouns with their article, verbs as infinitives) with their English meaning, so that vocabulary does not block the grammar.
+The few words a Writing Task's scenario needs, given in dictionary form (nouns with their article, verbs as infinitives) with their English meaning, so that vocabulary does not block the grammar. It stays closed until the learner opens it, and opening it costs nothing.
 _Avoid_: vocabulary list, glossary, hints
 
 **Vocabulary gap**:

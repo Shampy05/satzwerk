@@ -512,6 +512,22 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       font-size: 11px;
       max-width: 100%;
     }
+    .word-bank-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      color: var(--lichen-grey);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+    .word-bank-toggle .menu-chevron { color: currentColor; }
+    .word-bank-toggle[aria-expanded="true"] { color: var(--bark-ink); }
+    .word-bank-toggle[aria-expanded="true"] .menu-chevron { transform: rotate(180deg); }
+    .word-bank-toggle:focus-visible { outline: 2px solid var(--fir-ink); outline-offset: 2px; }
     .word-bank {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
@@ -945,6 +961,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       .lang-btn, .cefr-btn { min-height: 44px; padding-left: 12px; padding-right: 12px; font-size: 13px; }
       .length-switch button { min-height: 44px; padding: 0 8px; font-size: 12px; }
       .text-type-select { min-height: 51px; font-size: 13px; }
+      .word-bank-toggle { min-height: 44px; font-size: 11.5px; }
       .level-menu-btn, .task-tool-btn, .account-btn, .quiet-btn, .streak-badge, .confirm-primary { min-height: 44px; }
       .account-avatar { width: 32px; height: 32px; }
       .requirement { min-height: 44px; padding: 6px 0; }
@@ -1354,8 +1371,13 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
             <ul id="taskRequirementList" class="space-y-1.5"></ul>
           </div>
           <div id="taskWordBank" class="hidden space-y-1.5">
-            <div class="task-section-label">Word bank</div>
-            <div id="taskWordBankList" class="word-bank"></div>
+            <button id="wordBankToggle" type="button" class="word-bank-toggle" aria-expanded="false" aria-controls="taskWordBankList" onclick="toggleWordBank()">
+              <span id="wordBankToggleLabel">Word bank</span>
+              <svg class="menu-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 4.5L6 7.5L9 4.5"></path>
+              </svg>
+            </button>
+            <div id="taskWordBankList" class="word-bank hidden"></div>
           </div>
         </div>
 
@@ -2088,7 +2110,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
           scenario: writingTask.scenario,
           requirements: writingTask.requirements || [],
           word_bank: writingTask.word_bank || [],
-          checkedRequirements: Array.isArray(writingTask.checkedRequirements) ? writingTask.checkedRequirements : []
+          checkedRequirements: Array.isArray(writingTask.checkedRequirements) ? writingTask.checkedRequirements : [],
+          wordBankOpen: Boolean(writingTask.wordBankOpen)
         } : null,
         revision: isRevision && draftId !== null ? {
           draftId,
@@ -2302,7 +2325,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
             word_bank: Array.isArray(rawTask.word_bank) ? rawTask.word_bank : [],
             checkedRequirements: Array.isArray(rawTask.checkedRequirements)
               ? rawTask.checkedRequirements.map(Boolean)
-              : []
+              : [],
+            wordBankOpen: rawTask.wordBankOpen === true
           }
         : null;
       const rawRev = saved && saved.revision;
@@ -2808,6 +2832,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       if (!task) {
         promptText.textContent = '';
         renderTaskDetails([], [], currentLanguage, []);
+        setWordBankOpen(false);
         renderTaskSummaryMeta(null);
         if (toolbar) toolbar.classList.add('hidden');
         if (taskBody) taskBody.classList.add('hidden');
@@ -2820,6 +2845,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       if (taskBody) taskBody.classList.remove('hidden');
       setEmphasisedText(promptText, task.scenario, task.language);
       renderTaskDetails(task.requirements || [], task.word_bank || [], task.language, task.checkedRequirements || []);
+      setWordBankOpen(Boolean(task.wordBankOpen));
       renderTaskSummaryMeta(task);
       promptBox.classList.remove('hidden');
       updatePromptLevelNote();
@@ -2957,7 +2983,23 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         cell.append(lemma, gloss);
         return cell;
       }));
+      document.getElementById('wordBankToggleLabel').textContent =
+        `Word bank · ${wordBank.length} ${wordBank.length === 1 ? 'word' : 'words'}`;
       document.getElementById('taskWordBank').classList.toggle('hidden', !wordBank.length);
+    }
+
+    function setWordBankOpen(open) {
+      document.getElementById('wordBankToggle').setAttribute('aria-expanded', String(open));
+      document.getElementById('taskWordBankList').classList.toggle('hidden', !open);
+    }
+
+    function toggleWordBank() {
+      const open = document.getElementById('wordBankToggle').getAttribute('aria-expanded') !== 'true';
+      setWordBankOpen(open);
+      if (writingTask) {
+        writingTask.wordBankOpen = open;
+        saveStudioState();
+      }
     }
 
     function setEmphasisedText(el, text, lang) {
