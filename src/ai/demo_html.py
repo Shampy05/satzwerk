@@ -85,7 +85,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       font-weight: 500;
       transition: background .15s;
     }
-    .account-btn:hover, .account-btn[aria-expanded="true"] { background: var(--leaf-wash); }
+    .account-btn[aria-expanded="true"] { background: var(--leaf-wash); }
     .account-avatar {
       width: 30px;
       height: 30px;
@@ -127,7 +127,6 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       font-weight: 500;
       transition: background .15s;
     }
-    .quiet-btn:hover { background: var(--leaf-wash); }
 
     .auth-view {
       min-height: 100vh;
@@ -177,7 +176,6 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       box-shadow: 0 4px 10px #254b3c1c;
       transition: background .15s;
     }
-    .auth-primary:hover { background: var(--fir-ink-deep); }
     .auth-primary:disabled { opacity: .7; cursor: progress; }
     .auth-row { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; color: var(--lichen-grey); font-size: 14px; }
     .auth-link {
@@ -189,15 +187,15 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       text-decoration-color: #254b3c55;
       text-underline-offset: 3px;
     }
-    .auth-link:hover { text-decoration-color: var(--fir-ink); }
     .auth-link:disabled { opacity: .6; cursor: progress; }
     .auth-message { margin-bottom: 20px; padding: 11px 14px; border-radius: 12px; font-size: 14px; line-height: 1.45; }
     .auth-message.error { background: var(--alert-wash); border: 1px solid var(--alert-edge); color: var(--alert-ink); }
     .auth-message.success { background: var(--leaf-wash); border: 1px solid #cfe3d3; color: #1f4a33; }
     .auth-message.info { background: #f7f5ee; border: 1px solid #e7e1cc; color: #5c5132; }
     .auth-footnote { margin-top: 22px; text-align: center; color: var(--lichen-grey); font-size: 13px; line-height: 1.5; }
-    .level-label { color: var(--lichen-grey); font-size: 10px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
-    .level-help { color: var(--lichen-grey); font-size: 10px; white-space: nowrap; }
+    .level-label { color: var(--lichen-grey); font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+    .level-help { color: var(--lichen-grey); font-size: 12px; line-height: 1.35; white-space: nowrap; }
+    .length-hint { margin-top: 2px; color: var(--lichen-grey); font-size: 12px; }
     main.max-w-2xl { max-width: 920px; padding-bottom: 72px; }
     .ledger-drawer {
       padding: 16px;
@@ -263,7 +261,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       border-radius: 999px;
       background: #f0f5ef;
       color: #315642;
-      font-size: 10.5px;
+      font-size: 11.5px;
       max-width: 100%;
     }
     .word-bank {
@@ -307,7 +305,6 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       font-size: 13px;
       box-shadow: 0 4px 10px #254b3c1c;
     }
-    #analyzeBtn:hover { background: var(--fir-ink-deep); }
     #promptBtn {
       color: var(--fir-ink);
       border-color: #d5e2d6;
@@ -315,7 +312,6 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       padding: 8px 11px;
       box-shadow: none;
     }
-    #promptBtn:hover { background: var(--leaf-wash); }
     .lang-btn, .cefr-btn { border-radius: 7px; }
     .lang-btn.bg-white, .cefr-btn.bg-white { color: var(--fir-ink); }
     .error-underline {
@@ -332,7 +328,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       background: var(--page-white);
       box-shadow: 0 8px 22px #213b2c08;
     }
-    .card-sentence { color: var(--lichen-grey); font-size: 11px; font-weight: 500; }
+    .card-sentence { color: var(--lichen-grey); font-size: 12px; font-weight: 500; }
     .card-quote { color: var(--notebook-ink); font-size: 16px; font-weight: 500; line-height: 1.5; }
     .card-tool {
       padding: 4px 10px;
@@ -342,7 +338,6 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       font-weight: 500;
       transition: background .15s, color .15s;
     }
-    .card-tool:hover { background: var(--sage-paper); color: var(--notebook-ink); }
     .rung-reveal {
       border-radius: var(--r-tile);
       background: var(--sage-paper);
@@ -351,7 +346,6 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       font-weight: 500;
       transition: background .15s, color .15s;
     }
-    .rung-reveal:hover { background: var(--rule-line); color: var(--notebook-ink); }
     .rung-category { padding-top: 12px; border-top: 1px solid var(--rule-line); }
     .code-badge {
       padding: 2px 8px;
@@ -370,14 +364,12 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     .rung-explanation .rung-label, .rung-answer-link { color: var(--hint-amber-ink); }
     .rung-correction .rung-label, .rung-correction-text { color: var(--answer-green-ink); }
     .rung-answer-link { border-radius: var(--r-segment); font-size: 12px; font-weight: 500; text-underline-offset: 3px; }
-    .rung-answer-link:hover { text-decoration: underline; }
     .revision-banner {
       border-bottom: 1px solid var(--hint-amber-edge);
       background: var(--hint-amber-wash);
       color: var(--hint-amber-ink);
     }
     .banner-link { color: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
-    .banner-link:hover { text-decoration-thickness: 2px; }
     .attempt-badge {
       padding: 2px 9px;
       border: 1px solid var(--hint-amber-edge);
@@ -414,20 +406,44 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       outline: 3px solid var(--focus-moss);
       outline-offset: 3px;
     }
+    @media (hover: hover) {
+      .account-btn:hover, .quiet-btn:hover, #promptBtn:hover { background: var(--leaf-wash); }
+      .auth-primary:hover, #analyzeBtn:hover { background: var(--fir-ink-deep); }
+      .auth-link:hover { text-decoration-color: var(--fir-ink); }
+      .card-tool:hover { background: var(--sage-paper); color: var(--notebook-ink); }
+      .rung-reveal:hover { background: var(--rule-line); color: var(--notebook-ink); }
+      .rung-answer-link:hover { text-decoration: underline; }
+      .banner-link:hover { text-decoration-thickness: 2px; }
+    }
+    @media (max-width: 640px), (pointer: coarse) {
+      .lang-btn, .cefr-btn { min-height: 44px; padding-left: 12px; padding-right: 12px; font-size: 13px; }
+      .length-switch button { min-height: 44px; padding: 0 12px; font-size: 13px; }
+      .account-btn, .quiet-btn, .streak-badge { min-height: 44px; }
+      .account-avatar { width: 34px; height: 34px; }
+      #analyzeBtn, #promptBtn, #cardsContainer button, #revisionBanner button,
+      main > div:nth-child(2) > div:last-child button { min-height: 44px; }
+    }
     @media (max-width: 640px) {
       header.max-w-2xl { padding-top: 16px; padding-bottom: 16px; flex-wrap: wrap; row-gap: 14px; }
       .header-account { order: 2; margin-left: auto; }
       .account-btn { padding: 4px; }
       .account-name { display: none; }
-      .studio-controls { order: 3; width: 100%; justify-content: space-between; align-items: flex-end; }
-      .lang-btn, .cefr-btn { min-height: 40px; padding-left: 12px; padding-right: 12px; font-size: 13px; }
-      #analyzeBtn, #promptBtn, #cardsContainer button, #revisionBanner button,
-      main > div:nth-child(2) > div:last-child button { min-height: 44px; }
+      .studio-controls { order: 3; width: 100%; justify-content: space-between; align-items: flex-start; }
+      .level-group { align-items: flex-end; min-width: 0; }
+      .level-help { white-space: normal; text-align: right; }
       .auth-view { padding-top: 32px; }
       .auth-card { padding: 26px 20px 20px; border-radius: 18px; }
       main > div:nth-child(2) > div:first-child { padding: 16px 18px; }
       main > div:nth-child(2) > div:nth-child(4) { padding: 20px 19px; }
-      main > div:nth-child(2) > div:last-child { padding: 14px 18px; }
+      main > div:nth-child(2) > div:last-child { padding: 14px 18px; flex-direction: column; align-items: stretch; }
+      .draft-examples { gap: 0; }
+      .draft-examples button { padding-left: 6px; padding-right: 6px; }
+      .task-controls { width: 100%; }
+      .task-controls > * { flex: 1 1 auto; }
+      .length-switch button { flex: 1; }
+      #promptBtn { justify-content: center; }
+      .draft-actions { margin-left: 0; width: 100%; }
+      .draft-actions #analyzeBtn { flex: 1; justify-content: center; font-size: 15px; }
       #draftInput { min-height: 180px; }
     }
     .hidden-rung {
@@ -543,7 +559,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         <option value="fr">fr</option>
       </select>
 
-      <div class="flex flex-col items-center gap-1">
+      <div class="level-group flex flex-col items-center gap-1">
         <span class="level-label">Writing level</span>
         <div class="inline-flex bg-zinc-200/70 p-0.5 rounded-lg text-xs font-medium" role="group" aria-label="Choose your writing level">
           <button type="button" onclick="selectCefr('A1')" data-cefr="A1" aria-pressed="false" class="cefr-btn px-2 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900">A1</button>
@@ -595,6 +611,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         </div>
         <button type="button" onclick="signOut()" class="quiet-btn shrink-0">Log out</button>
       </div>
+      <p id="drawerStreak" class="hidden pt-3 border-t border-rule-line text-sm text-bark-ink"></p>
       <div class="pt-3 border-t border-rule-line space-y-2">
         <span class="text-xs font-medium text-bark-ink">Error Ledger · your top Weaknesses</span>
         <div id="ledgerBadges" class="flex items-center gap-1.5 flex-wrap text-xs text-lichen-grey"></div>
@@ -604,12 +621,15 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     <div class="bg-white rounded-2xl border border-zinc-200/90 shadow-sm overflow-hidden">
 
       <div class="px-5 py-3.5 bg-zinc-50/70 border-b border-zinc-100 flex items-center justify-between gap-3 flex-wrap">
-        <h2 class="text-xs font-medium text-zinc-500">Writing Task</h2>
-        <div class="flex items-center gap-2 flex-wrap ml-auto">
+        <div>
+          <h2 class="text-xs font-medium text-zinc-500">Writing Task</h2>
+          <p id="lengthHint" class="length-hint" aria-live="polite"></p>
+        </div>
+        <div class="task-controls flex items-center gap-2 flex-wrap ml-auto">
         <div class="length-switch" role="group" aria-label="Task length">
-          <button type="button" data-length="short" onclick="selectTaskLength('short')" title="2–3 sentences">Short</button>
-          <button type="button" data-length="medium" onclick="selectTaskLength('medium')" title="4–6 sentences">Medium</button>
-          <button type="button" data-length="long" onclick="selectTaskLength('long')" title="8–12 sentences">Long</button>
+          <button type="button" data-length="short" onclick="selectTaskLength('short')" aria-describedby="lengthHint">Short</button>
+          <button type="button" data-length="medium" onclick="selectTaskLength('medium')" aria-describedby="lengthHint">Medium</button>
+          <button type="button" data-length="long" onclick="selectTaskLength('long')" aria-describedby="lengthHint">Long</button>
         </div>
         <button
           id="promptBtn"
@@ -669,14 +689,14 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       <div id="confirmedBanner" class="confirmed-banner hidden mx-5 mb-4"></div>
 
       <div class="px-5 py-3 bg-zinc-50/50 border-t border-zinc-100 flex items-center justify-between flex-wrap gap-3">
-        <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="draft-examples flex items-center gap-1.5 flex-wrap">
           <span class="text-xs text-lichen-grey mr-1">Try:</span>
           <button type="button" onclick="setExample(1)" class="text-xs px-2 py-1 rounded-md text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/50 transition">Example 1</button>
           <button type="button" onclick="setExample(2)" class="text-xs px-2 py-1 rounded-md text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/50 transition">?Unsure? words</button>
           <button type="button" onclick="setExample(3)" class="text-xs px-2 py-1 rounded-md text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/50 transition">Clean sentence</button>
         </div>
 
-        <div class="flex items-center gap-2.5 ml-auto">
+        <div class="draft-actions flex items-center gap-2.5 ml-auto">
           <span id="attemptBadge" class="attempt-badge hidden"></span>
           <button
             id="analyzeBtn"
@@ -781,6 +801,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     let draftId = null;
     let writingTask = null;
     const TASK_LENGTH_KEY = 'satzwerk.taskLength';
+    const TASK_LENGTH_SENTENCES = { short: '2–3', medium: '4–6', long: '8–12' };
     let taskLength = 'short';
 
     const SESSION_KEY = 'satzwerk.session';
@@ -1092,7 +1113,9 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
 
     function renderStreak(streak) {
       const badge = document.getElementById('streakBadge');
+      const drawerStreak = document.getElementById('drawerStreak');
       badge.classList.toggle('hidden', !streak);
+      drawerStreak.classList.toggle('hidden', !streak);
       if (!streak) return;
       const weeks = streak.streak_weeks;
       const days = streak.practice_days_this_week;
@@ -1100,6 +1123,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       const label = `${weeks === 0 ? 'No Streak yet' : `${weeks}-week Streak`}. `
         + `${days} of ${needed} Practice ${needed === 1 ? 'day' : 'days'} this week.`;
       badge.title = label;
+      drawerStreak.textContent = label;
       document.getElementById('streakText').textContent = label;
       document.getElementById('streakWeeks').textContent = `${weeks} wk`;
       document.getElementById('streakDots').replaceChildren(
@@ -1403,6 +1427,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       document.querySelectorAll('.length-switch button').forEach(btn => {
         btn.setAttribute('aria-pressed', String(btn.dataset.length === taskLength));
       });
+      const name = taskLength[0].toUpperCase() + taskLength.slice(1);
+      document.getElementById('lengthHint').textContent = `Next task: ${name}, ${TASK_LENGTH_SENTENCES[taskLength]} sentences`;
     }
 
     function setExample(num) {
@@ -1534,20 +1560,20 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
           cardEl.className = "card space-y-3.5";
 
           cardEl.innerHTML = `
-            <div class="flex items-start justify-between gap-3">
-              <div class="space-y-1 min-w-0">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-3">
                 <span class="card-sentence">Sentence ${card.sentence_index + 1}</span>
-                <div class="card-quote">
-                  &ldquo;<span class="error-underline learner-text" lang="${draftLang}">${escapeHtml(card.quote)}</span>&rdquo;
-                </div>
+                <button
+                  type="button"
+                  onclick="focusCardQuote(${idx})"
+                  class="card-tool shrink-0 -mr-2.5"
+                >
+                  Highlight in text
+                </button>
               </div>
-              <button
-                type="button"
-                onclick="focusCardQuote(${idx})"
-                class="card-tool shrink-0"
-              >
-                Highlight in text
-              </button>
+              <div class="card-quote">
+                &ldquo;<span class="error-underline learner-text" lang="${draftLang}">${escapeHtml(card.quote)}</span>&rdquo;
+              </div>
             </div>
 
             <div id="rung3-${idx}" data-rung tabindex="-1" role="group" aria-label="Grammar category" class="hidden-rung rung-category space-y-2">

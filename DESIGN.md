@@ -168,7 +168,7 @@ Every color below is a CSS custom property on `:root` in `src/ai/demo_html.py` (
 ### Neutral
 - **Notebook Ink** (`notebook-ink`): all primary text, including the Draft.
 - **Bark Ink** (`bark-ink`): strong secondary text, such as auth field labels, the Error Ledger heading and the rung reveal buttons.
-- **Lichen Grey** (`lichen-grey`): all secondary text, including ledes, hints, footnotes, glosses, the "Sentence *n*" label and the 10–11px uppercase level and section labels. It passes AA on every surface in the system (5.3:1 on white, 4.8:1 on Sage Paper, 4.6:1 on Leaf Wash), so there is no lighter label grey.
+- **Lichen Grey** (`lichen-grey`): all secondary text, including ledes, hints, footnotes, glosses, the "Sentence *n*" label and the 11px uppercase level and section labels. It passes AA on every surface in the system (5.3:1 on white, 4.8:1 on Sage Paper, 4.6:1 on Leaf Wash), so there is no lighter label grey.
 - **Page White** (`page-white`): the writing sheet, auth card, feedback Cards and Word bank tiles.
 - **Margin Wash** (`margin-wash`): header and footer bands of the sheet, and input fields at rest.
 - **Sage Paper** (`sage-paper`): the page canvas behind everything.
@@ -202,7 +202,7 @@ Every color below is a CSS custom property on `:root` in `src/ai/demo_html.py` (
 - **Draft** (400, clamp 20–25px, 1.7, −0.015em): the textarea where the Draft is written. It is the biggest text on the studio screen.
 - **Title** (500, 16px, 1.5): the quoted Error on a Card.
 - **Body** (400, 14px, 1.55): Writing Task scenario, Explanations, ledes and messages. Small UI copy uses 13px.
-- **Label** (500, 11px, 0.02em, uppercase): section labels such as "Include" and "Word bank". The level label is 10px, weight 600, letter-spacing 0.07em.
+- **Label** (500, 11px, 0.02em, uppercase): section labels such as "Include" and "Word bank". The level label is 11px, weight 600, letter-spacing 0.07em.
 - **Code** (500, 12px): pattern-code badges. The verification code input uses 24px with letter-spacing 0.45em.
 
 ### Named Rules
@@ -214,7 +214,9 @@ Every color below is a CSS custom property on `:root` in `src/ai/demo_html.py` (
 
 There is a single centered column. The header spans up to 1120px. The studio column is at most 920px, and the auth card is at most 420px. The writing sheet is one bordered container stacked in bands: the Writing Task header band (Margin Wash), the task body, the Revision banner, the Draft (padding 27px 30px) and a footer band (Margin Wash) holding the example chips and Check Writing. Feedback Cards stack below the sheet with 12px gaps. The main column's vertical rhythm is 20px.
 
-At 640px and below, the header wraps: the brand and account stay on top, and the language and level controls move to a full-width row. The sheet's padding tightens to 16–20px, and every studio button grows to a minimum height of 44px (language and level segments to 40px). The Word bank is an auto-fill grid with 130px minimum columns.
+At 640px and below, the header wraps: the brand and account stay on top, and the language and level controls move to a full-width row. The sheet's padding tightens to 16–20px. The Task length switch and New Writing Task each fill their row, and in the sheet footer the examples sit on one row with Check Writing full width beneath them, in thumb reach. The Word bank is an auto-fill grid with 130px minimum columns.
+
+Touch sizing follows the input, not the width: at 640px and below **or** on any coarse pointer (a phone in landscape, a tablet), every studio button, segment and the account button grow to a minimum height of 44px. A mouse-driven desktop keeps the compact sizes. Hover styles apply only under `(hover: hover)` (Tailwind's `hoverOnlyWhenSupported`), so a tap never leaves a stuck hover fill.
 
 ## Elevation & Depth
 
@@ -248,8 +250,8 @@ Corners are gently rounded and grow with the size of the container: 7px segments
 - **State:** the selected segment is white (or `#f0f5ef` in the length switch) with Fir Ink text and `aria-pressed="true"`. Unselected segments use muted text.
 
 ### Chips
-- **Requirement pattern chip:** a pill with a pale-sage fill and green-grey text at 10.5px, naming the Pattern (never its code).
-- **Streak badge:** a 40px-tall Leaf Wash pill with Fir Ink text and a row of 7px dots, filled for Practice days in the week and outlined at 40% opacity for the rest.
+- **Requirement pattern chip:** a pill with a pale-sage fill and green-grey text at 11.5px, naming the Pattern (never its code).
+- **Streak badge:** a 40px-tall (44px on touch) Leaf Wash pill with Fir Ink text and a row of 7px dots, filled for Practice days in the week and outlined at 40% opacity for the rest.
 - **Confirmed hypothesis pill:** a mono `✓ word` pill on white with an Answer Green edge.
 - **Code badge:** a mono 12px Pattern code on Sage Paper with a Stem Border hairline and 7px corners. It names the Pattern on L3 and lists the Weaknesses in the Error Ledger, and is always neutral.
 - **Revision badge:** "Revision *n*" in a Hint Amber pill, matching the Revision banner.
@@ -269,7 +271,7 @@ Corners are gently rounded and grow with the size of the container: 7px segments
 - **Header:** the brand mark and name on the left, the language and level switches in the center, and the Streak badge and account pill on the right. The account pill opens the Error Ledger drawer (`aria-expanded`). On phones, the name inside the pill hides and only the initial avatar shows.
 
 ### The Card Ladder (signature component)
-Each Card opens at L2 and L1 together: a "Sentence *n*" label above the quoted Error, which has an Error Rose wavy underline (1.5px thick, offset 4px). One reveal button sits below it. Each reveal adds one band:
+Each Card opens at L2 and L1 together: a "Sentence *n*" label (with "Highlight in text" on the same row) above the quoted Error, which has an Error Rose wavy underline (1.5px thick, offset 4px). One reveal button sits below it. Each reveal adds one band:
 - **L3:** a hairline divider, then a mono code badge, the Pattern name and its one-line summary.
 - **L4:** a Hint Amber panel holding the Explanation in body text.
 - **L5:** an Answer Green panel holding the Correction in mono.
@@ -283,7 +285,7 @@ Revealed rungs never collapse again. Reveal buttons are small 12px buttons with 
 - **Do** use Fir Ink (#254b3c) only for the learner's own actions and selected states (One Ink Rule).
 - **Do** follow the ladder colors exactly: Error Rose underline for L2, Hint Amber panel for L4, Answer Green panel for L5.
 - **Do** tint every shadow with forest ink below 15% alpha (Tinted Shadow Rule).
-- **Do** give every tappable control at least 44px of height at 640px and below, and keep text inputs at 16px or larger.
+- **Do** give every tappable control at least 44px of height at 640px and below and on any coarse pointer, and keep text inputs at 16px or larger.
 - **Do** render pattern codes and Corrections in JetBrains Mono, and everything else the system says in Inter.
 
 ### Don't:
@@ -291,5 +293,5 @@ Revealed rungs never collapse again. Reveal buttons are small 12px buttons with 
 - **Don't** add Tailwind `zinc`/`gray` neutrals or neutral-black shadows in new work. Use the green-tinted neutral tokens.
 - **Don't** set feedback, controls or model-written text in the serif. The serif belongs to the learner's Draft (Handwriting Rule).
 - **Don't** use filled primary buttons for rung reveals.
-- **Don't** rely on hover for any affordance. Every hover state must also have a focus-visible and a tap equivalent.
+- **Don't** rely on hover for any affordance. Every hover state must also have a focus-visible and a tap equivalent, and information in a `title` tooltip must also appear as visible text (the Task length caption, the Streak line in the account drawer).
 - **Don't** use Error Rose for anything except the L2 underline. A failed request is Alert, and a Weakness is a neutral code badge.

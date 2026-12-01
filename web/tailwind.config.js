@@ -1,6 +1,9 @@
 const token = (name) => `var(--${name})`;
 
 module.exports = {
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
   content: {
     relative: true,
     files: ["../src/ai/demo_html.py"],
