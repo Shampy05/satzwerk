@@ -72,6 +72,15 @@ Agreed 2026-12-01 after a German task ("your friend's talking parrot is a spy") 
 | L26 | The studio uses glossary terms: "Writing Task" (not "Writing Prompt"), "New Writing Task" (not "New Topic"), and "Revision *n*" (not "Attempt #*n*"). | The code, the docs and the screen use one language. "Prompt" means only the instructions sent to an LLM. |
 | L27 | A personal list of Vocabulary gaps to practise from is **deferred** (see *Later*). The Error Ledger already counts WORTW and FR-LEX per learner. | Practising from a list is flashcards, which L2 allows only later. |
 
+### Off-task and unanalysable text
+
+Agreed 2026-12-01 after a Revision on a German task about cleaning an apartment ("Ich gehe ?zu den? Bahnhof, weil ich habe keine Zeit.") was analysed like any other Draft. Nothing checks whether a Draft follows its scenario, nothing turns away text that isn't German or French, and a Revision can replace the whole text and be credited with Repairs.
+
+| # | Decision | Why |
+| :--- | :--- | :--- |
+| L28 | **The scenario is scaffolding, so a Draft is never judged on whether it follows it.** Only Target outcomes count (L4, L8). An **Unanalysable submission** is turned away before any LLM call: fewer than 3 words (`count_words`, Hypothesis markers stripped), or fewer than about 10% of words on a closed list of the Draft language's function words. Words that are also English (*in, was, will, so, man, hat, also* / *a, on, son, me*) stay off the lists. It returns a 422 domain error with `field: "text"` and records nothing: no Draft, carryover row, Practice day, ledger change or Cards. A Revision that is turned away leaves the Draft open with its previous Cards. Rough text and word salad with real words in it stay analysable. No `ANALYZER_VERSION` bump. | A relevance judgment would be a fuzzy second LLM verdict, and it judges content, not grammar. Off-scenario Errors are still the learner's real Errors. Junk text, though, puts junk Cards (a WORTW for every English word) into the ledger and carryover. A function-word share is deterministic, needs no tokens or dependency, and works on 2–3 sentence Drafts, where language-ID libraries are unreliable. The threshold is a starting guess to tune against the golden set. |
+| L29 | **A Repair counts only when its Pattern outcome in the latest Submission is `correct`**, on every Draft ([ADR 0009](adr/0009-repairs-require-a-correct-pattern-outcome.md)). The Target outcome check becomes a Pattern outcome check, run on a Revision only for Patterns that would gain a Repair, in one call to the `critic` deployment. An `avoided` Pattern on a free Draft earns no Repair, keeps its Error in the ledger and shows a **Removed pattern** notice, and the Draft still Completes. Only Target outcomes feed carryover and the Review pattern. | Replacing the whole text in a Revision otherwise Repairs every Error. One mechanism closes this for free Drafts and task Drafts alike. |
+
 ## Build order
 
 1. **Before the first deploy** (deterministic, so none of it waits on the golden set):
@@ -80,10 +89,11 @@ Agreed 2026-12-01 after a German task ("your friend's talking parrot is a spy") 
    - `first_submission_stats` with the Analyzer version (L5, L6). **Done:** one row per First submission (clean Drafts and cache hits included), `ANALYZER_VERSION` in `src/ai/constants.py` and in the analysis cache key.
    - Practice days and the Streak (L13). **Done:** `practice_days` (one row per user, UTC day and language), `GET /ai/streak` over ISO weeks, and a badge on the demo page. Known gap, accepted for the beta: resubmitting unchanged text is still a Revision, and a cache hit makes it free, so it earns a Practice day without effort. Closing it would mean storing a hash of the previous text, too close to never storing Draft text.
    - Writing Task quality (L20–L26). **Done:** everyday scenarios, the Task length switch, a Requirements checklist and Word bank on the task card, Target patterns chosen in Python (`fill_target_patterns`) with deterministic checks and up to 2 regenerations, the Vocabulary gap rule in the Analyzer and critic prompts plus a `gap` check in the deterministic evaluator (`ANALYZER_VERSION` 2), and glossary wording in the studio. Testing against the live model (gpt-4o-mini at temperature 1.0) showed that prompt rules alone did not hold, so two more deterministic task checks were added: `leak` (a reflexive pronoun, governed preposition or article that gives a Target pattern away) and `jargon` (grammar terms in a Requirement). The new `writing_tasks` columns are nullable. Still to do: add a golden-set case where an English word in a French Draft gives exactly one FR-LEX Card.
+   - The Unanalysable submission gate (L28).
    - **Open item, not yet agreed:** a way to delete an account (an endpoint, or a CLI for the beta). L5 keeps carryover until the account is deleted, and no such path exists yet. Every user-owned table already uses `ON DELETE CASCADE` from `users`.
 2. **Deployment Stages 1–3.** The learners start writing on the current loop. At the same time, the author builds the golden set (L16–L19).
 3. **Once the golden set passes:**
-   - The Target outcome check and `target_outcomes`.
+   - The Target outcome check and `target_outcomes`, built as the general Pattern outcome check, with the Repair rule and Removed pattern notice (L29, ADR 0009).
    - The Missing target notice and the Completion rule (L4, L8, L9).
    - Writing Tasks with one Weakness and one Review pattern (L10).
    - Weaknesses ranked over the 4-week window (L11).
@@ -104,6 +114,8 @@ Agreed 2026-12-01 after a German task ("your friend's talking parrot is a spy") 
 - A Vocabulary gap gets one word-choice Card, and no other Card depends on its gender or form. *(L25, added.)*
 
 - A Missing target notice is never a Card and never changes the Error Ledger.
+- An Unanalysable submission records nothing, and the gate never judges whether a Draft follows its scenario. *(L28.)*
+- A Repair counts only when its Pattern outcome in the latest Submission is `correct`. Only Target outcomes feed carryover. *(L29.)*
 - Carryover rows (`target_outcomes`, `first_submission_stats`) contain only ids, codes, counts and the Analyzer version, never text. *(Added for `first_submission_stats`.)*
 - Carryover is recorded from First submissions only. *(Added for `first_submission_stats`.)*
 - Bump the Analyzer version whenever a prompt, a model or the evaluator loop changes what Cards are produced. *(Added.)*

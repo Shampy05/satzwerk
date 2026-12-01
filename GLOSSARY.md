@@ -23,6 +23,10 @@ _Avoid_: Attempt #n, retry
 A Draft whose latest Submission produced no Cards; it accepts no further Submissions. A Draft that is never completed is simply open, not failed.
 _Avoid_: clean draft, finished, closed
 
+**Unanalysable submission**:
+A Submission turned away before analysis because it is too short or is mostly not written in the Draft's language. It produces no Cards and counts for nothing. Rough text full of Errors, or text that ignores its Writing Task's scenario, is never unanalysable.
+_Avoid_: nonsense, gibberish, off-topic, invalid draft
+
 **Sentence**:
 One unit of a Draft's text, as produced by splitting the Draft on sentence boundaries.
 _Avoid_: using it for a whole Draft
@@ -138,13 +142,21 @@ _Avoid_: weakness (they are chosen from Weaknesses today, but the terms are inde
 A Target pattern chosen because the learner has produced it before and hasn't been tested on it for the longest, rather than because it is a Weakness.
 _Avoid_: revision pattern (Revision means a later Submission)
 
+**Pattern outcome**:
+Whether a Submission produced a given Pattern correctly, wrongly, or not at all (avoided). A Repair counts only when the Pattern's outcome in the latest Submission is correct.
+_Avoid_: attempt, score, verdict
+
 **Target outcome**:
-Whether a Submission produced a Target pattern correctly, wrongly, or not at all (avoided).
+The Pattern outcome of a Target pattern. Carryover is measured only on Target outcomes, never on other Pattern outcomes.
 _Avoid_: attempt, score
 
 **Missing target**:
 A notice that a Submission avoided one of its Target patterns; it names the structure, gives no Correction, and is not a Card.
 _Avoid_: missing card, avoidance error
+
+**Removed pattern**:
+A notice that a Revision avoided a Pattern that its First submission had an Error in, so no Repair is credited for it. It names the structure, gives no Correction, is not a Card, and does not stop the Draft from being Completed.
+_Avoid_: Missing target (that one is about a Writing Task's Target patterns), avoidance error
 
 ## Progress
 
