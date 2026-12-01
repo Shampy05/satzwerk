@@ -35,9 +35,12 @@ class Settings(BaseSettings):
     SMTP_SECURITY: Literal["none", "starttls", "tls"] = "none"
     EMAILS_FROM_EMAIL: str = "noreply@satzwerk.local"
 
-    OPENAI_LLM_MODEL: str = "openai/gpt-4o-mini"
-    CRITIC_LLM_MODEL: str = "openai/gpt-4o-mini"
-    LLM_TEMPERATURE: float = 1.0
+    OPENAI_LLM_MODEL: str = "openai/gpt-6-luna"
+    CRITIC_LLM_MODEL: str = "openai/gpt-6-luna"
+    # Both deployments. Reasoning models accept only temperature 1 unless the
+    # effort is "none" (LiteLLM silently drops any other value), so there is no
+    # temperature setting. Non-reasoning models ignore this.
+    LLM_REASONING_EFFORT: Literal["none", "low", "medium", "high"] = "low"
     AI_MAX_ITERATIONS: int = 3
     # Drafts (with their stored Cards) are deleted this long after their last
     # Submission. The privacy page states this period (ADR 0001).

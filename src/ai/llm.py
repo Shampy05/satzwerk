@@ -6,7 +6,8 @@ from src.ai.metrics import LLMMetricsLogger
 from src.ai.schema import Analysis, SemanticEvaluation, WritingTask
 from src.config import settings
 
-# Silently drop parameters not supported by the model (e.g. reasoning_effort on non-o1 models)
+# Silently drop parameters not supported by the model (e.g. reasoning_effort on
+# non-reasoning models, or a temperature other than 1 on reasoning models).
 litellm.drop_params = True
 
 if not any(isinstance(cb, LLMMetricsLogger) for cb in litellm.callbacks):
@@ -18,22 +19,22 @@ def _normalize_model(model: str, default_provider: str = "openai") -> str:
     return cleaned if "/" in cleaned else f"{default_provider}/{cleaned}"
 
 
+def _deployment(name: str, model: str) -> dict:
+    # Temperature 1 is the only value a reasoning model accepts while reasoning.
+    return {
+        "model_name": name,
+        "litellm_params": {
+            "model": _normalize_model(model),
+            "temperature": 1.0,
+            "reasoning_effort": settings.LLM_REASONING_EFFORT,
+        },
+    }
+
+
 llm_router = Router(
     model_list=[
-        {
-            "model_name": "generator",
-            "litellm_params": {
-                "model": _normalize_model(settings.OPENAI_LLM_MODEL),
-                "temperature": settings.LLM_TEMPERATURE,
-            },
-        },
-        {
-            "model_name": "critic",
-            "litellm_params": {
-                "model": _normalize_model(settings.CRITIC_LLM_MODEL),
-                "temperature": 0.0,
-            },
-        },
+        _deployment("generator", settings.OPENAI_LLM_MODEL),
+        _deployment("critic", settings.CRITIC_LLM_MODEL),
     ]
 )
 

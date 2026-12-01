@@ -6,7 +6,8 @@ from typing import TypedDict
 # evaluator loop changes which Cards are produced, so a shift in Error rates
 # isn't read as learning or forgetting (learning plan L6).
 # 2: Vocabulary gaps get one word-choice Card and nothing that depends on them (L25).
-ANALYZER_VERSION = 2
+# 3: Generator and critic move from gpt-4o-mini to gpt-6-luna at low reasoning effort.
+ANALYZER_VERSION = 3
 
 
 class Language(StrEnum):

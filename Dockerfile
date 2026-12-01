@@ -34,6 +34,11 @@ ENV PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH" \
     FORWARDED_ALLOW_IPS="*"
 
+# Price LLM calls from the model map bundled with the pinned LiteLLM instead of
+# downloading one at every boot, so the cost metric (and the spend alert) can't
+# change or go blind with an upstream edit or a failed fetch.
+ENV LITELLM_LOCAL_MODEL_COST_MAP=True
+
 RUN groupadd --system --gid 1001 appgroup && \
     useradd --system --uid 1001 --gid 1001 --no-create-home appuser
 
