@@ -30,6 +30,8 @@ These rules are the product. A change that breaks one is a regression, even if e
 11. **Target patterns are chosen in Python, never by the LLM.** Carryover is measured on them, so the model only writes the text around codes it is given (L24).
 12. **An Unanalysable submission records nothing, and nothing judges whether a Draft follows its Writing Task's scenario.** Rough text full of Errors is exactly what the product exists for, so the gate only turns away text that is too short or mostly not in the Draft's language (L28).
 
+Every invariant is guarded by at least one test marked `@pytest.mark.invariant(n)`, and `tests/test_invariants.py` fails when one has none. Some parts can only be checked in review, because they describe the demo page's flow or something that must not exist: #7 as a whole (`REVIEW_ONLY` in that test), "escalates only when the learner asks" in #1, and "nothing judges the scenario" in #12. When you add an invariant here, add its marked test or its `REVIEW_ONLY` entry.
+
 ## Analysis pipeline
 
 `AIService.analyze_text` (`src/ai/service.py`) turns one Submission's text into validated Cards and returns an `AnalyzerResult` (`analysis`, `degraded`). It never touches the ledger or stored Drafts:

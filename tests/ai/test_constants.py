@@ -27,6 +27,7 @@ def test_every_pattern_code_has_taxonomy_metadata():
     assert set(TAXONOMY) == set(PatternCode)
 
 
+@pytest.mark.invariant(8)
 def test_stage_is_set_only_on_movement_codes():
     stages = {
         code: meta["stage"]
@@ -36,6 +37,12 @@ def test_stage_is_set_only_on_movement_codes():
     assert stages == MOVEMENT_STAGES
 
 
+@pytest.mark.invariant(8)
+def test_every_code_has_a_cefr_level():
+    assert all(meta["cefr"] in CEFRLevel for meta in TAXONOMY.values())
+
+
+@pytest.mark.invariant(6)
 def test_codes_are_language_prefixed():
     for code, meta in TAXONOMY.items():
         assert code.value.startswith("FR-") == (meta["language"] == Language.FR), code
@@ -63,6 +70,7 @@ def test_demo_ui_describes_every_pattern_code():
         assert f'"{code.value}":' in DEMO_HTML, code
 
 
+@pytest.mark.invariant(10)
 @pytest.mark.parametrize("language", list(Language))
 def test_word_choice_code_is_the_languages_untreatable_code(language: Language):
     meta = TAXONOMY[WORD_CHOICE_CODE[language]]

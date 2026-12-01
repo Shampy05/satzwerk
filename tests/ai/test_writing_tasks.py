@@ -116,6 +116,7 @@ async def add_weaknesses(
 
 
 class TestFillTargetPatterns:
+    @pytest.mark.invariant(11)
     def test_takes_the_top_two_weaknesses(self):
         weaknesses = [PatternCode.WO_VF, PatternCode.KAS_DAT, PatternCode.ADJ_END]
         assert fill_target_patterns(weaknesses, CEFRLevel.B1, Language.DE) == [
@@ -160,6 +161,7 @@ class TestTaskChecks:
             task_problems(generated(list(self.TARGETS[::-1])), list(self.TARGETS)) == {}
         )
 
+    @pytest.mark.invariant(11)
     @pytest.mark.parametrize(
         "codes",
         [
@@ -255,6 +257,7 @@ class TestJargonCheck:
 
 
 class TestWritingTaskPrompt:
+    @pytest.mark.invariant(11)
     def test_target_patterns_and_length_are_passed_in(self):
         content = build_writing_task_messages(
             CEFRLevel.A2,
@@ -268,6 +271,7 @@ class TestWritingTaskPrompt:
         assert "4-6 sentences" in content
         assert "not 2." in content
 
+    @pytest.mark.invariant(11)
     @pytest.mark.parametrize("language", list(Language))
     def test_the_model_no_longer_sees_the_taxonomy(self, language: Language):
         prompt = get_writing_task_system_prompt(language)

@@ -107,6 +107,7 @@ class TestDraftLifecycle:
         )
         assert response.status_code == 401
 
+    @pytest.mark.invariant(1, 5)
     @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
     async def test_first_submission_records_errors_and_hides_corrections(
         self,
@@ -646,6 +647,7 @@ class TestFirstSubmissionStats:
         assert await stats(db_session, verified_user) == []
 
 
+@pytest.mark.invariant(12)
 @pytest.mark.asyncio
 class TestUnanalysableSubmissions:
     """Learning plan L28: turned away before any LLM call, recording nothing."""

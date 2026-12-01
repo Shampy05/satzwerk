@@ -17,6 +17,7 @@ from src.ai.utils import (
 )
 
 
+@pytest.mark.invariant(9)
 def test_split_sentences_ignores_inline_hypothesis_markers():
     draft = "Ich gehe ?zu den? Bahnhof, weil ich habe keine Zeit. Morgen bleibe ich zu Hause!"
     sentences = split_sentences(draft)
@@ -25,6 +26,7 @@ def test_split_sentences_ignores_inline_hypothesis_markers():
     assert sentences[1] == "Morgen bleibe ich zu Hause!"
 
 
+@pytest.mark.invariant(5, 9)
 def test_locate_sentence_with_inline_markers_and_multiple_sentences():
     draft = "Ich gehe ?zu den? Bahnhof, weil ich habe keine Zeit. Gestern ich habe gearbeitet."
     assert locate_sentence(draft, "?zu den? Bahnhof") == 0
@@ -48,6 +50,7 @@ def test_split_sentences_spaced_question_mark_before_marker_in_next_sentence():
     assert split_sentences(draft) == ["Tu viens ?", "?Où? vas-tu demain."]
 
 
+@pytest.mark.invariant(5)
 def test_locate_sentence_with_french_spaced_question_marks():
     draft = "Tu viens ? Je pense ?que? oui. Il est parti."
     assert locate_sentence(draft, "?que? oui") == 1
@@ -63,6 +66,7 @@ def test_hypothesis_markers_returns_the_marked_phrases():
     ]
 
 
+@pytest.mark.invariant(2)
 def test_a_leak_of_one_added_word_is_caught():
     card = Card(
         quote="weil ich bin müde",
@@ -75,6 +79,7 @@ def test_a_leak_of_one_added_word_is_caught():
     ]
 
 
+@pytest.mark.invariant(2)
 @pytest.mark.parametrize(
     ("explanation", "leaked"),
     [

@@ -41,6 +41,7 @@ def test_evaluator_passes_valid_card():
     assert result["critiques"] == []
 
 
+@pytest.mark.invariant(3)
 def test_evaluator_catches_non_verbatim_quote():
     card = Card(
         quote="zu dem Bahnhof",
@@ -61,6 +62,7 @@ def test_evaluator_catches_non_verbatim_quote():
     assert "not found verbatim" in _messages(result)
 
 
+@pytest.mark.invariant(2)
 def test_evaluator_catches_leaked_correction():
     card = Card(
         quote="zu den Bahnhof",
@@ -81,6 +83,7 @@ def test_evaluator_catches_leaked_correction():
     assert "gives the answer away: it contains 'zum'" in _messages(result)
 
 
+@pytest.mark.invariant(4)
 def test_evaluator_catches_noop_correction():
     card = Card(
         quote="zu den Bahnhof",
@@ -148,6 +151,7 @@ def test_evaluator_passes_valid_french_card():
     assert result["critiques"] == []
 
 
+@pytest.mark.invariant(6)
 def test_evaluator_rejects_cross_language_taxonomy_code():
     card = Card(
         quote="?à le? cinéma",
@@ -255,6 +259,7 @@ _A_LE = Card(
 )
 
 
+@pytest.mark.invariant(9)
 def test_evaluator_rejects_a_confirmed_hypothesis_the_learner_never_marked(
     monkeypatch,
 ):
@@ -269,6 +274,7 @@ def test_evaluator_rejects_a_confirmed_hypothesis_the_learner_never_marked(
     assert [attrs["check"] for _, attrs in counter.calls] == ["hypothesis"]
 
 
+@pytest.mark.invariant(9)
 def test_evaluator_rejects_a_hypothesis_that_a_card_flags():
     state = _state("Je vais ?à le? marché.", [_A_LE], ["à le"])
 
@@ -278,6 +284,7 @@ def test_evaluator_rejects_a_hypothesis_that_a_card_flags():
     assert "à le" in _messages(result)
 
 
+@pytest.mark.invariant(9)
 @pytest.mark.parametrize("confirmed", [["au professeur"], [" au  professeur "]])
 def test_evaluator_accepts_a_marked_correct_hypothesis(confirmed: list[str]):
     state = _state(
@@ -308,6 +315,7 @@ def _german(cards: list[Card]) -> State:
     return state
 
 
+@pytest.mark.invariant(10)
 def test_evaluator_rejects_a_card_that_depends_on_a_vocabulary_gap():
     cards = [GAP, _card("deine parrot", PatternCode.ART_GEN, "dein Papagei")]
     result = deterministic_evaluator(_german(cards))
@@ -315,6 +323,7 @@ def test_evaluator_rejects_a_card_that_depends_on_a_vocabulary_gap():
     assert "already has its own `WORTW` card" in _messages(result)
 
 
+@pytest.mark.invariant(10)
 def test_evaluator_rejects_a_second_word_choice_card_for_the_same_gap():
     draft = "Hier, j'ai vu un squirrel dans le parc."
     cards = [
@@ -344,6 +353,7 @@ def test_a_french_article_correction_may_say_article():
     assert deterministic_evaluator(state)["is_valid"] is True
 
 
+@pytest.mark.invariant(9)
 def test_an_uncovered_hypothesis_is_rejected(monkeypatch):
     counter = _RecordingCounter()
     monkeypatch.setattr("src.ai.nodes.evaluator_rejections", counter)

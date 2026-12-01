@@ -12,6 +12,7 @@ from src.ai.constants import Language
 DE, FR = Language.DE, Language.FR
 
 
+@pytest.mark.invariant(12)
 @pytest.mark.parametrize(
     ("text", "language"),
     [
