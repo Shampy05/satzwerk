@@ -12,19 +12,40 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
   <style>
     :root {
       color-scheme: light;
-      --ink: #18231d;
-      --muted: #68756d;
-      --line: #e3e9e3;
-      --paper: #ffffff;
-      --canvas: #f4f6f1;
-      --forest: #254b3c;
-      --forest-dark: #1b3a2e;
-      --mint: #e8f1e9;
+      --fir-ink: #254b3c;
+      --fir-ink-deep: #1b3a2e;
+      --notebook-ink: #18231d;
+      --bark-ink: #3d4a42;
+      --lichen-grey: #626f67;
+      --page-white: #ffffff;
+      --margin-wash: #fbfcf9;
+      --sage-paper: #f4f6f1;
+      --leaf-wash: #e8f1e9;
+      --rule-line: #e3e9e3;
+      --stem-border: #dce5dc;
+      --focus-moss: #5e8f71;
+      --error-rose: #e11d48;
+      --hint-amber-wash: #fffbeb;
+      --hint-amber-edge: #fde68a;
+      --hint-amber-ink: #92400e;
+      --answer-green-wash: #ecfdf5;
+      --answer-green-edge: #a7f3d0;
+      --answer-green-ink: #065f46;
+      --alert-wash: #fdf1ef;
+      --alert-edge: #f2cdc6;
+      --alert-ink: #8a2c1f;
+      --r-segment: 7px;
+      --r-tile: 8px;
+      --r-control: 10px;
+      --r-field: 12px;
+      --r-card: 16px;
+      --r-sheet: 22px;
+      --r-pill: 999px;
       --serif: Georgia, 'Times New Roman', serif;
     }
     body {
-      background: var(--canvas);
-      color: var(--ink);
+      background: var(--sage-paper);
+      color: var(--notebook-ink);
       -webkit-font-smoothing: antialiased;
     }
     header.max-w-2xl {
@@ -36,7 +57,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       width: 34px;
       height: 34px;
       border-radius: 11px;
-      background: var(--forest);
+      background: var(--fir-ink);
       display: grid;
       place-items: center;
       box-shadow: 0 5px 14px #254b3c24;
@@ -49,27 +70,27 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       font-size: 21px;
       line-height: 1;
     }
-    .brand-name { color: var(--ink); font-size: 19px; font-weight: 600; letter-spacing: -.04em; }
+    .brand-name { color: var(--notebook-ink); font-size: 19px; font-weight: 600; letter-spacing: -.04em; }
     .account-btn {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       min-height: 40px;
       padding: 4px 12px 4px 4px;
-      border: 1px solid #dce5dc;
+      border: 1px solid var(--stem-border);
       border-radius: 999px;
-      background: var(--paper);
-      color: var(--ink);
+      background: var(--page-white);
+      color: var(--notebook-ink);
       font-size: 13px;
       font-weight: 500;
       transition: background .15s;
     }
-    .account-btn:hover, .account-btn[aria-expanded="true"] { background: var(--mint); }
+    .account-btn:hover, .account-btn[aria-expanded="true"] { background: var(--leaf-wash); }
     .account-avatar {
       width: 30px;
       height: 30px;
       border-radius: 999px;
-      background: var(--forest);
+      background: var(--fir-ink);
       color: white;
       display: grid;
       place-items: center;
@@ -86,27 +107,27 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       padding: 0 12px;
       border: 1px solid #d5e2d6;
       border-radius: 999px;
-      background: var(--mint);
-      color: var(--forest);
+      background: var(--leaf-wash);
+      color: var(--fir-ink);
       font-size: 13px;
       font-weight: 600;
       white-space: nowrap;
     }
     .streak-badge.hidden { display: none; }
     .streak-dots { display: inline-flex; gap: 3px; }
-    .streak-dot { width: 7px; height: 7px; border-radius: 999px; border: 1.5px solid var(--forest); opacity: .4; }
-    .streak-dot.is-on { background: var(--forest); opacity: 1; }
+    .streak-dot { width: 7px; height: 7px; border-radius: 999px; border: 1.5px solid var(--fir-ink); opacity: .4; }
+    .streak-dot.is-on { background: var(--fir-ink); opacity: 1; }
     .quiet-btn {
       min-height: 40px;
       padding: 0 14px;
       border: 1px solid #d5e2d6;
       border-radius: 10px;
-      color: var(--forest);
+      color: var(--fir-ink);
       font-size: 13px;
       font-weight: 500;
       transition: background .15s;
     }
-    .quiet-btn:hover { background: var(--mint); }
+    .quiet-btn:hover { background: var(--leaf-wash); }
 
     .auth-view {
       min-height: 100vh;
@@ -119,98 +140,100 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     .auth-shell { width: 100%; max-width: 420px; }
     .auth-brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 24px; }
     .auth-card {
-      background: var(--paper);
-      border: 1px solid #dce5dc;
+      background: var(--page-white);
+      border: 1px solid var(--stem-border);
       border-radius: 22px;
       box-shadow: 0 18px 55px #213b2c0d, 0 2px 8px #213b2c05;
       padding: 32px 30px 26px;
     }
-    .auth-title { font-family: var(--serif); font-size: 28px; line-height: 1.2; letter-spacing: -.02em; color: var(--ink); }
-    .auth-lede { margin-top: 8px; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+    .auth-title { font-family: var(--serif); font-size: 28px; line-height: 1.2; letter-spacing: -.02em; color: var(--notebook-ink); }
+    .auth-lede { margin-top: 8px; color: var(--lichen-grey); font-size: 14.5px; line-height: 1.55; }
     .auth-field { display: block; margin-top: 18px; }
-    .auth-field > span { display: block; margin-bottom: 6px; color: #3d4a42; font-size: 13px; font-weight: 500; }
+    .auth-field > span { display: block; margin-bottom: 6px; color: var(--bark-ink); font-size: 13px; font-weight: 500; }
     .auth-input {
       width: 100%;
       height: 48px;
       padding: 0 14px;
       border: 1px solid #d5ded5;
       border-radius: 12px;
-      background: #fbfcf9;
-      color: var(--ink);
+      background: var(--margin-wash);
+      color: var(--notebook-ink);
       font-size: 16px;
       transition: border-color .15s, box-shadow .15s, background .15s;
     }
     .auth-input::placeholder { color: #a7b1a8; }
-    .auth-input:focus { outline: none; border-color: var(--forest); background: var(--paper); box-shadow: 0 0 0 3px #254b3c1f; }
+    .auth-input:focus { outline: none; border-color: var(--fir-ink); background: var(--page-white); box-shadow: 0 0 0 3px #254b3c1f; }
     .auth-input.code-input { font-family: 'JetBrains Mono', monospace; font-size: 24px; letter-spacing: .45em; text-align: center; padding-left: calc(14px + .45em); }
-    .auth-hint { margin-top: 6px; color: var(--muted); font-size: 12.5px; }
+    .auth-hint { margin-top: 6px; color: var(--lichen-grey); font-size: 12.5px; }
     .auth-primary {
       width: 100%;
       min-height: 48px;
       margin-top: 24px;
       border-radius: 12px;
-      background: var(--forest);
+      background: var(--fir-ink);
       color: white;
       font-size: 15px;
       font-weight: 500;
       box-shadow: 0 4px 10px #254b3c1c;
       transition: background .15s;
     }
-    .auth-primary:hover { background: var(--forest-dark); }
+    .auth-primary:hover { background: var(--fir-ink-deep); }
     .auth-primary:disabled { opacity: .7; cursor: progress; }
-    .auth-row { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; color: var(--muted); font-size: 14px; }
+    .auth-row { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; color: var(--lichen-grey); font-size: 14px; }
     .auth-link {
       min-height: 44px;
       padding: 0 4px;
-      color: var(--forest);
+      color: var(--fir-ink);
       font-weight: 500;
       text-decoration: underline;
       text-decoration-color: #254b3c55;
       text-underline-offset: 3px;
     }
-    .auth-link:hover { text-decoration-color: var(--forest); }
+    .auth-link:hover { text-decoration-color: var(--fir-ink); }
     .auth-link:disabled { opacity: .6; cursor: progress; }
     .auth-message { margin-bottom: 20px; padding: 11px 14px; border-radius: 12px; font-size: 14px; line-height: 1.45; }
-    .auth-message.error { background: #fdf1ef; border: 1px solid #f2cdc6; color: #8a2c1f; }
-    .auth-message.success { background: var(--mint); border: 1px solid #cfe3d3; color: #1f4a33; }
+    .auth-message.error { background: var(--alert-wash); border: 1px solid var(--alert-edge); color: var(--alert-ink); }
+    .auth-message.success { background: var(--leaf-wash); border: 1px solid #cfe3d3; color: #1f4a33; }
     .auth-message.info { background: #f7f5ee; border: 1px solid #e7e1cc; color: #5c5132; }
-    .auth-footnote { margin-top: 22px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.5; }
-    .level-label { color: #748078; font-size: 10px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
-    .level-help { color: #748078; font-size: 10px; white-space: nowrap; }
+    .auth-footnote { margin-top: 22px; text-align: center; color: var(--lichen-grey); font-size: 13px; line-height: 1.5; }
+    .level-label { color: var(--lichen-grey); font-size: 10px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+    .level-help { color: var(--lichen-grey); font-size: 10px; white-space: nowrap; }
     main.max-w-2xl { max-width: 920px; padding-bottom: 72px; }
-    main > div:first-child {
-      border-radius: 14px;
-      border-color: #dce5dc;
+    .ledger-drawer {
+      padding: 16px;
+      border: 1px solid var(--stem-border);
+      border-radius: var(--r-card);
+      background: var(--page-white);
       box-shadow: 0 12px 32px #213b2c0a;
     }
     main > div:nth-child(2) {
       border-radius: 22px;
-      border: 1px solid #dce5dc;
+      border: 1px solid var(--stem-border);
       box-shadow: 0 18px 55px #213b2c0d, 0 2px 8px #213b2c05;
     }
     main > div:nth-child(2) > div:first-child {
-      background: #fbfcf9;
+      background: var(--margin-wash);
       padding: 20px 26px;
     }
     main > div:nth-child(2) > div:nth-child(2) { padding: 18px 26px; }
     main > div:nth-child(2) > div:nth-child(4) { padding: 27px 30px; }
     main > div:nth-child(2) > div:last-child {
       padding: 16px 26px;
-      background: #fbfcf9;
+      background: var(--margin-wash);
     }
     #draftInput {
       min-height: 150px;
-      color: var(--ink);
+      color: var(--notebook-ink);
       font-family: var(--serif);
       font-size: clamp(20px, 2.5vw, 25px);
       line-height: 1.7;
       letter-spacing: -.015em;
-      caret-color: var(--forest);
+      caret-color: var(--fir-ink);
     }
     #draftInput::placeholder { color: #a7b1a8; }
     #draftInput:focus { outline: none; }
     .task-section-label {
-      color: #718378;
+      color: var(--lichen-grey);
       font-size: 11px;
       font-weight: 500;
       letter-spacing: .02em;
@@ -257,7 +280,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       line-height: 1.35;
     }
     .word-bank-entry .lemma { color: #1f2a23; font-weight: 500; }
-    .word-bank-entry .gloss { color: #718378; font-size: 12px; }
+    .word-bank-entry .gloss { color: var(--lichen-grey); font-size: 12px; }
     .length-switch {
       display: inline-flex;
       padding: 2px;
@@ -278,38 +301,117 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       font-weight: 500;
     }
     #analyzeBtn {
-      background: var(--forest);
+      background: var(--fir-ink);
       border-radius: 10px;
       padding: 11px 17px;
       font-size: 13px;
       box-shadow: 0 4px 10px #254b3c1c;
     }
-    #analyzeBtn:hover { background: var(--forest-dark); }
+    #analyzeBtn:hover { background: var(--fir-ink-deep); }
     #promptBtn {
-      color: var(--forest);
+      color: var(--fir-ink);
       border-color: #d5e2d6;
       border-radius: 9px;
       padding: 8px 11px;
       box-shadow: none;
     }
-    #promptBtn:hover { background: var(--mint); }
+    #promptBtn:hover { background: var(--leaf-wash); }
     .lang-btn, .cefr-btn { border-radius: 7px; }
-    .lang-btn.bg-white, .cefr-btn.bg-white { color: var(--forest); }
+    .lang-btn.bg-white, .cefr-btn.bg-white { color: var(--fir-ink); }
     .error-underline {
-      text-decoration-color: #c55848;
-      text-decoration-thickness: 2px;
-      text-underline-offset: 5px;
+      text-decoration: underline;
+      text-decoration-color: var(--error-rose);
+      text-decoration-style: wavy;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 4px;
     }
-    #cardsContainer > div {
-      border-color: var(--line);
-      border-radius: 16px;
+    .card {
       padding: 22px;
+      border: 1px solid var(--rule-line);
+      border-radius: var(--r-card);
+      background: var(--page-white);
       box-shadow: 0 8px 22px #213b2c08;
     }
-    #noticeBanner, #confirmedBanner { border-radius: 14px; }
+    .card-sentence { color: var(--lichen-grey); font-size: 11px; font-weight: 500; }
+    .card-quote { color: var(--notebook-ink); font-size: 16px; font-weight: 500; line-height: 1.5; }
+    .card-tool {
+      padding: 4px 10px;
+      border-radius: var(--r-tile);
+      color: var(--lichen-grey);
+      font-size: 12px;
+      font-weight: 500;
+      transition: background .15s, color .15s;
+    }
+    .card-tool:hover { background: var(--sage-paper); color: var(--notebook-ink); }
+    .rung-reveal {
+      border-radius: var(--r-tile);
+      background: var(--sage-paper);
+      color: var(--bark-ink);
+      font-size: 12px;
+      font-weight: 500;
+      transition: background .15s, color .15s;
+    }
+    .rung-reveal:hover { background: var(--rule-line); color: var(--notebook-ink); }
+    .rung-category { padding-top: 12px; border-top: 1px solid var(--rule-line); }
+    .code-badge {
+      padding: 2px 8px;
+      border: 1px solid var(--stem-border);
+      border-radius: var(--r-segment);
+      background: var(--sage-paper);
+      color: var(--notebook-ink);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .rung-explanation, .rung-correction { padding: 14px; border: 1px solid; border-radius: var(--r-field); }
+    .rung-explanation { border-color: var(--hint-amber-edge); background: var(--hint-amber-wash); }
+    .rung-correction { border-color: var(--answer-green-edge); background: var(--answer-green-wash); }
+    .rung-label { font-size: 12px; font-weight: 500; }
+    .rung-explanation .rung-label, .rung-answer-link { color: var(--hint-amber-ink); }
+    .rung-correction .rung-label, .rung-correction-text { color: var(--answer-green-ink); }
+    .rung-answer-link { border-radius: var(--r-segment); font-size: 12px; font-weight: 500; text-underline-offset: 3px; }
+    .rung-answer-link:hover { text-decoration: underline; }
+    .revision-banner {
+      border-bottom: 1px solid var(--hint-amber-edge);
+      background: var(--hint-amber-wash);
+      color: var(--hint-amber-ink);
+    }
+    .banner-link { color: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
+    .banner-link:hover { text-decoration-thickness: 2px; }
+    .attempt-badge {
+      padding: 2px 9px;
+      border: 1px solid var(--hint-amber-edge);
+      border-radius: var(--r-pill);
+      background: var(--hint-amber-wash);
+      color: var(--hint-amber-ink);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .confirmed-banner {
+      padding: 10px 14px;
+      border: 1px solid var(--answer-green-edge);
+      border-radius: var(--r-field);
+      background: var(--answer-green-wash);
+      color: var(--answer-green-ink);
+      font-size: 12px;
+    }
+    .hypothesis-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border: 1px solid var(--answer-green-edge);
+      border-radius: var(--r-pill);
+      background: var(--page-white);
+      color: var(--answer-green-ink);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+    .notice { padding: 16px; border: 1px solid; border-radius: var(--r-card); font-size: 14px; line-height: 1.5; }
+    .notice-success { border-color: var(--answer-green-edge); background: var(--answer-green-wash); color: var(--answer-green-ink); }
+    .notice-error { border: 1px solid var(--alert-edge); background: var(--alert-wash); color: var(--alert-ink); }
+    .notice-info { border: 1px solid var(--stem-border); background: var(--margin-wash); color: var(--notebook-ink); }
     button { -webkit-tap-highlight-color: transparent; }
     button:focus-visible, input:focus-visible, textarea:focus-visible, [data-rung]:focus-visible {
-      outline: 3px solid #79a78a;
+      outline: 3px solid var(--focus-moss);
       outline-offset: 3px;
     }
     @media (max-width: 640px) {
@@ -335,16 +437,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       overflow-wrap: anywhere;
     }
     [data-rung]:focus:not(:focus-visible) { outline: none; }
-    .studio-error { background: #fdf1ef; border: 1px solid #f2cdc6; color: #8a2c1f; }
-    .studio-info { background: #fbfcf9; border: 1px solid #dce5dc; color: #18231d; }
-    .rung-error { color: #8a2c1f; font-size: 12.5px; line-height: 1.45; }
-    .error-underline {
-      text-decoration: underline;
-      text-decoration-color: #E11D48;
-      text-decoration-style: wavy;
-      text-decoration-thickness: 1.5px;
-      text-underline-offset: 4px;
-    }
+    .inline-error { color: var(--alert-ink); font-size: 12.5px; line-height: 1.45; }
   </style>
   <style>__DEMO_CSS__</style>
 </head>
@@ -493,18 +586,18 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
 
   <main class="max-w-2xl mx-auto px-4 pb-16 space-y-5">
 
-    <div id="ledgerDrawer" class="hidden bg-white rounded-xl border border-zinc-200/80 p-4 shadow-sm space-y-3">
+    <div id="ledgerDrawer" class="ledger-drawer hidden space-y-3">
       <div class="flex items-center justify-between gap-3">
         <div class="min-w-0">
-          <div class="text-xs text-zinc-500">Signed in as</div>
-          <div id="drawerName" class="text-sm font-medium text-zinc-900 truncate"></div>
-          <div id="drawerEmail" class="text-xs text-zinc-500 truncate"></div>
+          <div class="text-xs text-lichen-grey">Signed in as</div>
+          <div id="drawerName" class="text-sm font-medium text-notebook-ink truncate"></div>
+          <div id="drawerEmail" class="text-xs text-lichen-grey truncate"></div>
         </div>
         <button type="button" onclick="signOut()" class="quiet-btn shrink-0">Log out</button>
       </div>
-      <div class="pt-3 border-t border-zinc-100 space-y-2">
-        <span class="text-xs font-medium text-zinc-700">Error Ledger · your top Weaknesses</span>
-        <div id="ledgerBadges" class="flex items-center gap-1.5 flex-wrap text-xs text-zinc-500"></div>
+      <div class="pt-3 border-t border-rule-line space-y-2">
+        <span class="text-xs font-medium text-bark-ink">Error Ledger · your top Weaknesses</span>
+        <div id="ledgerBadges" class="flex items-center gap-1.5 flex-wrap text-xs text-lichen-grey"></div>
       </div>
     </div>
 
@@ -534,7 +627,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       </div>
 
       <div id="promptBox" class="hidden px-5 py-3.5 bg-zinc-50/40 border-b border-zinc-100 space-y-3">
-        <p id="taskError" class="hidden studio-error px-3.5 py-2.5 rounded-xl text-sm"></p>
+        <p id="taskError" class="hidden notice-error px-3.5 py-2.5 rounded-xl text-sm"></p>
         <p id="promptText" class="text-sm text-zinc-700 leading-relaxed"></p>
         <div id="taskRequirements" class="hidden space-y-1.5">
           <div class="task-section-label">Include</div>
@@ -544,17 +637,17 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
           <div class="task-section-label">Word bank</div>
           <div id="taskWordBankList" class="word-bank"></div>
         </div>
-        <p id="promptLevelNote" class="hidden text-xs text-amber-800"></p>
+        <p id="promptLevelNote" class="hidden text-xs text-hint-amber-ink"></p>
       </div>
 
-      <div id="revisionBanner" class="hidden px-5 py-2.5 bg-amber-50/80 border-b border-amber-200/60 flex items-center justify-between gap-3 text-xs text-amber-900">
+      <div id="revisionBanner" class="revision-banner hidden px-5 py-2.5 flex items-center justify-between gap-3 text-xs">
         <span>
           <strong class="font-medium">Revision mode:</strong> Use the feedback below to fix your draft and check again.
         </span>
         <button
           type="button"
           onclick="resetDraftAttempt()"
-          class="text-xs font-medium text-amber-800 hover:text-amber-950 underline underline-offset-2 shrink-0"
+          class="banner-link text-xs shrink-0"
         >
           Start over
         </button>
@@ -573,18 +666,18 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         >Ich gehe ?zu den? Bahnhof, weil ich habe keine Zeit.</textarea>
       </div>
 
-      <div id="confirmedBanner" class="hidden mx-5 mb-4 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200/70 text-xs text-emerald-900"></div>
+      <div id="confirmedBanner" class="confirmed-banner hidden mx-5 mb-4"></div>
 
       <div class="px-5 py-3 bg-zinc-50/50 border-t border-zinc-100 flex items-center justify-between flex-wrap gap-3">
         <div class="flex items-center gap-1.5 flex-wrap">
-          <span class="text-xs text-zinc-400 mr-1">Try:</span>
+          <span class="text-xs text-lichen-grey mr-1">Try:</span>
           <button type="button" onclick="setExample(1)" class="text-xs px-2 py-1 rounded-md text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/50 transition">Example 1</button>
           <button type="button" onclick="setExample(2)" class="text-xs px-2 py-1 rounded-md text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/50 transition">?Unsure? words</button>
           <button type="button" onclick="setExample(3)" class="text-xs px-2 py-1 rounded-md text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/50 transition">Clean sentence</button>
         </div>
 
         <div class="flex items-center gap-2.5 ml-auto">
-          <span id="attemptBadge" class="hidden text-xs font-medium text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-md"></span>
+          <span id="attemptBadge" class="attempt-badge hidden"></span>
           <button
             id="analyzeBtn"
             type="button"
@@ -601,16 +694,16 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       </div>
     </div>
 
-    <div id="statusIndicator" class="hidden text-center py-2 text-xs text-zinc-500 animate-pulse">
+    <div id="statusIndicator" class="hidden text-center py-2 text-xs text-lichen-grey animate-pulse">
       <span id="statusText">Checking grammar...</span>
     </div>
 
-    <div id="noticeBanner" class="hidden p-4 rounded-2xl text-sm border"></div>
+    <div id="noticeBanner" class="notice hidden"></div>
 
     <div id="resultsSection" class="hidden space-y-3">
       <div class="flex items-center justify-between px-1">
-        <h2 class="text-xs font-medium text-zinc-500">Feedback</h2>
-        <span id="cardCount" class="text-xs text-zinc-400"></span>
+        <h2 class="text-xs font-medium text-lichen-grey">Feedback</h2>
+        <span id="cardCount" class="text-xs text-lichen-grey"></span>
       </div>
       <div id="cardsContainer" class="space-y-3"></div>
     </div>
@@ -984,7 +1077,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         fetchStreak();
       } catch (err) {
         if (err instanceof SessionExpired) return;
-        document.getElementById('ledgerBadges').innerHTML = `<span class="text-rose-600">${escapeHtml(err.message)}</span>`;
+        document.getElementById('ledgerBadges').innerHTML = `<span class="inline-error">${escapeHtml(err.message)}</span>`;
       }
     }
 
@@ -1145,7 +1238,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
 
     function showNotice(message, kind) {
       const notice = document.getElementById('noticeBanner');
-      notice.className = `p-4 rounded-2xl text-sm border block studio-${kind}`;
+      notice.className = `notice notice-${kind}`;
       notice.textContent = message;
       announce(message);
     }
@@ -1184,16 +1277,16 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         const codes = await readJson(res);
         if (!res.ok) throw new Error(errorMessage(codes, "Couldn't load your Error Ledger."));
         if (!codes.length) {
-          ledgerBadges.innerHTML = `<span class="text-emerald-600">No recorded ${lang.toUpperCase()} errors yet</span>`;
+          ledgerBadges.innerHTML = `<span>No recorded ${lang.toUpperCase()} errors yet</span>`;
           return;
         }
         ledgerBadges.innerHTML = codes.map(code => {
           const meta = TAXONOMY_DESCRIPTIONS[code] || { name: code };
-          return `<span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 font-mono text-xs" title="${escapeHtml(meta.name)}">${escapeHtml(code)}</span>`;
+          return `<span class="code-badge" title="${escapeHtml(meta.name)}">${escapeHtml(code)}</span>`;
         }).join('');
       } catch (err) {
         if (err instanceof SessionExpired) return;
-        ledgerBadges.innerHTML = `<span class="text-rose-600">${escapeHtml(err.message)}</span>`;
+        ledgerBadges.innerHTML = `<span class="inline-error">${escapeHtml(err.message)}</span>`;
       }
     }
 
@@ -1403,7 +1496,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
 
         if (data.confirmed_hypotheses && data.confirmed_hypotheses.length > 0) {
           const pills = data.confirmed_hypotheses.map(
-            h => `<code lang="${escapeHtml(lang)}" class="inline-block learner-text px-1.5 py-0.5 rounded bg-white border border-emerald-200 text-emerald-800 font-mono text-xs">&#10003; ${escapeHtml(h)}</code>`
+            h => `<code lang="${escapeHtml(lang)}" class="hypothesis-pill learner-text">&#10003; ${escapeHtml(h)}</code>`
           ).join(' ');
           confirmedBanner.innerHTML = `Confirmed correct: ${pills}`;
           confirmedBanner.classList.remove('hidden');
@@ -1411,7 +1504,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         const confirmedText = confirmedBanner.classList.contains('hidden') ? '' : confirmedBanner.textContent;
 
         if (data.completed || !data.cards || data.cards.length === 0) {
-          notice.className = "p-4 rounded-2xl text-sm border bg-emerald-50 border-emerald-200/80 text-emerald-900 block";
+          notice.className = "notice notice-success";
           notice.innerHTML = isRevision
             ? `<strong>All fixed in Revision ${attemptNumber - 1}!</strong> Great job correcting your draft.`
             : `<strong>Looks great!</strong> No grammar errors found.`;
@@ -1438,64 +1531,64 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         data.cards.forEach((card, idx) => {
           const meta = TAXONOMY_DESCRIPTIONS[card.pattern_code] || { name: card.pattern_code, cefr: "?", summary: "" };
           const cardEl = document.createElement('div');
-          cardEl.className = "bg-white rounded-2xl border border-zinc-200/90 p-5 space-y-3.5";
+          cardEl.className = "card space-y-3.5";
 
           cardEl.innerHTML = `
             <div class="flex items-start justify-between gap-3">
               <div class="space-y-1 min-w-0">
-                <span class="text-[11px] font-medium text-zinc-400">Sentence ${card.sentence_index + 1}</span>
-                <div class="text-base font-medium text-zinc-900">
+                <span class="card-sentence">Sentence ${card.sentence_index + 1}</span>
+                <div class="card-quote">
                   &ldquo;<span class="error-underline learner-text" lang="${draftLang}">${escapeHtml(card.quote)}</span>&rdquo;
                 </div>
               </div>
               <button
                 type="button"
                 onclick="focusCardQuote(${idx})"
-                class="text-xs font-medium text-zinc-500 hover:text-zinc-900 px-2.5 py-1 rounded-lg hover:bg-zinc-100 transition shrink-0"
+                class="card-tool shrink-0"
               >
                 Highlight in text
               </button>
             </div>
 
-            <div id="rung3-${idx}" data-rung tabindex="-1" role="group" aria-label="Grammar category" class="hidden-rung pt-3 border-t border-zinc-100 space-y-2">
+            <div id="rung3-${idx}" data-rung tabindex="-1" role="group" aria-label="Grammar category" class="hidden-rung rung-category space-y-2">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="flex items-center gap-2 min-w-0 flex-wrap">
-                  <span class="px-2 py-0.5 rounded-md font-mono text-xs font-medium bg-zinc-100 text-zinc-800">${escapeHtml(card.pattern_code)}</span>
-                  <span class="text-sm font-medium text-zinc-900">${escapeHtml(meta.name)}</span>
+                  <span class="code-badge">${escapeHtml(card.pattern_code)}</span>
+                  <span class="text-sm font-medium text-notebook-ink">${escapeHtml(meta.name)}</span>
                 </div>
                 <button
                   type="button"
                   id="btnRung4-${idx}"
                   onclick="revealRung(${idx}, 4)"
                   aria-controls="rung4-${idx}"
-                  class="text-xs font-medium text-zinc-600 hover:text-zinc-900 px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200/70 transition"
+                  class="rung-reveal px-2.5 py-1"
                 >
                   Show Explanation &rarr;
                 </button>
               </div>
-              <p class="text-xs text-zinc-500">${escapeHtml(meta.summary)}</p>
+              <p class="text-xs text-lichen-grey">${escapeHtml(meta.summary)}</p>
             </div>
 
-            <div id="rung4-${idx}" data-rung tabindex="-1" role="group" aria-label="Explanation" class="hidden-rung p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/60 space-y-2">
+            <div id="rung4-${idx}" data-rung tabindex="-1" role="group" aria-label="Explanation" class="hidden-rung rung-explanation space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-medium text-amber-800">Explanation</span>
+                <span class="rung-label">Explanation</span>
                 <button
                   type="button"
                   id="btnRung5-${idx}"
                   onclick="revealRung(${idx}, 5)"
                   aria-controls="rung5-${idx}"
-                  class="text-xs font-medium text-amber-900 hover:underline aria-busy:opacity-60 aria-busy:cursor-progress"
+                  class="rung-answer-link aria-busy:opacity-60 aria-busy:cursor-progress"
                 >
                   Show Answer &rarr;
                 </button>
               </div>
-              <p class="text-sm text-zinc-800 leading-relaxed">${escapeHtml(card.explanation)}</p>
-              <p id="rung5Error-${idx}" class="hidden rung-error"></p>
+              <p class="text-sm text-notebook-ink leading-relaxed">${escapeHtml(card.explanation)}</p>
+              <p id="rung5Error-${idx}" class="hidden inline-error"></p>
             </div>
 
-            <div id="rung5-${idx}" data-rung tabindex="-1" role="group" aria-label="Correction" class="hidden-rung p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/60 flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-medium text-emerald-800 shrink-0">Correction</span>
-              <span id="correction-${idx}" lang="${draftLang}" class="learner-text min-w-0 font-mono text-sm font-medium text-emerald-900"></span>
+            <div id="rung5-${idx}" data-rung tabindex="-1" role="group" aria-label="Correction" class="hidden-rung rung-correction flex flex-wrap items-center justify-between gap-2">
+              <span class="rung-label shrink-0">Correction</span>
+              <span id="correction-${idx}" lang="${draftLang}" class="rung-correction-text learner-text min-w-0 font-mono text-sm font-medium"></span>
             </div>
 
             <div id="initialBtnBox-${idx}" class="pt-1">
@@ -1503,7 +1596,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
                 type="button"
                 onclick="revealRung(${idx}, 3)"
                 aria-controls="rung3-${idx}"
-                class="text-xs font-medium text-zinc-600 hover:text-zinc-900 px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200/70 transition"
+                class="rung-reveal px-3 py-1.5"
               >
                 Show Grammar Category &rarr;
               </button>

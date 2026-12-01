@@ -5,15 +5,15 @@ colors:
   fir-ink: "#254b3c"
   fir-ink-deep: "#1b3a2e"
   notebook-ink: "#18231d"
-  lichen-grey: "#68756d"
-  label-grey: "#748078"
+  bark-ink: "#3d4a42"
+  lichen-grey: "#626f67"
   page-white: "#ffffff"
   margin-wash: "#fbfcf9"
   sage-paper: "#f4f6f1"
   leaf-wash: "#e8f1e9"
   rule-line: "#e3e9e3"
   stem-border: "#dce5dc"
-  focus-moss: "#79a78a"
+  focus-moss: "#5e8f71"
   error-rose: "#e11d48"
   hint-amber-wash: "#fffbeb"
   hint-amber-edge: "#fde68a"
@@ -160,25 +160,27 @@ Depth is real but soft: paper lifted off a desk, never glass or neon. Shadows ar
 
 A forest-floor palette: one conifer-green ink, lichen and leaf neutrals, and three ladder colors that appear only for feedback.
 
+Every color below is a CSS custom property on `:root` in `src/ai/demo_html.py` (`--fir-ink`, `--lichen-grey`, …), and `web/tailwind.config.js` exposes the same names as Tailwind colors (`text-lichen-grey`, `border-rule-line`). Component classes (`.card`, `.rung-explanation`, `.notice-error`, `.code-badge`) read the variables directly.
+
 ### Primary
 - **Fir Ink** (`fir-ink`): the learner's own actions. Used for Check Writing, sign-in submit, the brand mark, the selected language and level segment text, the text caret, link text and the Streak dots. Its hover state is **Fir Ink Deep** (`fir-ink-deep`).
 
 ### Neutral
 - **Notebook Ink** (`notebook-ink`): all primary text, including the Draft.
-- **Lichen Grey** (`lichen-grey`): secondary text such as ledes, hints and footnotes. It passes AA on white (4.8:1) but fails on Sage Paper (4.4:1). Keep it on white or Margin Wash surfaces.
-- **Label Grey** (`label-grey`): the 10–11px uppercase level and section labels. Known gap: 4.1:1 on white, below the AA minimum for small text.
+- **Bark Ink** (`bark-ink`): strong secondary text, such as auth field labels, the Error Ledger heading and the rung reveal buttons.
+- **Lichen Grey** (`lichen-grey`): all secondary text, including ledes, hints, footnotes, glosses, the "Sentence *n*" label and the 10–11px uppercase level and section labels. It passes AA on every surface in the system (5.3:1 on white, 4.8:1 on Sage Paper, 4.6:1 on Leaf Wash), so there is no lighter label grey.
 - **Page White** (`page-white`): the writing sheet, auth card, feedback Cards and Word bank tiles.
 - **Margin Wash** (`margin-wash`): header and footer bands of the sheet, and input fields at rest.
 - **Sage Paper** (`sage-paper`): the page canvas behind everything.
 - **Leaf Wash** (`leaf-wash`): hover and selected fills for quiet controls, and the Streak badge background.
 - **Rule Line** (`rule-line`) and **Stem Border** (`stem-border`): hairline dividers and 1px container borders.
-- **Focus Moss** (`focus-moss`): the 3px focus outline. Known gap: 2.7:1 on white, below the 3:1 AA minimum for non-text contrast.
+- **Focus Moss** (`focus-moss`): the 3px focus outline. It is 3.7:1 on white and at least 3.2:1 on every surface, including the amber and green ladder panels, and stays visibly lighter than Fir Ink so focus never reads as a selected state.
 
 ### Ladder (feedback semantics)
-- **Error Rose** (`error-rose`): only the wavy underline under an L2 quote, plus inline error text in the ledger drawer.
+- **Error Rose** (`error-rose`): only the wavy underline under an L2 quote. Nothing else is rose, not even the Error Ledger, whose Weaknesses are neutral code badges.
 - **Hint Amber** (`hint-amber-wash`, `hint-amber-edge`, `hint-amber-ink`): the L4 Explanation panel, the Revision banner and the Revision *n* badge. Amber means work in progress, or help the learner asked for.
 - **Answer Green** (`answer-green-wash`, `answer-green-edge`, `answer-green-ink`): the L5 Correction panel, Confirmed hypothesis pills and the Completed-Draft notice. Green means something correct is now confirmed.
-- **Alert** (`alert-wash`, `alert-edge`, `alert-ink`): form and request errors on the auth screens. This is a muted brick tone and stays separate from Error Rose.
+- **Alert** (`alert-wash`, `alert-edge`, `alert-ink`): form and request errors, on the auth screens and in the studio (the error notice, a failed Writing Task, a failed reveal and a failed Error Ledger load). This is a muted brick tone and stays separate from Error Rose.
 
 ### Named Rules
 **The One Ink Rule.** Fir Ink is the only color for things the learner does. Nothing the system says (a verdict, a notice or a Card) is ever Fir Ink.
@@ -248,11 +250,14 @@ Corners are gently rounded and grow with the size of the container: 7px segments
 ### Chips
 - **Requirement pattern chip:** a pill with a pale-sage fill and green-grey text at 10.5px, naming the Pattern (never its code).
 - **Streak badge:** a 40px-tall Leaf Wash pill with Fir Ink text and a row of 7px dots, filled for Practice days in the week and outlined at 40% opacity for the rest.
-- **Confirmed hypothesis pill:** a mono `✓ word` on white with an Answer Green edge.
+- **Confirmed hypothesis pill:** a mono `✓ word` pill on white with an Answer Green edge.
+- **Code badge:** a mono 12px Pattern code on Sage Paper with a Stem Border hairline and 7px corners. It names the Pattern on L3 and lists the Weaknesses in the Error Ledger, and is always neutral.
+- **Revision badge:** "Revision *n*" in a Hint Amber pill, matching the Revision banner.
 
 ### Cards / Containers
 - **Writing sheet:** 22px corners, white, Stem Border, Sheet lift, bands in Margin Wash.
-- **Feedback Card:** 16px corners, white, Rule Line border, Card rest shadow, 22px padding.
+- **Feedback Card:** 16px corners, white, Rule Line border, Card rest shadow, 22px padding (`.card`).
+- **Notice:** 16px corners, 16px padding, in one of three tones: Answer Green for a completed Draft, Alert for a failed request, Margin Wash for information (`.notice-success`, `.notice-error`, `.notice-info`).
 - **Word bank tile:** 8px corners, white, hairline border. Shows the lemma in medium weight over the English gloss in 12px Lichen Grey.
 
 ### Inputs / Fields
@@ -287,4 +292,4 @@ Revealed rungs never collapse again. Reveal buttons are small 12px buttons with 
 - **Don't** set feedback, controls or model-written text in the serif. The serif belongs to the learner's Draft (Handwriting Rule).
 - **Don't** use filled primary buttons for rung reveals.
 - **Don't** rely on hover for any affordance. Every hover state must also have a focus-visible and a tap equivalent.
-- **Don't** use Label Grey for text that must pass AA, or Focus Moss as the only focus indicator on white, until those values are fixed.
+- **Don't** use Error Rose for anything except the L2 underline. A failed request is Alert, and a Weakness is a neutral code badge.

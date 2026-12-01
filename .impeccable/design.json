@@ -49,34 +49,34 @@
           "oklch(95% 0.009 161)"
         ]
       },
+      "bark-ink": {
+        "role": "neutral",
+        "displayName": "Bark Ink",
+        "canonical": "oklch(39.5% 0.021 158)",
+        "tonalRamp": [
+          "oklch(15% 0.011 158)",
+          "oklch(26% 0.014 158)",
+          "oklch(38% 0.017 158)",
+          "oklch(49% 0.020 158)",
+          "oklch(61% 0.020 158)",
+          "oklch(72% 0.017 158)",
+          "oklch(84% 0.014 158)",
+          "oklch(95% 0.011 158)"
+        ]
+      },
       "lichen-grey": {
         "role": "neutral",
         "displayName": "Lichen Grey",
-        "canonical": "oklch(54.9% 0.020 159)",
+        "canonical": "oklch(52.8% 0.020 159)",
         "tonalRamp": [
           "oklch(15% 0.010 159)",
           "oklch(26% 0.013 159)",
-          "oklch(38% 0.015 159)",
-          "oklch(49% 0.018 159)",
-          "oklch(61% 0.018 159)",
-          "oklch(72% 0.015 159)",
+          "oklch(38% 0.016 159)",
+          "oklch(49% 0.019 159)",
+          "oklch(61% 0.019 159)",
+          "oklch(72% 0.016 159)",
           "oklch(84% 0.013 159)",
           "oklch(95% 0.010 159)"
-        ]
-      },
-      "label-grey": {
-        "role": "neutral",
-        "displayName": "Label Grey",
-        "canonical": "oklch(58.7% 0.019 157)",
-        "tonalRamp": [
-          "oklch(15% 0.009 157)",
-          "oklch(26% 0.012 157)",
-          "oklch(38% 0.015 157)",
-          "oklch(49% 0.017 157)",
-          "oklch(61% 0.017 157)",
-          "oklch(72% 0.015 157)",
-          "oklch(84% 0.012 157)",
-          "oklch(95% 0.009 157)"
         ]
       },
       "page-white": {
@@ -172,16 +172,16 @@
       "focus-moss": {
         "role": "neutral",
         "displayName": "Focus Moss",
-        "canonical": "oklch(68.7% 0.065 157)",
+        "canonical": "oklch(60.6% 0.070 157)",
         "tonalRamp": [
-          "oklch(15% 0.032 157)",
-          "oklch(26% 0.042 157)",
-          "oklch(38% 0.051 157)",
-          "oklch(49% 0.061 157)",
-          "oklch(61% 0.061 157)",
-          "oklch(72% 0.051 157)",
-          "oklch(84% 0.042 157)",
-          "oklch(95% 0.032 157)"
+          "oklch(15% 0.035 157)",
+          "oklch(26% 0.046 157)",
+          "oklch(38% 0.056 157)",
+          "oklch(49% 0.067 157)",
+          "oklch(61% 0.067 157)",
+          "oklch(72% 0.056 157)",
+          "oklch(84% 0.046 157)",
+          "oklch(95% 0.035 157)"
         ]
       },
       "error-rose": {
@@ -343,11 +343,9 @@
       }
     ],
     "knownGaps": [
-      "focus-moss #79a78a is 2.7:1 on white (needs 3:1 for non-text focus indicators).",
-      "label-grey #748078 is 4.1:1 on white (needs 4.5:1 for 10–11px text).",
-      "lichen-grey #68756d is 4.4:1 on sage-paper (passes only on white / margin-wash).",
-      "Feedback Cards, banners and the language/level tracks still use Tailwind zinc/amber/emerald utilities instead of the tokens.",
-      ".error-underline is declared twice in demo_html.py; the later rose wavy rule wins."
+      "The language and level tracks, the writing sheet's bands, the Writing Task box and the example row still use Tailwind zinc utilities instead of the tokens.",
+      "The writing sheet's bands are styled with nth-child structural selectors.",
+      "The Draft textarea shows no focus indicator."
     ]
   },
   "components": [
@@ -357,7 +355,7 @@
       "refersTo": "button-primary",
       "description": "Fir Ink action for the learner's own moves: Check Writing, Sign in.",
       "html": "<button class=\"ds-btn-primary\">Check Writing</button>",
-      "css": ".ds-btn-primary { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: var(--forest, #254b3c); color: #fff; min-height: 44px; padding: 11px 17px; border: 0; border-radius: 10px; font-size: 13px; font-weight: 500; box-shadow: 0 4px 10px #254b3c1c; cursor: pointer; transition: background .15s; } .ds-btn-primary:hover { background: var(--forest-dark, #1b3a2e); } .ds-btn-primary:focus-visible { outline: 3px solid #79a78a; outline-offset: 3px; } .ds-btn-primary:disabled { opacity: .7; cursor: progress; }"
+      "css": ".ds-btn-primary { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: var(--fir-ink, #254b3c); color: #fff; min-height: 44px; padding: 11px 17px; border: 0; border-radius: 10px; font-size: 13px; font-weight: 500; box-shadow: 0 4px 10px #254b3c1c; cursor: pointer; transition: background .15s; } .ds-btn-primary:hover { background: var(--fir-ink-deep, #1b3a2e); } .ds-btn-primary:focus-visible { outline: 3px solid #5e8f71; outline-offset: 3px; } .ds-btn-primary:disabled { opacity: .7; cursor: progress; }"
     },
     {
       "name": "Quiet Button",
@@ -365,7 +363,7 @@
       "refersTo": "button-quiet",
       "description": "Secondary tool on the notebook's edge: New Writing Task, Log out.",
       "html": "<button class=\"ds-btn-quiet\">New Writing Task</button>",
-      "css": ".ds-btn-quiet { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: #fff; color: var(--forest, #254b3c); min-height: 40px; padding: 0 14px; border: 1px solid #d5e2d6; border-radius: 10px; font-size: 13px; font-weight: 500; cursor: pointer; transition: background .15s; } .ds-btn-quiet:hover { background: var(--mint, #e8f1e9); } .ds-btn-quiet:focus-visible { outline: 3px solid #79a78a; outline-offset: 3px; }"
+      "css": ".ds-btn-quiet { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: #fff; color: var(--fir-ink, #254b3c); min-height: 40px; padding: 0 14px; border: 1px solid #d5e2d6; border-radius: 10px; font-size: 13px; font-weight: 500; cursor: pointer; transition: background .15s; } .ds-btn-quiet:hover { background: var(--leaf-wash, #e8f1e9); } .ds-btn-quiet:focus-visible { outline: 3px solid #5e8f71; outline-offset: 3px; }"
     },
     {
       "name": "Text Field",
@@ -373,7 +371,7 @@
       "refersTo": "input-field",
       "description": "Auth form field: 48px, 16px text so iOS never zooms.",
       "html": "<label class=\"ds-field\"><span>Email or username</span><input class=\"ds-input\" placeholder=\"you@example.com\"></label>",
-      "css": ".ds-field { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; display: block; } .ds-field > span { display: block; margin-bottom: 6px; color: #3d4a42; font-size: 13px; font-weight: 500; } .ds-input { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #d5ded5; border-radius: 12px; background: #fbfcf9; color: var(--ink, #18231d); font-size: 16px; transition: border-color .15s, box-shadow .15s, background .15s; } .ds-input::placeholder { color: #a7b1a8; } .ds-input:focus { outline: none; border-color: var(--forest, #254b3c); background: #fff; box-shadow: 0 0 0 3px #254b3c1f; }"
+      "css": ".ds-field { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; display: block; } .ds-field > span { display: block; margin-bottom: 6px; color: #3d4a42; font-size: 13px; font-weight: 500; } .ds-input { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #d5ded5; border-radius: 12px; background: #fbfcf9; color: var(--notebook-ink, #18231d); font-size: 16px; transition: border-color .15s, box-shadow .15s, background .15s; } .ds-input::placeholder { color: #a7b1a8; } .ds-input:focus { outline: none; border-color: var(--fir-ink, #254b3c); background: #fff; box-shadow: 0 0 0 3px #254b3c1f; }"
     },
     {
       "name": "Segmented Switch",
@@ -381,7 +379,7 @@
       "refersTo": "segment-selected",
       "description": "Task length / language / level switch; selected segment carries aria-pressed.",
       "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Task length\"><button aria-pressed=\"true\">Short</button><button aria-pressed=\"false\">Medium</button><button aria-pressed=\"false\">Long</button></div>",
-      "css": ".ds-seg { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; display: inline-flex; padding: 2px; border: 1px solid #e3e9e3; border-radius: 9px; background: #fff; } .ds-seg button { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; min-height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--muted, #68756d); font-size: 12px; cursor: pointer; } .ds-seg button[aria-pressed=\"true\"] { background: #f0f5ef; color: var(--forest, #254b3c); font-weight: 500; } .ds-seg button:focus-visible { outline: 3px solid #79a78a; outline-offset: 3px; }"
+      "css": ".ds-seg { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; display: inline-flex; padding: 2px; border: 1px solid #e3e9e3; border-radius: 9px; background: #fff; } .ds-seg button { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; min-height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--lichen-grey, #626f67); font-size: 12px; cursor: pointer; } .ds-seg button[aria-pressed=\"true\"] { background: #f0f5ef; color: var(--fir-ink, #254b3c); font-weight: 500; } .ds-seg button:focus-visible { outline: 3px solid #5e8f71; outline-offset: 3px; }"
     },
     {
       "name": "Requirement Row",
@@ -405,7 +403,7 @@
       "refersTo": "badge-streak",
       "description": "Weekly Streak pill; dots fill for this week's Practice days.",
       "html": "<span class=\"ds-streak\">3 wk <span class=\"ds-dots\"><i class=\"on\"></i><i class=\"on\"></i><i></i></span></span>",
-      "css": ".ds-streak { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border: 1px solid #d5e2d6; border-radius: 999px; background: var(--mint, #e8f1e9); color: var(--forest, #254b3c); font-size: 13px; font-weight: 600; } .ds-dots { display: inline-flex; gap: 3px; } .ds-dots i { width: 7px; height: 7px; border-radius: 999px; border: 1.5px solid var(--forest, #254b3c); opacity: .4; } .ds-dots i.on { background: var(--forest, #254b3c); opacity: 1; }"
+      "css": ".ds-streak { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border: 1px solid #d5e2d6; border-radius: 999px; background: var(--leaf-wash, #e8f1e9); color: var(--fir-ink, #254b3c); font-size: 13px; font-weight: 600; } .ds-dots { display: inline-flex; gap: 3px; } .ds-dots i { width: 7px; height: 7px; border-radius: 999px; border: 1.5px solid var(--fir-ink, #254b3c); opacity: .4; } .ds-dots i.on { background: var(--fir-ink, #254b3c); opacity: 1; }"
     },
     {
       "name": "Card Ladder",
@@ -413,7 +411,7 @@
       "refersTo": "card-feedback",
       "description": "Signature feedback Card, shown fully revealed: L1/L2 quote, L3 code, L4 amber Explanation, L5 green Correction.",
       "html": "<article class=\"ds-card\"><span class=\"ds-sent\">Sentence 1</span><p class=\"ds-quote\">&ldquo;<span class=\"ds-err\">zu den</span>&rdquo;</p><div class=\"ds-l3\"><span class=\"ds-code\">KAS-PREP</span><strong>Preposition Case</strong></div><div class=\"ds-l4\"><div class=\"ds-l4-head\"><span>Explanation</span><button>Show Answer &rarr;</button></div><p>Some prepositions always take one case, whatever the verb does.</p></div><div class=\"ds-l5\"><span>Correction</span><code>zum</code></div></article>",
-      "css": ".ds-card { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: #fff; border: 1px solid #e3e9e3; border-radius: 16px; padding: 22px; box-shadow: 0 8px 22px #213b2c08; display: grid; gap: 14px; color: var(--ink, #18231d); } .ds-sent { font-size: 11px; font-weight: 500; color: #748078; } .ds-quote { margin: 4px 0 0; font-size: 16px; font-weight: 500; } .ds-err { text-decoration: underline wavy #e11d48; text-decoration-thickness: 1.5px; text-underline-offset: 4px; } .ds-l3 { display: flex; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid #e3e9e3; font-size: 14px; } .ds-code { font-family: 'JetBrains Mono', monospace; padding: 2px 8px; border-radius: 6px; background: #f0f5ef; font-size: 12px; font-weight: 500; } .ds-l4 { padding: 14px; border-radius: 12px; background: #fffbeb; border: 1px solid #fde68a; font-size: 14px; line-height: 1.6; } .ds-l4 p { margin: 8px 0 0; } .ds-l4-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 500; color: #92400e; } .ds-l4-head button { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; border: 0; background: none; color: #78350f; font-size: 12px; font-weight: 500; cursor: pointer; } .ds-l4-head button:hover { text-decoration: underline; } .ds-l4-head button:focus-visible { outline: 3px solid #79a78a; outline-offset: 3px; } .ds-l5 { display: flex; justify-content: space-between; align-items: center; padding: 14px; border-radius: 12px; background: #ecfdf5; border: 1px solid #a7f3d0; font-size: 12px; font-weight: 500; color: #065f46; } .ds-l5 code { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #064e3b; }"
+      "css": ".ds-card { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: #fff; border: 1px solid #e3e9e3; border-radius: 16px; padding: 22px; box-shadow: 0 8px 22px #213b2c08; display: grid; gap: 14px; color: var(--notebook-ink, #18231d); } .ds-sent { font-size: 11px; font-weight: 500; color: #626f67; } .ds-quote { margin: 4px 0 0; font-size: 16px; font-weight: 500; } .ds-err { text-decoration: underline wavy #e11d48; text-decoration-thickness: 1.5px; text-underline-offset: 4px; } .ds-l3 { display: flex; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid #e3e9e3; font-size: 14px; } .ds-code { font-family: 'JetBrains Mono', monospace; padding: 2px 8px; border: 1px solid #dce5dc; border-radius: 7px; background: #f4f6f1; font-size: 12px; font-weight: 500; } .ds-l4 { padding: 14px; border-radius: 12px; background: #fffbeb; border: 1px solid #fde68a; font-size: 14px; line-height: 1.6; } .ds-l4 p { margin: 8px 0 0; } .ds-l4-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 500; color: #92400e; } .ds-l4-head button { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; border: 0; background: none; color: #92400e; font-size: 12px; font-weight: 500; cursor: pointer; } .ds-l4-head button:hover { text-decoration: underline; } .ds-l4-head button:focus-visible { outline: 3px solid #5e8f71; outline-offset: 3px; } .ds-l5 { display: flex; justify-content: space-between; align-items: center; padding: 14px; border-radius: 12px; background: #ecfdf5; border: 1px solid #a7f3d0; font-size: 12px; font-weight: 500; color: #065f46; } .ds-l5 code { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #065f46; }"
     },
     {
       "name": "Draft Sheet",
@@ -421,7 +419,7 @@
       "refersTo": "sheet-writing",
       "description": "The lifted writing sheet with the serif Draft and a Margin Wash footer band.",
       "html": "<section class=\"ds-sheet\"><textarea class=\"ds-draft\" rows=\"3\">Je suis en retard parce que le bus est parti.</textarea><footer class=\"ds-band\"><button class=\"ds-check\">Check Writing</button></footer></section>",
-      "css": ".ds-sheet { background: #fff; border: 1px solid #dce5dc; border-radius: 22px; overflow: hidden; box-shadow: 0 18px 55px #213b2c0d, 0 2px 8px #213b2c05; } .ds-draft { font-family: Georgia, 'Times New Roman', serif; display: block; width: 100%; box-sizing: border-box; padding: 27px 30px; border: 0; resize: vertical; background: transparent; color: var(--ink, #18231d); font-size: clamp(20px, 2.5vw, 25px); line-height: 1.7; letter-spacing: -.015em; caret-color: var(--forest, #254b3c); } .ds-draft:focus { outline: none; } .ds-band { display: flex; justify-content: flex-end; padding: 16px 26px; background: #fbfcf9; border-top: 1px solid #e3e9e3; } .ds-check { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: var(--forest, #254b3c); color: #fff; min-height: 44px; padding: 11px 17px; border: 0; border-radius: 10px; font-size: 13px; font-weight: 500; box-shadow: 0 4px 10px #254b3c1c; cursor: pointer; } .ds-check:hover { background: var(--forest-dark, #1b3a2e); } .ds-check:focus-visible { outline: 3px solid #79a78a; outline-offset: 3px; }"
+      "css": ".ds-sheet { background: #fff; border: 1px solid #dce5dc; border-radius: 22px; overflow: hidden; box-shadow: 0 18px 55px #213b2c0d, 0 2px 8px #213b2c05; } .ds-draft { font-family: Georgia, 'Times New Roman', serif; display: block; width: 100%; box-sizing: border-box; padding: 27px 30px; border: 0; resize: vertical; background: transparent; color: var(--notebook-ink, #18231d); font-size: clamp(20px, 2.5vw, 25px); line-height: 1.7; letter-spacing: -.015em; caret-color: var(--fir-ink, #254b3c); } .ds-draft:focus { outline: none; } .ds-band { display: flex; justify-content: flex-end; padding: 16px 26px; background: #fbfcf9; border-top: 1px solid #e3e9e3; } .ds-check { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: var(--fir-ink, #254b3c); color: #fff; min-height: 44px; padding: 11px 17px; border: 0; border-radius: 10px; font-size: 13px; font-weight: 500; box-shadow: 0 4px 10px #254b3c1c; cursor: pointer; } .ds-check:hover { background: var(--fir-ink-deep, #1b3a2e); } .ds-check:focus-visible { outline: 3px solid #5e8f71; outline-offset: 3px; }"
     }
   ],
   "narrative": {
