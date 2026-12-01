@@ -262,6 +262,7 @@ The interactive docs at `/docs` have the full request and response schemas.
 src/
 ├── ai/            # constants (taxonomy) · schema · prompts · llm · nodes · edges · graph · metrics
 │                  # utils (sentence locator) · service (cache, ledger) · router · demo_html
+│                  # demo.css (compiled by `make css`) · demo_assets · static/fonts
 ├── auth/          # models (User, Invite, UserErrorLedger) · router · service · security
 │                  # dependencies (CurrentUser, CurrentAdmin) · email · cli
 ├── config.py      # Settings
@@ -275,6 +276,8 @@ tests/             # unit tests (tests/ai/test_nodes.py) and integration tests
 docs/              # demo guide
 observability/     # Grafana dashboard, alert rules, alert email (mounted into lgtm)
 scripts/           # grafana_cloud_push.py: same Grafana files, pushed to Grafana Cloud
+                   # build_demo_css.py: pinned Tailwind CLI for `make css`
+web/               # Tailwind config and input CSS for the demo page
 ```
 
 ---

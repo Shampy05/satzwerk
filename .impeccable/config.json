@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-01T10:53:53.941Z",
+        "reason": "DESIGN.md pins Inter for title/body/label (Field Notebook system); the optimize pass only self-hosted the existing face"
+      }
+    ]
+  }
+}

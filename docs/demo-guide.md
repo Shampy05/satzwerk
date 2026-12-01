@@ -15,7 +15,7 @@ Satzwerk is invite-only. The page opens on a sign-in screen, and everything else
 
 The account button (top right) shows who is signed in, their Error Ledger, and **Log out**. Logging out clears the Draft, the Writing Task on screen and the Weaknesses, so the next learner on the same device starts clean.
 
-Tokens are kept in the browser's `localStorage`, so any script running on this page could read them. The page loads no third-party script apart from Tailwind's CDN, and it always escapes learner and Card text before inserting it. An httpOnly refresh cookie would be safer, and is listed under *Later* in the deployment plan.
+Tokens are kept in the browser's `localStorage`, so any script running on this page could read them. The page loads nothing from another origin (its CSS is compiled and its fonts are self-hosted), its Content-Security-Policy stops scripts from sending data to any other origin, and it always escapes learner and Card text before inserting it. An httpOnly refresh cookie would be safer, and is listed under *Later* in the deployment plan.
 
 ## Writing and feedback
 

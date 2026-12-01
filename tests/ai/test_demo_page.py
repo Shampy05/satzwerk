@@ -1,0 +1,107 @@
+import re
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+
+from scripts.build_demo_css import OUTPUT, is_current
+from src.ai.demo_assets import DEMO_CSP, STATIC_DIR, accepts_gzip
+from src.ai.demo_html import DEMO_CSS, DEMO_HTML
+from src.main import app
+
+
+@pytest.fixture
+async def demo_client():
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as ac:
+        yield ac
+
+
+def test_compiled_css_is_current():
+    assert is_current(), (
+        "src/ai/demo.css is stale: run `make css` and commit the result"
+    )
+
+
+def test_page_inlines_the_compiled_css():
+    assert "__DEMO_CSS__" not in DEMO_HTML
+    assert DEMO_CSS.strip() in DEMO_HTML
+    assert OUTPUT.read_text().strip() == DEMO_CSS.strip()
+
+
+def test_page_loads_nothing_from_another_origin():
+    assert not re.search(r"""(src|href)=["']?(https?:)?//""", DEMO_HTML)
+    assert not re.search(r"url\((https?:)?//", DEMO_CSS)
+    assert "cdn.tailwindcss.com" not in DEMO_HTML
+    assert "fonts.googleapis.com" not in DEMO_HTML
+
+
+def test_every_font_the_css_names_is_shipped():
+    urls = re.findall(r"url\(/ai/static/([^)]+)\)", DEMO_CSS)
+    assert urls
+    for url in urls:
+        assert (STATIC_DIR / url).is_file(), url
+
+
+@pytest.mark.parametrize(
+    ("header", "expected"),
+    [
+        ("gzip", True),
+        ("br, gzip, deflate", True),
+        ("GZIP;q=0.5", True),
+        ("*", True),
+        ("gzip;q=0", False),
+        ("br, deflate", False),
+        ("identity", False),
+        ("", False),
+    ],
+)
+def test_accepts_gzip(header: str, expected: bool):
+    assert accepts_gzip(header) is expected
+
+
+async def test_demo_is_served_gzipped_with_a_csp(demo_client: AsyncClient):
+    response = await demo_client.get("/ai/demo", headers={"Accept-Encoding": "gzip"})
+    assert response.status_code == 200
+    assert response.headers["content-encoding"] == "gzip"
+    assert response.headers["content-type"] == "text/html; charset=utf-8"
+    assert response.headers["content-security-policy"] == DEMO_CSP
+    assert response.headers["referrer-policy"] == "no-referrer"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["vary"] == "Accept-Encoding"
+    assert response.text == DEMO_HTML
+
+
+async def test_demo_without_gzip_is_served_plain(demo_client: AsyncClient):
+    response = await demo_client.get(
+        "/ai/demo", headers={"Accept-Encoding": "identity"}
+    )
+    assert response.status_code == 200
+    assert "content-encoding" not in response.headers
+    assert response.headers["content-security-policy"] == DEMO_CSP
+    assert response.text == DEMO_HTML
+
+
+def test_csp_allows_no_third_party_origin():
+    assert "http" not in DEMO_CSP
+    assert "default-src 'none'" in DEMO_CSP
+    assert "connect-src 'self'" in DEMO_CSP
+    assert "frame-ancestors 'none'" in DEMO_CSP
+
+
+async def test_fonts_are_served_with_immutable_caching(demo_client: AsyncClient):
+    response = await demo_client.get("/ai/static/fonts/inter-v20-latin.woff2")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "font/woff2"
+    assert response.headers["cache-control"] == "public, max-age=31536000, immutable"
+
+
+async def test_static_mount_does_not_serve_source(demo_client: AsyncClient):
+    for path in (
+        "/ai/static/../demo_html.py",
+        "/ai/static/%2e%2e/demo_html.py",
+        "/ai/static/missing.woff2",
+    ):
+        response = await demo_client.get(path)
+        assert response.status_code == 404
+        assert "cache-control" not in response.headers

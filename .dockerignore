@@ -39,3 +39,6 @@ tests/
 Dockerfile
 docker-compose.yml
 README.md
+
+# Frontend build tools (make css)
+.bin/

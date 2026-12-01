@@ -32,3 +32,6 @@ secrets.json
 .langgraph_api/
 scratch.py
 scratch/
+
+# Frontend build tools (make css)
+.bin/

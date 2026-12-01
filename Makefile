@@ -1,7 +1,7 @@
 .DEFAUL_GOAL := help
 MAILPIT_NAME := mailpit-scratch
 
-.PHONY: help sync lock add add-dev lint format format-check typecheck test coverage check clean build run mail-start
+.PHONY: help sync lock add add-dev lint format format-check typecheck test coverage check clean build run mail-start css css-check
 
 help: ## show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -19,6 +19,14 @@ add: ## Add a runtime dependency: make add pkg=requests
 
 add-dev: ## Add a dev dependency: make add-dev pkg=requests
 	uv add --dev ${pkg}
+
+# ---- Frontend ----
+
+css: ## Compile src/ai/demo.css with the pinned Tailwind CLI (run after editing demo_html.py)
+	uv run python scripts/build_demo_css.py
+
+css-check: ## Fail if src/ai/demo.css is stale
+	uv run python scripts/build_demo_css.py --check
 
 # ---- Code quality ----
 

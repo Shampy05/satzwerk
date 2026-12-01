@@ -1,25 +1,14 @@
-DEMO_HTML = r"""<!DOCTYPE html>
+from pathlib import Path
+
+DEMO_CSS = Path(__file__).with_name("demo.css").read_text()
+
+_DEMO_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Satzwerk</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          }
-        }
-      }
-    }
-  </script>
+  <link rel="preload" href="/ai/static/fonts/inter-v20-latin.woff2" as="font" type="font/woff2" crossorigin>
   <style>
     :root {
       color-scheme: light;
@@ -357,6 +346,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
       text-underline-offset: 4px;
     }
   </style>
+  <style>__DEMO_CSS__</style>
 </head>
 <body class="min-h-screen font-sans">
 
@@ -532,7 +522,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
           id="promptBtn"
           type="button"
           onclick="generatePrompt()"
-          class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 hover:text-zinc-950 bg-white hover:bg-zinc-50 border border-zinc-200/90 rounded-lg px-2.5 py-1 shadow-2xs transition"
+          class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 hover:text-zinc-950 bg-white hover:bg-zinc-50 border border-zinc-200/90 rounded-lg px-2.5 py-1 transition"
         >
           <svg id="promptSpinner" class="hidden animate-spin w-3 h-3 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="9" stroke-opacity="0.25"></circle>
@@ -599,7 +589,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
             id="analyzeBtn"
             type="button"
             onclick="analyzeDraft()"
-            class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium transition shadow-xs inline-flex items-center gap-2"
+            class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium transition inline-flex items-center gap-2"
           >
             <svg id="btnSpinner" class="hidden animate-spin w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="9" stroke-opacity="0.25"></circle>
@@ -1448,7 +1438,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
         data.cards.forEach((card, idx) => {
           const meta = TAXONOMY_DESCRIPTIONS[card.pattern_code] || { name: card.pattern_code, cefr: "?", summary: "" };
           const cardEl = document.createElement('div');
-          cardEl.className = "bg-white rounded-2xl border border-zinc-200/90 p-5 shadow-xs space-y-3.5";
+          cardEl.className = "bg-white rounded-2xl border border-zinc-200/90 p-5 space-y-3.5";
 
           cardEl.innerHTML = `
             <div class="flex items-start justify-between gap-3">
@@ -1599,3 +1589,5 @@ DEMO_HTML = r"""<!DOCTYPE html>
 </body>
 </html>
 """
+
+DEMO_HTML = _DEMO_TEMPLATE.replace("__DEMO_CSS__", DEMO_CSS.strip())

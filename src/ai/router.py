@@ -1,9 +1,9 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Header, status
 from fastapi.responses import HTMLResponse
 
 import src.ai.service as ai_service
 from src.ai.constants import Language, PatternCode
-from src.ai.demo_html import DEMO_HTML
+from src.ai.demo_assets import demo_response
 from src.ai.drafts import DraftService
 from src.ai.practice import PracticeService
 from src.ai.schema import (
@@ -23,8 +23,8 @@ ai_router = APIRouter(prefix="/ai", tags=["ai"])
 
 
 @ai_router.get("/demo", response_class=HTMLResponse)
-async def demo_ui():
-    return HTMLResponse(content=DEMO_HTML, headers={"Referrer-Policy": "no-referrer"})
+async def demo_ui(accept_encoding: str = Header(default="")):
+    return demo_response(accept_encoding)
 
 
 @ai_router.post(
