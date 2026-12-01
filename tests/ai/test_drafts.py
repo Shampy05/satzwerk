@@ -539,6 +539,39 @@ class TestRetention:
         assert purged.drafts == 1
         assert len(await stats(db_session, verified_user)) == 1
 
+    @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
+    async def test_purge_clears_expired_draft_debt_from_error_ledger(
+        self,
+        mock_analyze: AsyncMock,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        mock_analyze.return_value = analysis(card("a", code=PatternCode.WO_V2))
+        old = (
+            await client.post(
+                "/ai/drafts",
+                json={"text": "Ich gehe heute ins Kino."},
+                headers=auth(verified_user),
+            )
+        ).json()
+        await client.post(
+            "/ai/drafts",
+            json={"text": "Ich gehe morgen ins Kino."},
+            headers=auth(verified_user),
+        )
+        assert await ledger(db_session, verified_user) == {PatternCode.WO_V2: 2}
+
+        expired = await db_session.get(Draft, old["draft_id"])
+        assert expired is not None
+        expired.last_submitted_at = datetime.now(UTC) - timedelta(days=31)
+        await db_session.commit()
+
+        purged = await DraftService.purge_expired(db_session, retention_days=30)
+
+        assert purged.drafts == 1
+        assert await ledger(db_session, verified_user) == {PatternCode.WO_V2: 1}
+
 
 async def stats(db: AsyncSession, user: User) -> list[FirstSubmissionStats]:
     rows = await db.scalars(

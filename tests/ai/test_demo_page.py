@@ -150,6 +150,8 @@ def test_pedagogical_copy_and_terminology_follow_glossary():
     assert "Repair credit forfeited for this Error." in DEMO_HTML
     assert "Draft completed in Revision" in DEMO_HTML
     assert "weakness-badge" in DEMO_HTML
+    assert "/ai/ledger?language=" in DEMO_HTML
+    assert 'id="ledgerStabilizing"' in DEMO_HTML
     assert "requirement-check" in DEMO_HTML
     assert '<button\n      id="streakBadge"' in DEMO_HTML
 

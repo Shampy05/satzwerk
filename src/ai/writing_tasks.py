@@ -7,6 +7,7 @@ Draft actually produces each Target pattern is not checked yet.
 
 import random
 import re
+from collections.abc import Sequence
 from typing import cast
 
 import sentry_sdk
@@ -33,7 +34,7 @@ from src.ai.models import WritingTask
 from src.ai.prompts import build_writing_task_messages
 from src.ai.schema import WritingTask as GeneratedWritingTask
 from src.ai.schema import WritingTaskResponse
-from src.ai.service import AIService
+from src.ai.weaknesses import WeaknessService
 
 log = structlog.get_logger(__name__)
 
@@ -67,19 +68,91 @@ _JARGON = re.compile(
 )
 
 
+def _compatible_pair(
+    first: PatternCode, candidate: PatternCode, task_length: TaskLength
+) -> bool:
+    first_meta = TAXONOMY[first]
+    cand_meta = TAXONOMY[candidate]
+    if cand_meta["group"] == first_meta["group"]:
+        return False
+    return not (
+        task_length == TaskLength.SHORT
+        and first_meta["stage"] is not None
+        and cand_meta["stage"] is not None
+    )
+
+
+def _pick_second_candidate(
+    candidates: Sequence[PatternCode],
+    first: PatternCode,
+    task_length: TaskLength,
+    blocked: set[PatternCode],
+) -> PatternCode | None:
+    available = [c for c in candidates if c != first]
+    if not available:
+        return None
+    for pred in (
+        lambda c: c not in blocked and _compatible_pair(first, c, task_length),
+        lambda c: c not in blocked,
+        lambda c: _compatible_pair(first, c, task_length),
+        lambda _: True,
+    ):
+        for code in available:
+            if pred(code):
+                return code
+    return None
+
+
 def fill_target_patterns(
-    weaknesses: list[PatternCode],
+    weaknesses: Sequence[PatternCode],
     cefr_level: CEFRLevel,
     language: Language,
+    *,
+    stabilizing: Sequence[PatternCode] = (),
+    recent_targets: Sequence[Sequence[PatternCode]] = (),
+    task_length: TaskLength = TaskLength.SHORT,
     rng: random.Random | None = None,
 ) -> list[PatternCode]:
-    """The top Weaknesses, with empty slots filled at random.
+    """Choose Target patterns: Focus Weakness, Stabilizing check-in or diverse fill.
 
-    The fill comes from treatable codes of the language at or below the
-    learner's level: a stopgap until the Review pattern (L10) replaces it.
+    Slot 1 takes the top Weakness. Slot 2 prefers the stalest stabilizing pattern
+    as an early Review bridge (L10), then the next Weakness from a distinct group
+    (avoiding two syntactic-stage targets on Short tasks), and finally fills
+    remaining slots from treatable codes at or below the learner's CEFR level
+    while avoiding recently assigned Target patterns.
     """
-    chosen = weaknesses[:TARGET_PATTERNS_PER_TASK]
-    pool = [
+    chosen: list[PatternCode] = []
+    if weaknesses:
+        chosen.append(weaknesses[0])
+
+    latest_targets = set(recent_targets[0]) if recent_targets else set()
+    recent_pool_block = {code for targets in recent_targets for code in targets}
+
+    if len(chosen) < TARGET_PATTERNS_PER_TASK and chosen:
+        second = _pick_second_candidate(
+            stabilizing, chosen[0], task_length, latest_targets
+        )
+        if second is None:
+            second = _pick_second_candidate(
+                weaknesses[1:], chosen[0], task_length, set()
+            )
+        if second is not None:
+            chosen.append(second)
+    elif len(chosen) < TARGET_PATTERNS_PER_TASK and stabilizing:
+        preferred = [c for c in stabilizing if c not in latest_targets]
+        chosen.append(preferred[0] if preferred else stabilizing[0])
+        if len(stabilizing) > 1:
+            second = _pick_second_candidate(
+                stabilizing[1:], chosen[0], task_length, latest_targets
+            )
+            if second is not None:
+                chosen.append(second)
+
+    missing = TARGET_PATTERNS_PER_TASK - len(chosen)
+    if missing <= 0:
+        return chosen
+
+    base_pool = [
         code
         for code, meta in TAXONOMY.items()
         if meta["language"] == language
@@ -87,8 +160,27 @@ def fill_target_patterns(
         and CEFR_RANK[meta["cefr"]] <= CEFR_RANK[cefr_level]
         and code not in chosen
     ]
-    missing = TARGET_PATTERNS_PER_TASK - len(chosen)
-    return chosen + (rng or random).sample(pool, k=min(missing, len(pool)))
+    sampler = rng or random
+    while len(chosen) < TARGET_PATTERNS_PER_TASK and base_pool:
+        anchor = chosen[0] if chosen else None
+        candidates = [
+            c
+            for c in base_pool
+            if c not in recent_pool_block
+            and (anchor is None or _compatible_pair(anchor, c, task_length))
+        ]
+        if not candidates and anchor is not None:
+            candidates = [
+                c for c in base_pool if _compatible_pair(anchor, c, task_length)
+            ]
+        if not candidates:
+            candidates = [c for c in base_pool if c not in recent_pool_block]
+        if not candidates:
+            candidates = base_pool
+        pick = sampler.choice(candidates)
+        chosen.append(pick)
+        base_pool.remove(pick)
+    return chosen
 
 
 def task_problems(
@@ -201,10 +293,17 @@ class WritingTaskService:
         task_length: TaskLength = TaskLength.SHORT,
     ) -> WritingTaskResponse:
         """Choose Target patterns, generate a Writing Task around them, store it."""
-        weaknesses = await AIService.get_top_weaknesses(
+        selection = await WeaknessService.task_selection_inputs(
             db=db, user_id=user_id, user_cefr=cefr_level, language=language
         )
-        target_patterns = fill_target_patterns(weaknesses, cefr_level, language)
+        target_patterns = fill_target_patterns(
+            selection.weaknesses,
+            cefr_level,
+            language,
+            stabilizing=selection.stabilizing,
+            recent_targets=selection.recent_targets,
+            task_length=task_length,
+        )
         generated = await WritingTaskService.generate(
             cefr_level, target_patterns, task_length, language
         )

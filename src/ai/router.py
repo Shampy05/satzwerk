@@ -9,12 +9,14 @@ from src.ai.practice import PracticeService
 from src.ai.schema import (
     CreateDraftRequest,
     CreateWritingTaskRequest,
+    LedgerSummaryResponse,
     RevealedCorrection,
     ReviseDraftRequest,
     StreakResponse,
     SubmissionResult,
     WritingTaskResponse,
 )
+from src.ai.weaknesses import WeaknessService
 from src.ai.writing_tasks import WritingTaskService
 from src.auth.dependencies import CurrentUser
 from src.dependencies import DbDep
@@ -80,6 +82,21 @@ async def get_user_weaknesses(
 ):
     active_lang = language or user.target_language
     return await ai_service.AIService.get_top_weaknesses(
+        db=db, user_id=user.id, user_cefr=user.cefr_level, language=active_lang
+    )
+
+
+@ai_router.get(
+    "/ledger", response_model=LedgerSummaryResponse, status_code=status.HTTP_200_OK
+)
+async def get_ledger_summary(
+    user: CurrentUser,
+    db: DbDep,
+    language: Language | None = None,
+):
+    """Actionable Focus and Stabilizing pattern summary from recent First submissions."""
+    active_lang = language or user.target_language
+    return await WeaknessService.summary(
         db=db, user_id=user.id, user_cefr=user.cefr_level, language=active_lang
     )
 

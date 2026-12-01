@@ -280,10 +280,48 @@ class DraftService:
     async def purge_expired(db: AsyncSession, retention_days: int) -> PurgeResult:
         """Delete Drafts (with their Submissions and Cards) past retention.
 
+        Remaining un-repaired Error counts from expired Drafts are subtracted
+        from `user_error_ledger` so deleted Drafts never leave permanent debt.
         A Writing Task past retention goes too, once no remaining Draft
         answers it: the link is only worth keeping while the Draft exists.
         """
         cutoff = _now() - timedelta(days=retention_days)
+        expired_drafts = (
+            await db.scalars(select(Draft).where(Draft.last_submitted_at < cutoff))
+        ).all()
+        if expired_drafts:
+            expired_ids = [draft.id for draft in expired_drafts]
+            first_card_rows = (
+                await db.execute(
+                    select(Submission.draft_id, DraftCard.pattern_code)
+                    .join(DraftCard, DraftCard.submission_id == Submission.id)
+                    .where(
+                        Submission.draft_id.in_(expired_ids),
+                        Submission.number == 1,
+                    )
+                )
+            ).all()
+            first_by_draft: dict[int, Counter[str]] = {}
+            for draft_id, pattern_code in first_card_rows:
+                first_by_draft.setdefault(draft_id, Counter())[str(pattern_code)] += 1
+
+            debt_by_user: dict[int, Counter[PatternCode]] = {}
+            for draft in expired_drafts:
+                first_counts = first_by_draft.get(draft.id)
+                if not first_counts:
+                    continue
+                for raw_code, first_count in first_counts.items():
+                    unrepaired = max(
+                        0, first_count - draft.repair_credits.get(raw_code, 0)
+                    )
+                    if unrepaired:
+                        debt_by_user.setdefault(draft.user_id, Counter())[
+                            PatternCode(raw_code)
+                        ] += unrepaired
+
+            for user_id, counts in debt_by_user.items():
+                await AIService.remove_user_errors(db, user_id, dict(counts))
+
         drafts = await db.execute(delete(Draft).where(Draft.last_submitted_at < cutoff))
         tasks = await db.execute(
             delete(WritingTask).where(

@@ -629,6 +629,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     .weakness-badge {
       display: inline-flex;
       align-items: center;
+      gap: 6px;
       padding: 3px 9px;
       border: 1px solid var(--ink-frame);
       border-radius: var(--r-segment);
@@ -638,6 +639,28 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       font-size: 11.5px;
       font-weight: 500;
       line-height: 1.4;
+    }
+    .weakness-badge.is-stabilizing {
+      border-color: var(--answer-green-edge);
+      background: var(--answer-green-wash);
+      color: var(--answer-green-ink);
+    }
+    .weakness-meta {
+      color: var(--lichen-grey);
+      font-size: 10.5px;
+      font-weight: 500;
+    }
+    .weakness-badge.is-stabilizing .weakness-meta {
+      color: var(--answer-green-ink);
+      opacity: .85;
+    }
+    .ledger-section-label {
+      color: var(--lichen-grey);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
     }
     .rung-explanation, .rung-correction { padding: 14px; border: 1.5px solid; border-left-width: 3.5px; border-radius: var(--r-field); }
     .rung-explanation { border-color: var(--hint-amber-edge); border-left-color: var(--hint-amber-ink); background: var(--hint-amber-wash); }
@@ -1122,10 +1145,16 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         </div>
         <button type="button" onclick="signOut()" class="quiet-btn shrink-0">Log out</button>
       </div>
-      <div class="pt-3 border-t border-rule-line space-y-1.5">
-        <span class="text-xs font-medium text-bark-ink">Error Ledger · <span id="ledgerLangName">German</span> Weaknesses</span>
-        <p class="text-xs text-lichen-grey leading-relaxed">Un-repaired Errors from First submissions shape your next Writing Task.</p>
+      <div class="pt-3 border-t border-rule-line space-y-2">
+        <div class="space-y-1">
+          <span class="text-xs font-medium text-bark-ink">Error Ledger · <span id="ledgerLangName">German</span> Weaknesses</span>
+          <p class="text-xs text-lichen-grey leading-relaxed">Recent First submissions and revealed Corrections shape your next Writing Task.</p>
+        </div>
         <div id="ledgerBadges" class="flex items-center gap-1.5 flex-wrap pt-0.5 text-xs text-lichen-grey"></div>
+        <div id="ledgerStabilizing" class="hidden pt-2 border-t border-rule-line space-y-1.5">
+          <span class="ledger-section-label">Stabilizing · Ready for check-in</span>
+          <div id="ledgerStabilizingBadges" class="flex items-center gap-1.5 flex-wrap text-xs text-lichen-grey"></div>
+        </div>
       </div>
     </div>
 
@@ -2048,6 +2077,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       setStreakPopoverOpen(false);
       clearWritingTask();
       document.getElementById('ledgerBadges').innerHTML = '';
+      document.getElementById('ledgerStabilizingBadges').innerHTML = '';
+      document.getElementById('ledgerStabilizing').classList.add('hidden');
       document.getElementById('draftInput').value = '';
       draftCompleted = false;
       setExamplesOpen(false);
@@ -2480,27 +2511,62 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById('draftInput').focus();
     }
 
+    function formatLedgerCue(item) {
+      const cues = [];
+      if (item.status === 'improving') cues.push('Improving');
+      if (item.needed_rewrite) cues.push('Used Correction');
+      if (!cues.length && item.drafts_affected > 1) {
+        cues.push(`${item.drafts_affected} Drafts`);
+      }
+      return cues.join(' · ');
+    }
+
     async function fetchWeaknesses() {
       const lang = currentLanguage;
       const langName = lang === 'fr' ? 'French' : 'German';
       const ledgerBadges = document.getElementById('ledgerBadges');
+      const stabilizingWrap = document.getElementById('ledgerStabilizing');
+      const stabilizingBadges = document.getElementById('ledgerStabilizingBadges');
 
       try {
-        const res = await api(`/ai/weaknesses?language=${encodeURIComponent(lang)}`);
-        const codes = await readJson(res);
-        if (!res.ok) throw new Error(errorMessage(codes, "Couldn't load your Error Ledger."));
+        const res = await api(`/ai/ledger?language=${encodeURIComponent(lang)}`);
+        const data = await readJson(res);
+        if (!res.ok) throw new Error(errorMessage(data, "Couldn't load your Error Ledger."));
         if (lang !== currentLanguage) return;
-        if (!codes.length) {
+        const focus = Array.isArray(data.focus) ? data.focus : [];
+        const stabilizing = Array.isArray(data.stabilizing) ? data.stabilizing : [];
+
+        if (!focus.length && !stabilizing.length) {
           ledgerBadges.innerHTML = `<span>No ${langName} Weaknesses yet. Submit a Draft to build your Error Ledger.</span>`;
+          stabilizingBadges.innerHTML = '';
+          stabilizingWrap.classList.add('hidden');
           return;
         }
-        ledgerBadges.innerHTML = codes.map(code => {
-          const meta = TAXONOMY_DESCRIPTIONS[code] || { name: code };
-          return `<span class="weakness-badge">${escapeHtml(meta.name)}</span>`;
-        }).join('');
+        if (focus.length) {
+          ledgerBadges.innerHTML = focus.map(item => {
+            const meta = TAXONOMY_DESCRIPTIONS[item.pattern_code] || { name: item.pattern_code };
+            const cue = formatLedgerCue(item);
+            const cueHtml = cue ? `<span class="weakness-meta">${escapeHtml(cue)}</span>` : '';
+            return `<span class="weakness-badge">${escapeHtml(meta.name)}${cueHtml}</span>`;
+          }).join('');
+        } else {
+          ledgerBadges.innerHTML = `<span>No active ${langName} Weaknesses right now.</span>`;
+        }
+        if (stabilizing.length) {
+          stabilizingBadges.innerHTML = stabilizing.map(item => {
+            const meta = TAXONOMY_DESCRIPTIONS[item.pattern_code] || { name: item.pattern_code };
+            return `<span class="weakness-badge is-stabilizing">${escapeHtml(meta.name)}<span class="weakness-meta">Clean recently</span></span>`;
+          }).join('');
+          stabilizingWrap.classList.remove('hidden');
+        } else {
+          stabilizingBadges.innerHTML = '';
+          stabilizingWrap.classList.add('hidden');
+        }
       } catch (err) {
         if (err instanceof SessionExpired) return;
         ledgerBadges.innerHTML = `<span class="inline-error">${escapeHtml(err.message)}</span>`;
+        stabilizingBadges.innerHTML = '';
+        stabilizingWrap.classList.add('hidden');
       }
     }
 

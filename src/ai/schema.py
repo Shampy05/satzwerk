@@ -163,3 +163,28 @@ class StreakResponse(BaseModel):
     )
     practice_days_this_week: int
     days_needed: int = Field(description="Practice days that make a week count")
+
+
+class PatternStatusKind(StrEnum):
+    FOCUS = "focus"
+    IMPROVING = "improving"
+    STABILIZING = "stabilizing"
+
+
+class PatternInsight(BaseModel):
+    """Deterministic summary of one treatable Pattern from recent First submissions."""
+
+    pattern_code: PatternCode
+    status: PatternStatusKind
+    recent_errors: int
+    needed_rewrite: bool
+    drafts_affected: int
+
+
+class LedgerSummaryResponse(BaseModel):
+    """Actionable view of a learner's recent Pattern focus and stabilizing check-ins."""
+
+    language: Language
+    first_submissions_window: int
+    focus: list[PatternInsight]
+    stabilizing: list[PatternInsight]

@@ -9,15 +9,13 @@ import structlog
 from langchain_core.runnables import RunnableConfig
 from opentelemetry import trace
 from pydantic import ValidationError
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from valkey.exceptions import ValkeyError
 
 from src.ai.constants import (
     ANALYZER_VERSION,
-    CEFR_RANK,
-    TAXONOMY,
     CEFRLevel,
     Language,
     PatternCode,
@@ -33,6 +31,7 @@ from src.ai.metrics import (
 )
 from src.ai.schema import Analysis
 from src.ai.state import State
+from src.ai.weaknesses import TOP_WEAKNESSES_LIMIT, WeaknessService
 from src.auth.models import UserErrorLedger
 from src.cache import valkey_client
 from src.observability import tracer
@@ -239,26 +238,7 @@ class AIService:
         user_cefr: CEFRLevel,
         language: Language = Language.DE,
     ) -> list[PatternCode]:
-        stmt = select(UserErrorLedger).where(UserErrorLedger.user_id == user_id)
-        result = await db.execute(stmt)
-
-        rows = result.scalars().all()
-        scores: dict[PatternCode, int] = {}
-        user_rank = CEFR_RANK[user_cefr]
-
-        for row in rows:
-            try:
-                code = PatternCode(row.pattern_code)
-            except ValueError:
-                continue
-            meta = TAXONOMY[code]
-            if meta["language"] != language or not meta["treatable"]:
-                continue
-
-            pattern_rank = CEFR_RANK[meta["cefr"]]
-            if pattern_rank <= user_rank:
-                scores[code] = row.error_count * 2
-            else:
-                scores[code] = row.error_count
-
-        return sorted(scores, key=lambda code: scores[code], reverse=True)[:3]
+        ranked = await WeaknessService.rank(
+            db=db, user_id=user_id, user_cefr=user_cefr, language=language
+        )
+        return [item.code for item in ranked[:TOP_WEAKNESSES_LIMIT]]

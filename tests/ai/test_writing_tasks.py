@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.ai import schema
 from src.ai.constants import (
+    ANALYZER_VERSION,
     CEFR_RANK,
     TAXONOMY,
     CEFRLevel,
@@ -19,12 +20,12 @@ from src.ai.constants import (
     TaskLength,
 )
 from src.ai.drafts import DraftService
-from src.ai.models import Draft, WritingTask
+from src.ai.models import Draft, FirstSubmissionStats, WritingTask
 from src.ai.prompts import build_writing_task_messages, get_writing_task_system_prompt
 from src.ai.schema import Analysis, Requirement, WordBankEntry
 from src.ai.service import AnalyzerResult
 from src.ai.writing_tasks import fill_target_patterns, task_problems
-from src.auth.models import User, UserErrorLedger
+from src.auth.models import User
 from src.auth.security import create_tokens, hash_password
 
 
@@ -101,16 +102,25 @@ def echo_target_patterns(messages) -> schema.WritingTask:
 
 
 async def add_weaknesses(
-    db: AsyncSession, user: User, counts: dict[PatternCode, int]
+    db: AsyncSession,
+    user: User,
+    counts: dict[PatternCode, int],
+    *,
+    language: Language = Language.DE,
+    cefr_level: CEFRLevel = CEFRLevel.B1,
 ) -> None:
-    db.add_all(
-        UserErrorLedger(
+    db.add(
+        FirstSubmissionStats(
             user_id=user.id,
-            pattern_code=code,
-            error_count=n,
-            last_error_at=datetime.now(UTC),
+            language=language,
+            cefr_level=cefr_level,
+            submitted_at=datetime.now(UTC),
+            word_count=50,
+            error_counts={code.value: n for code, n in counts.items()},
+            analyzer_version=ANALYZER_VERSION,
+            answers_writing_task=False,
+            degraded=False,
         )
-        for code, n in counts.items()
     )
     await db.commit()
 
@@ -151,6 +161,48 @@ class TestFillTargetPatterns:
             )
             assert chosen[0] == PatternCode.ART_GEN
             assert chosen[1] != PatternCode.ART_GEN
+
+    def test_slot_two_prefers_stabilizing_pattern_for_check_in(self):
+        chosen = fill_target_patterns(
+            [PatternCode.WO_VF, PatternCode.KAS_DAT],
+            CEFRLevel.B1,
+            Language.DE,
+            stabilizing=[PatternCode.ART_GEN],
+        )
+        assert chosen == [PatternCode.WO_VF, PatternCode.ART_GEN]
+
+    def test_slot_two_prefers_distinct_group_over_same_group_weakness(self):
+        chosen = fill_target_patterns(
+            [PatternCode.KAS_AKK, PatternCode.KAS_DAT, PatternCode.V_KONJ],
+            CEFRLevel.B1,
+            Language.DE,
+        )
+        assert chosen == [PatternCode.KAS_AKK, PatternCode.V_KONJ]
+
+    def test_short_task_avoids_pairing_two_syntactic_stage_patterns_when_possible(self):
+        chosen = fill_target_patterns(
+            [PatternCode.WO_V2, PatternCode.PRO_REL, PatternCode.KAS_DAT],
+            CEFRLevel.B1,
+            Language.DE,
+            task_length=TaskLength.SHORT,
+        )
+        assert chosen == [PatternCode.WO_V2, PatternCode.KAS_DAT]
+
+    def test_cold_start_fill_avoids_recent_targets(self):
+        recent = [
+            [PatternCode.WO_V2, PatternCode.ART_GEN],
+            [PatternCode.KAS_AKK, PatternCode.V_KONJ],
+        ]
+        blocked = {c for pair in recent for c in pair}
+        for seed in range(20):
+            chosen = fill_target_patterns(
+                [],
+                CEFRLevel.A2,
+                Language.DE,
+                recent_targets=recent,
+                rng=random.Random(seed),
+            )
+            assert not (set(chosen) & blocked)
 
 
 class TestTaskChecks:
@@ -394,6 +446,43 @@ class TestGenerateWritingTask:
         mock_capture.assert_called_once()
         stored = await db_session.scalars(select(WritingTask.id))
         assert stored.all() == []
+
+    @patch("src.ai.writing_tasks.structured_writing_task_llm")
+    async def test_consecutive_tasks_rotate_targets_via_cooldown(
+        self,
+        mock_llm: AsyncMock,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        await add_weaknesses(
+            db_session,
+            verified_user,
+            {
+                PatternCode.KAS_PREP: 2,
+                PatternCode.WO_VF: 2,
+                PatternCode.V_TEMP: 2,
+            },
+        )
+        mock_llm.ainvoke = AsyncMock(side_effect=echo_target_patterns)
+
+        first = await client.post(
+            "/ai/writing-tasks",
+            json={"target_level": "B1", "language": "de"},
+            headers=auth(verified_user),
+        )
+        second = await client.post(
+            "/ai/writing-tasks",
+            json={"target_level": "B1", "language": "de"},
+            headers=auth(verified_user),
+        )
+
+        assert first.status_code == 201
+        assert second.status_code == 201
+        first_targets = first.json()["target_patterns"]
+        second_targets = second.json()["target_patterns"]
+        assert second_targets != first_targets
+        assert PatternCode.V_TEMP.value in set(first_targets) | set(second_targets)
 
     async def test_generating_a_task_requires_authentication(self, client: AsyncClient):
         response = await client.post("/ai/writing-tasks", json={})
