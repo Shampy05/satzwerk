@@ -47,9 +47,6 @@ async def ledger(db: AsyncSession, user: User) -> dict[str, int]:
     return {row.pattern_code: row.error_count for row in rows}
 
 
-# -- The credit formula --------------------------------------------------------
-
-
 class TestComputeRepairCredits:
     def test_fixing_one_of_two_errors_earns_one_repair(self):
         assert compute_repair_credits({"WO-V2": 2}, {"WO-V2": 1}, {}) == {"WO-V2": 1}
@@ -74,7 +71,6 @@ class TestCountForfeits:
     VF = "WO-VF"
 
     def test_requoted_error_is_still_present(self):
-        # Seen against the real LLM: the same Error, quoted with a shorter span.
         revealed = [(self.VF, "weil ich habe keine Zeit")]
         latest = [(self.VF, "ich habe keine Zeit")]
         assert count_forfeits(revealed, latest) == {}
@@ -95,9 +91,6 @@ class TestCountForfeits:
             (self.VF, "ich habe keine Zeit"),
         ]
         assert count_forfeits(revealed, []) == {self.VF: 1}
-
-
-# -- The API ---------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -208,8 +201,8 @@ class TestRepairs:
     ):
         mock_analyze.side_effect = [
             analysis(card("a"), card("b"), card("x", PREP)),
-            analysis(card("b")),  # fixes one V2 and the PREP error
-            analysis(card("a"), card("b")),  # breaks V2 again
+            analysis(card("b")),
+            analysis(card("a"), card("b")),
         ]
         draft = await self._create(client, verified_user)
         assert await ledger(db_session, verified_user) == {"WO-V2": 2, "KAS-PREP": 1}
@@ -228,13 +221,12 @@ class TestRepairs:
         db_session: AsyncSession,
         verified_user: User,
     ):
-        # An unrelated, older KAS-PREP Error from another Draft.
         await AIService.record_user_error(db_session, verified_user.id, [PREP])
         await db_session.commit()
         mock_analyze.side_effect = [
             analysis(card("a")),
-            analysis(card("x", PREP)),  # fixes V2, introduces PREP
-            analysis(),  # fixes the PREP it introduced
+            analysis(card("x", PREP)),
+            analysis(),
         ]
         draft = await self._create(client, verified_user)
         await self._revise(client, verified_user, draft["draft_id"])
@@ -242,8 +234,6 @@ class TestRepairs:
 
         done = await self._revise(client, verified_user, draft["draft_id"])
         assert done["completed"] is True
-        # The older PREP Error is untouched: fixing a self-introduced Error
-        # earns nothing (the bug in the old client-claimed scheme).
         assert await ledger(db_session, verified_user) == {"KAS-PREP": 1}
 
     @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
@@ -256,8 +246,8 @@ class TestRepairs:
     ):
         mock_analyze.side_effect = [
             analysis(card("a"), card("b")),
-            analysis(card("a")),  # b fixed unaided; a was revealed but remains
-            analysis(),  # a fixed after its Correction was revealed
+            analysis(card("a")),
+            analysis(),
         ]
         draft = await self._create(client, verified_user)
         card_a = draft["cards"][0]
@@ -288,8 +278,6 @@ class TestRepairs:
             analysis(
                 card("weil ich habe keine Zeit", vf), card("dass er kommt nicht", vf)
             ),
-            # The second Error is fixed unaided; the revealed one remains but
-            # the LLM quotes it with a shorter span.
             analysis(card("ich habe keine Zeit", vf)),
         ]
         draft = await self._create(client, verified_user)
@@ -407,7 +395,6 @@ class TestRetention:
             )
         ).all()
         assert remaining == [recent["draft_id"]]
-        # Selected rather than `get`, which would answer from the identity map.
         orphan = await db_session.scalar(
             select(DraftCard).where(DraftCard.id == old["cards"][0]["id"])
         )
@@ -436,9 +423,6 @@ class TestRetention:
 
         assert purged.drafts == 1
         assert len(await stats(db_session, verified_user)) == 1
-
-
-# -- Carryover: first_submission_stats (ADR 0002, learning plan L5, L6) ----------
 
 
 async def stats(db: AsyncSession, user: User) -> list[FirstSubmissionStats]:
@@ -483,7 +467,6 @@ class TestFirstSubmissionStats:
         assert row.analyzer_version == ANALYZER_VERSION
         assert row.answers_writing_task is False
         assert row.submitted_at is not None
-        # Only ids, codes, counts and the version: never a string of the Draft.
         text_columns = [
             c.name
             for c in FirstSubmissionStats.__table__.columns
@@ -586,7 +569,7 @@ class TestFirstSubmissionStats:
             )
             assert response.status_code == 201
 
-        assert mock_graph.ainvoke.call_count == 1  # the second was a cache hit
+        assert mock_graph.ainvoke.call_count == 1
         rows = await stats(db_session, verified_user)
         assert [row.error_counts for row in rows] == [{"KAS-PREP": 1}] * 2
 

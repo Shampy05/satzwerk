@@ -36,8 +36,6 @@ async def bootstrap_admin(email: str) -> None:
 
 
 async def invite(email: str, expires_in_days: int) -> None:
-    # Registration needs an Invite, and before the first admin exists only
-    # this shell can make one.
     async with AsyncSessionLocal() as db:
         stored, _, link = await create_invite(
             db, email, created_by=None, expires_in_days=expires_in_days

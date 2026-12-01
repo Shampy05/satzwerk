@@ -230,7 +230,6 @@ class TestStreakEndpoint:
             PracticeDay(user_id=verified_user.id, day=d, language=lang)
             for d, lang in rows
         )
-        # Someone else's practice never counts.
         other = User(
             email="other@example.com",
             username="other",

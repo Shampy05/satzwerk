@@ -1,12 +1,6 @@
 from enum import StrEnum
 from typing import TypedDict
 
-# The Analyzer version (GLOSSARY.md) stored on every carryover row and part of
-# the analysis cache key. Bump it by hand whenever a prompt, a model or the
-# evaluator loop changes which Cards are produced, so a shift in Error rates
-# isn't read as learning or forgetting (learning plan L6).
-# 2: Vocabulary gaps get one word-choice Card and nothing that depends on them (L25).
-# 3: Generator and critic move from gpt-4o-mini to gpt-6-luna at low reasoning effort.
 ANALYZER_VERSION = 3
 
 
@@ -22,85 +16,60 @@ LANGUAGE_NAMES: dict[Language, str] = {
 
 
 class PatternCode(StrEnum):
-    # =========================================================================
-    # GERMAN (DE) — 24-Code SLA Taxonomy
-    # =========================================================================
-    # --- Word order (Processability-anchored) ---
-    WO_V2 = "WO-V2"  # Verb-second in main clauses
-    WO_SEP = "WO-SEP"  # Separable-verb split
-    WO_VF = "WO-VF"  # Verb-final in subordinate clauses
-    WO_KLAM = "WO-KLAM"  # Verbal bracket (Satzklammer)
-    WO_TMP = "WO-TMP"  # Time–manner–place ordering
+    WO_V2 = "WO-V2"
+    WO_SEP = "WO-SEP"
+    WO_VF = "WO-VF"
+    WO_KLAM = "WO-KLAM"
+    WO_TMP = "WO-TMP"
 
-    # --- Case ---
-    KAS_AKK = "KAS-AKK"  # Accusative for direct objects
-    KAS_DAT = "KAS-DAT"  # Dative objects & dative verbs
-    KAS_GEN = "KAS-GEN"  # Genitive
-    KAS_PREP = "KAS-PREP"  # Case after fixed-case prepositions
-    KAS_2WEG = "KAS-2WEG"  # Two-way prepositions
+    KAS_AKK = "KAS-AKK"
+    KAS_DAT = "KAS-DAT"
+    KAS_GEN = "KAS-GEN"
+    KAS_PREP = "KAS-PREP"
+    KAS_2WEG = "KAS-2WEG"
 
-    # --- Agreement & morphology ---
-    ADJ_END = "ADJ-END"  # Adjective endings
-    ART_GEN = "ART-GEN"  # Article–gender agreement
-    N_PL = "N-PL"  # Plural formation
-    PRO_REL = "PRO-REL"  # Relative pronouns
-    PRO_KAS = "PRO-KAS"  # Personal-pronoun case/reference
+    ADJ_END = "ADJ-END"
+    ART_GEN = "ART-GEN"
+    N_PL = "N-PL"
+    PRO_REL = "PRO-REL"
+    PRO_KAS = "PRO-KAS"
 
-    # --- Verbs ---
-    V_KONJ = "V-KONJ"  # Subject–verb agreement / conjugation
-    V_TEMP = "V-TEMP"  # Tense choice & formation
-    V_PART = "V-PART"  # Participle formation
-    V_K2 = "V-K2"  # Konjunktiv II
-    V_REFL = "V-REFL"  # Reflexive verbs
+    V_KONJ = "V-KONJ"
+    V_TEMP = "V-TEMP"
+    V_PART = "V-PART"
+    V_K2 = "V-K2"
+    V_REFL = "V-REFL"
 
-    # --- Other ---
-    PREP_W = "PREP-W"  # Preposition choice
-    ORTH = "ORTH"  # Spelling & capitalization
-    WORTW = "WORTW"  # Word choice / idiomaticity
-    SONST = "SONST"  # Other
+    PREP_W = "PREP-W"
+    ORTH = "ORTH"
+    WORTW = "WORTW"
+    SONST = "SONST"
 
-    # =========================================================================
-    # FRENCH (FR) — 20-Code SLA Taxonomy (Bartning & Schlyter / CEFR)
-    # =========================================================================
-    # --- Nominal & Agreement ---
-    FR_GEN = "FR-GEN"  # Noun gender & determiner agreement (le/la, un/une, ce/cette)
-    FR_PL = "FR-PL"  # Written plural of nouns & number agreement in the noun phrase (les enfants, des chevaux)
-    FR_ADJ = "FR-ADJ"  # Adjective agreement & placement (BAGS vs post-nominal)
-    FR_ART = "FR-ART"  # Article & partitive selection (du/de la/des vs le/la vs de after negation)
+    FR_GEN = "FR-GEN"
+    FR_PL = "FR-PL"
+    FR_ADJ = "FR-ADJ"
+    FR_ART = "FR-ART"
 
-    # --- Verbs, Tense, Aspect & Mood ---
-    FR_CONJ = "FR-CONJ"  # Present-tense subject–verb conjugation & irregular stems
-    FR_AUX = "FR-AUX"  # Auxiliary selection (être vs avoir in compound tenses)
-    FR_PP = "FR-PP"  # Past participle formation & agreement (être / preceding direct object)
-    FR_IMP = "FR-IMP"  # Passé composé vs Imparfait aspectual choice
-    FR_SUBJ = (
-        "FR-SUBJ"  # Subjonctif mood after triggers (il faut que, bien que, vouloir que)
-    )
-    FR_COND = (
-        "FR-COND"  # Conditionnel & si-clause sequence of tenses (concordance des temps)
-    )
-    FR_REFL = "FR-REFL"  # Pronominal / reflexive verbs (se souvenir, s'appeler)
+    FR_CONJ = "FR-CONJ"
+    FR_AUX = "FR-AUX"
+    FR_PP = "FR-PP"
+    FR_IMP = "FR-IMP"
+    FR_SUBJ = "FR-SUBJ"
+    FR_COND = "FR-COND"
+    FR_REFL = "FR-REFL"
 
-    # --- Syntax & Pronouns ---
-    FR_CLIT = (
-        "FR-CLIT"  # Clitic object pronouns & pre-verbal ordering (le/la/lui/leur/y/en)
-    )
-    FR_NEG = "FR-NEG"  # Two-part negation placement (ne ... pas/jamais/rien/plus)
-    FR_REL = "FR-REL"  # Relative pronouns (qui / que / dont / où / lequel)
-    FR_PREP = (
-        "FR-PREP"  # Prepositions & contractions (à/au/aux, de/du/des, en/dans/chez)
-    )
-    FR_INF = "FR-INF"  # Verb + infinitive government (à vs de vs bare infinitive)
-    FR_CEST = "FR-CEST"  # c'est vs il/elle est
+    FR_CLIT = "FR-CLIT"
+    FR_NEG = "FR-NEG"
+    FR_REL = "FR-REL"
+    FR_PREP = "FR-PREP"
+    FR_INF = "FR-INF"
+    FR_CEST = "FR-CEST"
 
-    # --- Orthography & Register ---
-    FR_ORTH = "FR-ORTH"  # Diacritics (é/è/ê/ç), elision (l'/qu'/j'), & homophones (a/à, ou/où)
-    FR_LEX = "FR-LEX"  # Word choice / idiomaticity (untreatable lexical register)
-    FR_AUTRE = "FR-AUTRE"  # Other French syntax/morphology
+    FR_ORTH = "FR-ORTH"
+    FR_LEX = "FR-LEX"
+    FR_AUTRE = "FR-AUTRE"
 
 
-# The untreatable word-choice Pattern per language. A Vocabulary gap is an
-# Error of this Pattern (learning plan L25).
 WORD_CHOICE_CODE: dict[Language, PatternCode] = {
     Language.DE: PatternCode.WORTW,
     Language.FR: PatternCode.FR_LEX,
@@ -148,9 +117,6 @@ class PatternMetadata(TypedDict):
 
 
 TAXONOMY: dict[PatternCode, PatternMetadata] = {
-    # -------------------------------------------------------------------------
-    # GERMAN (DE)
-    # -------------------------------------------------------------------------
     PatternCode.WO_V2: {
         "language": Language.DE,
         "name": "Verb-second in main clauses",
@@ -367,9 +333,6 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "treatable": False,
         "summary": "anything not covered by another code",
     },
-    # -------------------------------------------------------------------------
-    # FRENCH (FR)
-    # -------------------------------------------------------------------------
     PatternCode.FR_GEN: {
         "language": Language.FR,
         "name": "Noun gender & determiner agreement",

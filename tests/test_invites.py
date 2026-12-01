@@ -12,7 +12,6 @@ from src.auth.security import create_tokens
 from src.auth.service import create_invite
 from src.config import settings
 
-# The `make_invite` fixture in conftest.py: returns the plaintext token.
 MakeInvite = Callable[..., Awaitable[str]]
 
 
@@ -141,8 +140,6 @@ class TestShellInvite:
     async def test_an_invite_made_without_an_admin_registers_the_first_account(
         self, client: AsyncClient, db_session: AsyncSession, monkeypatch
     ):
-        # On a fresh database no admin exists yet, so the first account's
-        # Invite comes from the trusted shell (`src.auth.cli create-invite`).
         monkeypatch.setattr(settings, "PUBLIC_BASE_URL", "https://satzwerk.example")
         invite, token, link = await create_invite(
             db_session, "Founder@Example.com", created_by=None, expires_in_days=7

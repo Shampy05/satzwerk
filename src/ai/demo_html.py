@@ -89,7 +89,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       text-transform: uppercase;
     }
     .account-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    /* Streak (L13): weeks in a row, then this week's Practice days as dots. */
     .streak-badge {
       display: inline-flex;
       align-items: center;
@@ -120,7 +119,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
     }
     .quiet-btn:hover { background: var(--mint); }
 
-    /* Sign-in screens */
     .auth-view {
       min-height: 100vh;
       min-height: 100dvh;
@@ -150,7 +148,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
       border-radius: 12px;
       background: #fbfcf9;
       color: var(--ink);
-      font-size: 16px; /* 16px or more stops iOS zooming into the field */
+      font-size: 16px;
       transition: border-color .15s, box-shadow .15s, background .15s;
     }
     .auth-input::placeholder { color: #a7b1a8; }
@@ -326,7 +324,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       outline-offset: 3px;
     }
     @media (max-width: 640px) {
-      /* Brand and account on the first row, the language and level pills under them. */
       header.max-w-2xl { padding-top: 16px; padding-bottom: 16px; flex-wrap: wrap; row-gap: 14px; }
       .header-account { order: 2; margin-left: auto; }
       .account-btn { padding: 4px; }
@@ -356,7 +353,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
 </head>
 <body class="min-h-screen font-sans">
 
-  <!-- Sign-in screens: one panel shows at a time (see showAuth) -->
   <div id="authView" class="auth-view hidden">
     <div class="auth-shell">
       <div class="auth-brand">
@@ -440,7 +436,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
   </div>
 
   <div id="studioView" class="hidden">
-  <!-- Minimal Top Navigation -->
   <header class="max-w-2xl mx-auto px-4 pt-8 pb-4 flex items-center justify-between gap-3">
     <div class="flex items-center gap-2.5">
       <div class="brand-mark" aria-hidden="true"></div>
@@ -448,7 +443,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
     </div>
 
     <div class="studio-controls flex items-center gap-2 ml-auto">
-      <!-- Language Pill -->
       <div class="inline-flex bg-zinc-200/70 p-0.5 rounded-lg text-xs font-medium">
         <button type="button" onclick="selectLanguage('de')" data-lang="de" class="lang-btn px-2.5 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm">German</button>
         <button type="button" onclick="selectLanguage('fr')" data-lang="fr" class="lang-btn px-2.5 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900">French</button>
@@ -458,7 +452,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
         <option value="fr">fr</option>
       </select>
 
-      <!-- CEFR Level Pill -->
       <div class="flex flex-col items-center gap-1">
         <span class="level-label">Writing level</span>
         <div class="inline-flex bg-zinc-200/70 p-0.5 rounded-lg text-xs font-medium" role="group" aria-label="Choose your writing level">
@@ -479,14 +472,12 @@ DEMO_HTML = r"""<!DOCTYPE html>
     </div>
 
     <div class="header-account flex items-center gap-2">
-    <!-- Streak (L13), filled in by fetchStreak() -->
     <span id="streakBadge" class="streak-badge hidden">
       <span id="streakText" class="sr-only"></span>
       <span id="streakWeeks" aria-hidden="true"></span>
       <span id="streakDots" class="streak-dots" aria-hidden="true"></span>
     </span>
 
-    <!-- Account: opens the drawer with the Error Ledger and Log out -->
     <button
       id="accountBtn"
       type="button"
@@ -504,7 +495,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
   <main class="max-w-2xl mx-auto px-4 pb-16 space-y-5">
 
-    <!-- Account and Error Ledger drawer (hidden by default) -->
     <div id="ledgerDrawer" class="hidden bg-white rounded-xl border border-zinc-200/80 p-4 shadow-sm space-y-3">
       <div class="flex items-center justify-between gap-3">
         <div class="min-w-0">
@@ -520,10 +510,8 @@ DEMO_HTML = r"""<!DOCTYPE html>
       </div>
     </div>
 
-    <!-- Unified Writing Studio Card -->
     <div class="bg-white rounded-2xl border border-zinc-200/90 shadow-sm overflow-hidden">
 
-      <!-- Top Prompt Bar inside the Card -->
       <div class="px-5 py-3.5 bg-zinc-50/70 border-b border-zinc-100 flex items-center justify-between gap-3 flex-wrap">
         <span class="text-xs font-medium text-zinc-500">Writing Task</span>
         <div class="flex items-center gap-2 flex-wrap ml-auto">
@@ -547,7 +535,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
         </div>
       </div>
 
-      <!-- The Writing Task on screen: scenario, Requirements, Word bank -->
       <div id="promptBox" class="hidden px-5 py-3.5 bg-zinc-50/40 border-b border-zinc-100 space-y-3">
         <p id="promptText" class="text-sm text-zinc-700 leading-relaxed"></p>
         <div id="taskRequirements" class="hidden space-y-1.5">
@@ -561,7 +548,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
         <p id="promptLevelNote" class="hidden text-xs text-amber-800"></p>
       </div>
 
-      <!-- Revision Mode Banner (shown while the Draft is open after its First submission) -->
       <div id="revisionBanner" class="hidden px-5 py-2.5 bg-amber-50/80 border-b border-amber-200/60 flex items-center justify-between gap-3 text-xs text-amber-900">
         <span>
           <strong class="font-medium">Revision mode:</strong> Use the feedback below to fix your draft and check again.
@@ -575,7 +561,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
         </button>
       </div>
 
-      <!-- Main Textarea -->
       <div class="p-5">
         <textarea
           id="draftInput"
@@ -589,12 +574,9 @@ DEMO_HTML = r"""<!DOCTYPE html>
         >Ich gehe ?zu den? Bahnhof, weil ich habe keine Zeit.</textarea>
       </div>
 
-      <!-- Confirmed Hypotheses Banner -->
       <div id="confirmedBanner" class="hidden mx-5 mb-4 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200/70 text-xs text-emerald-900"></div>
 
-      <!-- Card Footer Toolbar -->
       <div class="px-5 py-3 bg-zinc-50/50 border-t border-zinc-100 flex items-center justify-between flex-wrap gap-3">
-        <!-- Quick Examples & ? Tip -->
         <div class="flex items-center gap-1.5 flex-wrap">
           <span class="text-xs text-zinc-400 mr-1">Try:</span>
           <button type="button" onclick="setExample(1)" class="text-xs px-2 py-1 rounded-md text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/50 transition">Example 1</button>
@@ -602,7 +584,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
           <button type="button" onclick="setExample(3)" class="text-xs px-2 py-1 rounded-md text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/50 transition">Clean sentence</button>
         </div>
 
-        <!-- Primary Action Button -->
         <div class="flex items-center gap-2.5 ml-auto">
           <span id="attemptBadge" class="hidden text-xs font-medium text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-md"></span>
           <button
@@ -621,15 +602,12 @@ DEMO_HTML = r"""<!DOCTYPE html>
       </div>
     </div>
 
-    <!-- Subtle Loading Status -->
     <div id="statusIndicator" class="hidden text-center py-2 text-xs text-zinc-500 animate-pulse">
       <span id="statusText">Checking grammar...</span>
     </div>
 
-    <!-- Clean / Notice Banner -->
     <div id="noticeBanner" class="hidden p-4 rounded-2xl text-sm border"></div>
 
-    <!-- Feedback Cards Section (Hidden until analysis finds errors) -->
     <div id="resultsSection" class="hidden space-y-3">
       <div class="flex items-center justify-between px-1">
         <span class="text-xs font-medium text-zinc-500">Feedback</span>
@@ -643,7 +621,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
   <script>
     const TAXONOMY_DESCRIPTIONS = {
-      // German (DE)
       "WO-V2": { name: "Verb-Second Word Order", cefr: "A1", summary: "The conjugated verb must be the second element in a main clause." },
       "WO-SEP": { name: "Separable Verb", cefr: "A1", summary: "The separable prefix moves to the end of the clause." },
       "WO-VF": { name: "Subordinate Clause Word Order", cefr: "A2", summary: "The conjugated verb goes to the very end after words like weil, dass, or wenn." },
@@ -669,7 +646,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       "WORTW": { name: "Word Choice", cefr: "B2", summary: "This word isn't German, or another word sounds more natural." },
       "SONST": { name: "General Grammar", cefr: "B2", summary: "General sentence structure issue." },
 
-      // French (FR)
       "FR-GEN": { name: "Noun Gender & Article", cefr: "A1", summary: "The article (le/la, un/une, ce/cette) must match the noun's gender." },
       "FR-PL": { name: "Written Plural", cefr: "A1", summary: "Plural nouns take a silent -s or -x, and the article must match the noun's number." },
       "FR-ADJ": { name: "Adjective Agreement & Position", cefr: "A1", summary: "Adjectives agree in gender/number and usually follow the noun (except BAGS)." },
@@ -707,31 +683,18 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
     let attemptNumber = 1;
     let isRevision = false;
-    // The server owns the Draft: the first check creates it, and every later
-    // check is a Revision of it. Corrections (L5) are fetched on request.
     let draftId = null;
-    // The Writing Task on screen ({id, language, cefr_level}). A new Draft
-    // answers it while its language and level match; restarts reuse it.
     let writingTask = null;
-    // The Task length for the next Writing Task, remembered on this device.
     const TASK_LENGTH_KEY = 'satzwerk.taskLength';
     let taskLength = 'short';
 
-    // ---- Session ---------------------------------------------------------
-    // Tokens live in localStorage so a learner stays signed in across reloads.
-    // The trade-off: any script running on this page could read them, so
-    // learner and Card text is only ever inserted escaped (escapeHtml).
     const SESSION_KEY = 'satzwerk.session';
     const INVITE_KEY = 'satzwerk.invite';
 
-    let session = loadSession();   // {access, refresh} or null
-    let account = null;            // GET /auth/me, once loaded
-    // Whose work is on screen. After a session expires, signing back in as
-    // the same learner keeps their Draft; anyone else starts clean.
+    let session = loadSession();
+    let account = null;
     let lastUserId = null;
-    // Between sign-up and verification only, so the learner is signed in
-    // straight after entering the code. Memory only, never stored.
-    let pendingSignIn = null;      // {identifier, password}
+    let pendingSignIn = null;
     let inviteToken = takeInviteFromUrl();
     let refreshing = null;
 
@@ -749,11 +712,9 @@ DEMO_HTML = r"""<!DOCTYPE html>
       try {
         if (next) localStorage.setItem(SESSION_KEY, JSON.stringify(next));
         else localStorage.removeItem(SESSION_KEY);
-      } catch { /* storage blocked: the session lasts until reload */ }
+      } catch { }
     }
 
-    // An invite link is /ai/demo?invite=<token>. Keep the token for this tab
-    // and take it out of the address bar, so it isn't bookmarked or shared.
     function takeInviteFromUrl() {
       const params = new URLSearchParams(location.search);
       const fromUrl = params.get('invite');
@@ -785,9 +746,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       return fallback;
     }
 
-    // One refresh at a time: requests that hit 401 together share it.
-    // Resolves false when the server rejects the refresh token. A network
-    // failure rejects instead, so going offline never signs anyone out.
     function refreshSession() {
       if (!session) return Promise.resolve(false);
       if (!refreshing) {
@@ -811,8 +769,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       return refreshing;
     }
 
-    // Every signed-in request goes through here. On 401 it refreshes once and
-    // retries; if that fails too, it shows the sign-in screen.
     async function api(path, { method = 'GET', body } = {}) {
       const send = () => {
         const headers = { 'Content-Type': 'application/json' };
@@ -830,7 +786,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       return res;
     }
 
-    // Requests that need no token: sign-up, verification, sign-in, reset.
     async function publicPost(path, body) {
       const res = await fetch(path, {
         method: 'POST',
@@ -840,7 +795,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       return { ok: res.ok, status: res.status, data: await readJson(res) };
     }
 
-    // ---- Views -----------------------------------------------------------
     function showView(name) {
       document.getElementById('authView').classList.toggle('hidden', name !== 'auth');
       document.getElementById('studioView').classList.toggle('hidden', name !== 'studio');
@@ -872,7 +826,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       window.scrollTo(0, 0);
     }
 
-    // Runs a form's request with its button disabled, and shows any error.
     async function withBusy(form, busyLabel, work) {
       const button = form.querySelector('button[type="submit"]');
       const label = button.textContent;
@@ -891,7 +844,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       }
     }
 
-    // ---- Sign-in flows ---------------------------------------------------
     async function signIn(identifier, password) {
       const { ok, status, data } = await publicPost('/auth/login', { identifier, password });
       if (ok) {
@@ -902,7 +854,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
         return;
       }
       if (status === 403) {
-        // The password was right, but the email address isn't verified yet.
         pendingSignIn = { identifier, password };
         showVerify(identifier, "Your email address isn't verified yet. Enter the code we sent you, or send a new one.");
         return;
@@ -998,7 +949,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       }
     }
 
-    // The Streak badge: fetched after sign-in and after every Submission.
     async function fetchStreak() {
       try {
         const res = await api('/ai/streak');
@@ -1037,8 +987,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       document.getElementById('drawerEmail').textContent = account ? account.email : '';
     }
 
-    // Clears everything that belongs to one learner: their Draft, the Writing
-    // Task on screen and their Weaknesses.
     function resetStudio() {
       clearWritingTask();
       document.getElementById('promptLevelNote').classList.add('hidden');
@@ -1046,8 +994,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       setExample(1);
     }
 
-    // Leaves the studio. The Draft on screen stays, in case the same learner
-    // signs back in (see lastUserId).
     function endSession(message) {
       saveSession(null);
       account = null;
@@ -1063,7 +1009,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       endSession(null);
     }
 
-    // Signing out (or in) in another tab follows here.
     window.addEventListener('storage', event => {
       if (event.key !== SESSION_KEY) return;
       const next = loadSession();
@@ -1229,7 +1174,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
         resetDraftAttempt();
       } catch (err) {
         if (err instanceof SessionExpired) return;
-        writingTask = null;  // the old task is no longer on screen
+        writingTask = null;
         renderTaskDetails([], []);
         promptText.innerHTML = `<span class="text-rose-600">${escapeHtml(err.message)}</span>`;
         promptBox.classList.remove('hidden');
@@ -1240,8 +1185,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       }
     }
 
-    // Requirements as a checklist (one per Target pattern, labelled with its
-    // Pattern name) and the Word bank. Model text goes in via textContent only.
     function renderTaskDetails(requirements, wordBank) {
       const list = document.getElementById('taskRequirementList');
       list.replaceChildren(...requirements.map(req => {
@@ -1278,8 +1221,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       document.getElementById('taskWordBank').classList.toggle('hidden', !wordBank.length);
     }
 
-    // Model text may mark a trigger word as *weil*. Render that as italics
-    // without ever parsing the text as HTML.
     function setEmphasisedText(el, text) {
       el.replaceChildren(...String(text).split(/\*([^*\n]+)\*/).map((part, i) => {
         if (i % 2 === 0) return document.createTextNode(part);
@@ -1298,7 +1239,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       document.getElementById('promptBtnText').textContent = 'New Writing Task';
     }
 
-    // Only affects the next Writing Task; the one on screen stays (L21).
     function selectTaskLength(length) {
       taskLength = ['short', 'medium', 'long'].includes(length) ? length : 'short';
       try { localStorage.setItem(TASK_LENGTH_KEY, taskLength); } catch (_) {}
@@ -1356,7 +1296,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
       try {
         const url = draftId === null ? '/ai/drafts' : `/ai/drafts/${draftId}/submissions`;
-        // Only the First submission links a Writing Task; Revisions inherit it.
         const answersTask = writingTask && writingTask.language === lang && writingTask.cefr_level === level;
         const body = draftId === null
           ? { text: text, target_level: level, language: lang, writing_task_id: answersTask ? writingTask.id : null }
@@ -1409,7 +1348,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
           cardEl.className = "bg-white rounded-2xl border border-zinc-200/90 p-5 shadow-xs space-y-3.5";
 
           cardEl.innerHTML = `
-            <!-- L1 & L2 -->
             <div class="flex items-start justify-between gap-3">
               <div class="space-y-1">
                 <span class="text-[11px] font-medium text-zinc-400">Sentence ${card.sentence_index + 1}</span>
@@ -1426,7 +1364,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
               </button>
             </div>
 
-            <!-- L3: Category (Hidden initially) -->
             <div id="rung3-${idx}" class="hidden-rung pt-3 border-t border-zinc-100 space-y-2">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="flex items-center gap-2">
@@ -1445,7 +1382,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
               <p class="text-xs text-zinc-500">${escapeHtml(meta.summary)}</p>
             </div>
 
-            <!-- L4: Explanation (Hidden initially) -->
             <div id="rung4-${idx}" class="hidden-rung p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/60 space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-medium text-amber-800">Explanation</span>
@@ -1461,13 +1397,11 @@ DEMO_HTML = r"""<!DOCTYPE html>
               <p class="text-sm text-zinc-800 leading-relaxed">${escapeHtml(card.explanation)}</p>
             </div>
 
-            <!-- L5: Correction (Hidden initially) -->
             <div id="rung5-${idx}" class="hidden-rung p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/60 flex items-center justify-between gap-2">
               <span class="text-xs font-medium text-emerald-800">Correction</span>
               <span id="correction-${idx}" class="font-mono text-sm font-medium text-emerald-900"></span>
             </div>
 
-            <!-- Initial Step Button -->
             <div id="initialBtnBox-${idx}" class="pt-1">
               <button
                 type="button"
@@ -1496,8 +1430,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
     async function revealRung(cardIdx, rungNumber) {
       if (rungNumber === 5) {
-        // L5 comes from the server, which records the reveal: fixing this
-        // Error afterwards earns no Repair.
         const card = window._lastCards && window._lastCards[cardIdx];
         const target = document.getElementById(`correction-${cardIdx}`);
         if (!card || draftId === null || !target) return;
@@ -1525,7 +1457,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       }
     }
 
-    // ---- Start -----------------------------------------------------------
     let savedTaskLength = null;
     try { savedTaskLength = localStorage.getItem(TASK_LENGTH_KEY); } catch (_) {}
     selectTaskLength(savedTaskLength);

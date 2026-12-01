@@ -11,7 +11,6 @@ from src.ai.constants import (
 from src.ai.demo_html import DEMO_HTML
 from src.ai.prompts import get_critic_system_prompt, get_system_prompt
 
-# AGENTS.md invariant 8: `stage` is set only on constituent-movement codes.
 MOVEMENT_STAGES = {
     PatternCode.WO_SEP: 3,
     PatternCode.WO_KLAM: 3,
@@ -73,7 +72,6 @@ def test_word_choice_code_is_the_languages_untreatable_code(language: Language):
 
 @pytest.mark.parametrize("language", list(Language))
 def test_analyzer_and_critic_both_handle_vocabulary_gaps(language: Language):
-    # L25: one word-choice Card per gap, nothing that depends on it.
     code = WORD_CHOICE_CODE[language].value
     for prompt in (get_system_prompt(language), get_critic_system_prompt(language)):
         assert "Vocabulary Gap" in prompt

@@ -24,7 +24,6 @@ from structlog.typing import EventDict, WrappedLogger
 
 from src.config import settings
 
-# Libraries that install their own handlers at import time (before this runs).
 _THIRD_PARTY_LOGGERS = (
     "uvicorn",
     "uvicorn.error",
@@ -34,9 +33,6 @@ _THIRD_PARTY_LOGGERS = (
     "LiteLLM Proxy",
 )
 
-# Record attributes libraries attach for their own bookkeeping: uvicorn's ANSI
-# copy of the message, and LiteLLM's "already secret-redacted" stamp (a bare
-# object(), which OTel cannot export and warns about on every record).
 _INTERNAL_RECORD_ATTRS = ("color_message", "litellm_redacted")
 
 
@@ -113,11 +109,9 @@ def configure_logging() -> None:
     root.handlers = [handler]
     root.setLevel(settings.LOG_LEVEL.upper())
 
-    # Hand their records to the root handler so everything shares one format.
     for name in _THIRD_PARTY_LOGGERS:
         lib_logger = logging.getLogger(name)
         lib_logger.handlers = []
         lib_logger.propagate = True
 
-    # warnings.warn(...) becomes a structured `py.warnings` log event.
     logging.captureWarnings(True)

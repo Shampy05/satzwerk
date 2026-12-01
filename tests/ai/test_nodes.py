@@ -29,7 +29,7 @@ def test_evaluator_passes_valid_card():
 
 def test_evaluator_catches_non_verbatim_quote():
     card = Card(
-        quote="zu dem Bahnhof",  # Not verbatim in draft ("zu den Bahnhof")
+        quote="zu dem Bahnhof",
         pattern_code=PatternCode.KAS_PREP,
         explanation="Dativ ist erforderlich.",
         correction="zum Bahnhof",
@@ -51,7 +51,7 @@ def test_evaluator_catches_leaked_correction():
     card = Card(
         quote="zu den Bahnhof",
         pattern_code=PatternCode.KAS_PREP,
-        explanation="Du musst stattdessen zum Bahnhof verwenden.",  # Leaked!
+        explanation="Du musst stattdessen zum Bahnhof verwenden.",
         correction="zum Bahnhof",
     )
     state: State = {
@@ -72,7 +72,7 @@ def test_evaluator_catches_noop_correction():
         quote="zu den Bahnhof",
         pattern_code=PatternCode.KAS_PREP,
         explanation="Hier liegt ein Fehler vor.",
-        correction="zu den Bahnhof",  # Identity / No-op!
+        correction="zu den Bahnhof",
     )
     state: State = {
         "draft": "Ich gehe zu den Bahnhof.",
@@ -89,7 +89,7 @@ def test_evaluator_catches_noop_correction():
 
 def test_evaluator_accumulates_critiques_across_cards():
     card1 = Card(
-        quote="halluziniert",  # Non-verbatim
+        quote="halluziniert",
         pattern_code=PatternCode.ORTH,
         explanation="Rechtschreibung anpassen.",
         correction="richtig",
@@ -97,7 +97,7 @@ def test_evaluator_accumulates_critiques_across_cards():
     card2 = Card(
         quote="zu den Bahnhof",
         pattern_code=PatternCode.KAS_PREP,
-        explanation="Nimm zum Bahnhof.",  # Leaked!
+        explanation="Nimm zum Bahnhof.",
         correction="zum Bahnhof",
     )
     state: State = {
@@ -131,8 +131,6 @@ def test_locate_sentence_with_inline_markers_and_multiple_sentences():
 
 @pytest.mark.parametrize("space", [" ", " ", " "])
 def test_split_sentences_handles_french_spaced_question_marks(space):
-    # French typography puts a (often non-breaking) space before '?', so a
-    # spaced '?' ends a sentence and never opens a hypothesis marker.
     draft = f"Tu viens{space}? Je pense ?que? oui. Pourquoi{space}? Je ne sais pas."
     assert split_sentences(draft) == [
         f"Tu viens{space}?",
@@ -177,7 +175,7 @@ def test_evaluator_passes_valid_french_card():
 def test_evaluator_rejects_cross_language_taxonomy_code():
     card = Card(
         quote="?à le? cinéma",
-        pattern_code=PatternCode.KAS_PREP,  # German code on a French draft!
+        pattern_code=PatternCode.KAS_PREP,
         explanation="The preposition 'à' must contract with the masculine singular definite article.",
         correction="au cinéma",
     )
@@ -210,14 +208,14 @@ def test_evaluator_records_one_rejection_per_failed_check(monkeypatch):
     leaky = Card(
         quote="zu den Bahnhof",
         pattern_code=PatternCode.KAS_PREP,
-        explanation="Schreib zum Bahnhof.",  # leak
+        explanation="Schreib zum Bahnhof.",
         correction="zum Bahnhof",
     )
     wrong_language_noop = Card(
         quote="Ich gehe",
-        pattern_code=PatternCode.FR_PREP,  # French code on a German draft
+        pattern_code=PatternCode.FR_PREP,
         explanation="Irrelevant.",
-        correction="Ich gehe",  # no-op
+        correction="Ich gehe",
     )
     state: State = {
         "draft": "Ich gehe zu den Bahnhof.",
@@ -295,7 +293,6 @@ def test_evaluator_rejects_a_confirmed_hypothesis_the_learner_never_marked(
 ):
     counter = _RecordingCounter()
     monkeypatch.setattr("src.ai.nodes.evaluator_rejections", counter)
-    # Seen live: no markers, yet the erroneous phrase came back "confirmed correct".
     state = _state("Hier je suis allé à le marché.", [_A_LE], ["à le marché"])
 
     result = deterministic_evaluator(state)
@@ -345,7 +342,6 @@ def _german(cards: list[Card]) -> State:
 
 
 def test_evaluator_rejects_a_card_that_depends_on_a_vocabulary_gap():
-    # Invariant 10: the gap has no gender, so 'deine parrot' can't be ART-GEN.
     cards = [GAP, _card("deine parrot", PatternCode.ART_GEN, "dein Papagei")]
     result = deterministic_evaluator(_german(cards))
     assert result["is_valid"] is False

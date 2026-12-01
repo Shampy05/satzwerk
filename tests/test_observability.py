@@ -155,7 +155,6 @@ def test_otlp_base_endpoint(monkeypatch, base, traces, expected):
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
-        # Grafana Cloud's copy-paste form: the space after "Basic" is URL-encoded.
         (
             "Authorization=Basic%20dXNlcjp0b2tlbg==",
             {"authorization": "Basic dXNlcjp0b2tlbg=="},
@@ -186,8 +185,6 @@ def test_log_events_outside_a_span_have_no_trace_ids():
     }
 
 
-# --- LangSmith in production (D30) ---
-
 _TRACING_VARS = (
     "LANGSMITH_TRACING",
     "LANGSMITH_TRACING_V2",
@@ -214,7 +211,6 @@ def _langsmith_tracing_after_setup() -> bool:
 
 
 def test_langsmith_tracing_forced_off_in_production(tracing_requested, monkeypatch):
-    # Traces carry learners' full Drafts.
     monkeypatch.setattr(settings, "ENVIRONMENT", "production")
     assert _langsmith_tracing_after_setup() is False
 

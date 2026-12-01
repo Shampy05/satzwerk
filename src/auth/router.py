@@ -175,7 +175,6 @@ async def forgot_password(
     "/reset-password", response_class=HTMLResponse, include_in_schema=False
 )
 async def reset_password_page():
-    # The token is in this page's URL: keep it out of Referer headers and caches.
     return HTMLResponse(
         RESET_PASSWORD_HTML,
         headers={"Referrer-Policy": "no-referrer", "Cache-Control": "no-store"},

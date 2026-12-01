@@ -115,7 +115,6 @@ class DraftService:
         writing_task_id: int | None = None,
     ) -> SubmissionResult:
         """First submission: creates the Draft and records its Errors."""
-        # Checked before the LLM call, so a bad link costs no tokens.
         if writing_task_id is not None:
             await WritingTaskService.check_answerable(
                 db, user_id, writing_task_id, language=language, cefr_level=cefr_level
@@ -142,8 +141,6 @@ class DraftService:
         await AIService.record_user_error(
             db, user_id, [card.pattern_code for card in analysis.cards]
         )
-        # Carryover (ADR 0002): counts only, and the text is available only
-        # here, so the word count is taken now. A clean Draft is still a row.
         db.add(
             FirstSubmissionStats(
                 user_id=user_id,
@@ -159,7 +156,6 @@ class DraftService:
             )
         )
         if draft.completed_at is not None:
-            # A clean First submission Completes the Draft: a Practice day.
             await PracticeService.record(db, user_id, language, now)
         await db.commit()
 
@@ -182,8 +178,6 @@ class DraftService:
         if draft.completed_at is not None:
             raise DraftCompletedException()
 
-        # The LLM loop runs without holding the row lock. The checks are
-        # repeated under the lock below.
         analysis = await AIService.analyze_text(
             text, cefr_level=draft.cefr_level, language=draft.language
         )
@@ -201,7 +195,6 @@ class DraftService:
         await AIService.record_user_error(db, user_id, list(Counter(lost).elements()))
 
         now = _now()
-        # Every Revision is a Practice day (learning plan L13).
         await PracticeService.record(db, user_id, draft.language, now)
         draft.repair_credits = new_credits
         draft.last_submitted_at = now
@@ -284,8 +277,6 @@ class DraftService:
         )
         return result
 
-    # -- internals -----------------------------------------------------------
-
     @staticmethod
     async def _get_owned(
         db: AsyncSession, user_id: int, draft_id: int, lock: bool = False
@@ -295,7 +286,6 @@ class DraftService:
             stmt = stmt.with_for_update().execution_options(populate_existing=True)
         draft = await db.scalar(stmt)
         if draft is None:
-            # Someone else's Draft is indistinguishable from a missing one.
             raise DraftNotFoundException()
         return draft
 

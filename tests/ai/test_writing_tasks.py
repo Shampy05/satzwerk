@@ -221,7 +221,6 @@ class TestLeakCheck:
         assert set(task_problems(task, targets)) == {"leak"}
 
     def test_word_bank_nouns_keep_their_article_for_gender_targets(self):
-        # L23: the article is always given; gender is retrieved on known nouns.
         targets = [PatternCode.ART_GEN, PatternCode.FR_GEN]
         assert "leak" not in task_problems(generated(targets), targets)
 
@@ -248,7 +247,6 @@ class TestJargonCheck:
         assert set(task_problems(task, targets)) == {"jargon"}
 
     def test_a_trigger_word_is_not_jargon(self):
-        # Only the English around *...* is checked.
         targets = [PatternCode.WO_VF, PatternCode.ART_GEN]
         task = generated(targets)
         task.requirements[0].text = "Give a reason, using *dass*."
@@ -271,7 +269,6 @@ class TestWritingTaskPrompt:
 
     @pytest.mark.parametrize("language", list(Language))
     def test_the_model_no_longer_sees_the_taxonomy(self, language: Language):
-        # It can't pick Target patterns it never sees (L24).
         prompt = get_writing_task_system_prompt(language)
         assert all(f"- {code} (" not in prompt for code in PatternCode)
 
@@ -351,7 +348,6 @@ class TestGenerateWritingTask:
             verified_user,
             {PatternCode.WO_VF: 3, PatternCode.ART_GEN: 2},
         )
-        # The model swaps in a code of its own; that is never stored.
         mock_llm.ainvoke = AsyncMock(
             side_effect=[
                 generated([PatternCode.WO_VF, PatternCode.KAS_GEN]),
@@ -418,7 +414,6 @@ class TestDraftLink:
             "writing_task_id": task.id,
         }
 
-        # A restart is another Draft answering the same task.
         for _ in range(2):
             response = await client.post(
                 "/ai/drafts", json=body, headers=auth(verified_user)
@@ -436,9 +431,9 @@ class TestDraftLink:
     @pytest.mark.parametrize(
         ("language", "target_level", "status"),
         [
-            ("de", "B1", 404),  # another learner's task
-            ("fr", "B1", 409),  # language differs
-            ("de", "A2", 409),  # CEFR level differs
+            ("de", "B1", 404),
+            ("fr", "B1", 409),
+            ("de", "A2", 409),
         ],
     )
     @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
@@ -468,7 +463,6 @@ class TestDraftLink:
 
         assert response.status_code == status
         assert response.json()["error"] == "domain_error"
-        # Rejected before any LLM call, and no Draft is created.
         mock_analyze.assert_not_called()
         assert await draft_task_ids(db_session) == []
 

@@ -92,7 +92,6 @@ async def claim_invite(db: AsyncSession, token: str, email: str) -> Invite:
         raise InvalidInviteException()
 
     if invite.email.lower() != email.lower():
-        # Never echo the invited address: the link may have been forwarded.
         raise InvalidInviteException(
             "This invite is for a different email address. "
             "Register with the address the invite was sent to."
@@ -102,7 +101,6 @@ async def claim_invite(db: AsyncSession, token: str, email: str) -> Invite:
 
 
 async def register_user(db: AsyncSession, user_data: UserRegister) -> tuple[User, str]:
-    # The Invite comes first, so without one nobody learns which accounts exist.
     invite = await claim_invite(db, user_data.invite_token, user_data.email)
 
     existing = await get_user_by_email_or_username(

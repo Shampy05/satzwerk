@@ -50,7 +50,6 @@ class TestRegistration:
         response1 = await client.post("/auth/register", json=payload)
         assert response1.status_code == 201
 
-        # A second, unused Invite for the same address still can't duplicate it.
         payload["invite_token"] = await make_invite("duplicate@example.com")
         response2 = await client.post("/auth/register", json=payload)
 
@@ -161,17 +160,6 @@ class TestVerifificationCode:
         assert user.is_verified is False
 
 
-# @auth_router.post(
-#     "/verify-code",
-#     response_model=VerifyCodeResponse,
-#     status_code=status.HTTP_200_OK,
-# )
-# async def verify_code(payload: VerifyCodeRequest, db: DbDep):
-#     await auth_service.verify_user_email(db, payload.identifier, payload.code)
-
-#     return VerifyCodeResponse(message="Account successfully verified.")
-
-
 class TestLogin:
     async def test_login_success(self, client: AsyncClient, verified_user: User):
         response = await client.post(
@@ -253,8 +241,6 @@ class TestForgotPassword:
 
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/html")
-        # The token sits in the URL: keep it out of Referer headers and caches,
-        # and load nothing from a third party on this page.
         assert response.headers["referrer-policy"] == "no-referrer"
         assert response.headers["cache-control"] == "no-store"
         assert "<script src" not in response.text

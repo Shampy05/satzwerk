@@ -24,7 +24,6 @@ ai_router = APIRouter(prefix="/ai", tags=["ai"])
 
 @ai_router.get("/demo", response_class=HTMLResponse)
 async def demo_ui():
-    # An invite link carries its token in this page's URL (?invite=...).
     return HTMLResponse(content=DEMO_HTML, headers={"Referrer-Policy": "no-referrer"})
 
 

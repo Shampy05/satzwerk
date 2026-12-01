@@ -22,8 +22,9 @@ add-dev: ## Add a dev dependency: make add-dev pkg=requests
 
 # ---- Code quality ----
 
-lint: ## Check code style and lint errors with ruff
+lint: ## Check code style, lint errors, and comment ban ratchet
 	uv run ruff check .
+	uv run python scripts/lint_no_comments.py
 
 format: ## Auto-format and auto-fix with ruff
 	uv run ruff format .

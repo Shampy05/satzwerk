@@ -17,11 +17,9 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    # Expand only: nullable, so the previous revision keeps working.
     op.add_column(
         "invites", sa.Column("used_at", sa.DateTime(timezone=True), nullable=True)
     )
-    # `src.auth.cli create-invite` makes Invites before any admin exists.
     op.alter_column("invites", "created_by", existing_type=sa.Integer(), nullable=True)
 
 

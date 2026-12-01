@@ -34,8 +34,6 @@ def compute_streak(days: Iterable[date], today: date) -> StreakResponse:
     def qualifies(day: date) -> bool:
         return per_week[_week_of(day)] >= DAYS_NEEDED
 
-    # Walk back a week at a time from last week; stepping by dates rather
-    # than week numbers handles ISO years with 52 or 53 weeks.
     streak = 0
     week = today - timedelta(weeks=1)
     while qualifies(week):

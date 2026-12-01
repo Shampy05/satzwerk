@@ -56,7 +56,6 @@ cache_lookups = meter.create_counter(
     description="Draft-analysis cache reads by result.",
 )
 
-# OTel GenAI semantic conventions (gen_ai.client.*), with the recommended buckets.
 llm_token_usage = meter.create_histogram(
     "gen_ai.client.token.usage",
     unit="{token}",

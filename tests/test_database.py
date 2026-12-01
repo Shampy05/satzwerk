@@ -15,5 +15,4 @@ def test_pool_defaults_fit_a_shared_small_postgres(monkeypatch):
         DATABASE_URL="postgresql+asyncpg://user:pw@db:5432/satzwerk",  # pyright: ignore[reportArgumentType]
         SECRET_KEY="test",
     )
-    # D13: 5 per instance × 2 instances stays under db-f1-micro's ~25 connections.
     assert (defaults.DB_POOL_SIZE, defaults.DB_MAX_OVERFLOW) == (5, 0)

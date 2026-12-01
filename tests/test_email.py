@@ -30,8 +30,6 @@ async def test_smtp_security_sets_tls_flags(
 
     message, *_ = smtp_send.call_args.args
     assert isinstance(message, EmailMessage)
-    # start_tls must be explicit: left as None, aiosmtplib upgrades whenever
-    # the server offers STARTTLS, so "none" would not mean none.
     assert smtp_send.call_args.kwargs["use_tls"] is use_tls
     assert smtp_send.call_args.kwargs["start_tls"] is start_tls
 

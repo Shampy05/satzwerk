@@ -38,13 +38,9 @@ from src.ai.service import AIService
 log = structlog.get_logger(__name__)
 
 TARGET_PATTERNS_PER_TASK = 2
-# The first generation plus up to 2 regenerations.
 MAX_GENERATIONS = 3
 WORD_BANK_MIN, WORD_BANK_MAX = 4, 6
 
-# Forms that give a Target pattern away, where code can see them (L23). Word
-# bank lemmas and Requirement trigger words (*...*) are both checked; anything
-# subtler is left to the prompt.
 _REFLEXIVE = re.compile(r"(^|\s)(sich|se|s['’])(\s|$|(?<=['’]))", re.IGNORECASE)
 _GOVERNED_PREPOSITION = re.compile(
     r"\S\s+(à|de|d['’]|an|auf|aus|bei|für|gegen|mit|nach|über|um|von|vor|zu)$",
@@ -63,8 +59,6 @@ _TARGET_FORM_LEAKS: dict[PatternCode, re.Pattern[str]] = {
     PatternCode.FR_GEN: _ARTICLE_FIRST,
 }
 _TRIGGER = re.compile(r"\*([^*\n]+)\*")
-# A Requirement says what to express; its Pattern name is shown beside it, so
-# grammar terms only turn it into a grammar exercise (L22).
 _JARGON = re.compile(
     r"\b(grammar|grammatical|article|gender|reflexive|pronominal|pronoun|determiner|"
     r"subjunctive|conjugat\w*|declen\w*|separable|subordinate|clause|participle|"
@@ -153,7 +147,6 @@ def _target_form_leaks(
     triggers = [m.strip() for r in task.requirements for m in _TRIGGER.findall(r.text)]
     leaks = []
     for text in [*lemmas, *triggers]:
-        # Word bank nouns always carry their article; only a trigger word may not.
         checks = [p for p in patterns if p is not _ARTICLE_FIRST or text in triggers]
         if any(p.search(text) for p in checks):
             leaks.append(f"'{text}'")
@@ -192,8 +185,6 @@ class WritingTaskService:
 
         labels = {"language": str(language), "cefr": str(cefr_level)}
         log.warning("writing_task.failed", attempts=MAX_GENERATIONS, **labels)
-        # A 422 AppException never reaches Sentry on its own, but it means the
-        # generator kept failing, so report it explicitly.
         sentry_sdk.capture_message(
             "Writing Task generation exhausted its attempts",
             level="warning",
@@ -267,7 +258,6 @@ class WritingTaskService:
             )
         )
         if task is None:
-            # Someone else's task is indistinguishable from a missing one.
             raise WritingTaskNotFoundException()
         if task.language != language:
             raise WritingTaskMismatchException("language")

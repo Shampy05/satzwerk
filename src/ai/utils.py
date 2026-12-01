@@ -1,8 +1,5 @@
 import re
 
-# A hypothesis marker hugs its content: `?zu den?`. Requiring non-space right
-# inside both '?'s keeps French spaced punctuation ("Tu viens ? Je…") from
-# being read as a marker.
 _HYPOTHESIS_MARKER = re.compile(r"(?<!\S)\?(?=[^\s.!?])[^.!?\n]*?(?<=\S)\?")
 
 
@@ -32,8 +29,6 @@ def locate_sentence(text: str, quote: str) -> int:
     return 0
 
 
-# A token counts as a word if it holds a letter or digit, so spaced French
-# punctuation ("Tu viens ?", "« Bonjour »") and stray dashes don't count.
 _HAS_LETTER_OR_DIGIT = re.compile(r"[^\W_]")
 
 

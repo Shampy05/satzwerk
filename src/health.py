@@ -11,7 +11,6 @@ from src.dependencies import DbDep
 
 health_router = APIRouter(prefix="/health", tags=["health"])
 
-# A hung dependency must fail the probe, not stall it.
 _CHECK_TIMEOUT_SECONDS = 2.0
 
 

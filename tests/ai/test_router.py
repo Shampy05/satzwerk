@@ -74,7 +74,7 @@ class TestErrorLedgerAndPrompts:
 
         assert first == second
         assert len(second.cards) == 1
-        assert mock_graph.ainvoke.call_count == 1  # second call hit Valkey
+        assert mock_graph.ainvoke.call_count == 1
 
     @patch("src.ai.service.graph")
     async def test_an_analyzer_version_bump_skips_the_old_cache(
@@ -92,7 +92,6 @@ class TestErrorLedgerAndPrompts:
         with patch("src.ai.service.ANALYZER_VERSION", ANALYZER_VERSION + 1):
             await AIService.analyze_text("Ich gehe.", cefr_level=CEFRLevel.B1)
 
-        # Otherwise old-version Cards would be recorded under the new version.
         assert mock_graph.ainvoke.call_count == 2
 
     @patch("src.ai.service.graph")
@@ -119,7 +118,6 @@ class TestErrorLedgerAndPrompts:
         verified_user.cefr_level = CEFRLevel.B1
         await db_session.commit()
 
-        # Record both German and French errors for the same user
         await AIService.record_user_error(
             db_session,
             verified_user.id,
@@ -128,7 +126,6 @@ class TestErrorLedgerAndPrompts:
 
         access_token, _ = create_tokens(subject=verified_user.id)
 
-        # Query German weaknesses -> only German codes
         res_de = await client.get(
             "/ai/weaknesses?language=de",
             headers={"Authorization": f"Bearer {access_token}"},
@@ -136,7 +133,6 @@ class TestErrorLedgerAndPrompts:
         assert res_de.status_code == 200
         assert res_de.json() == ["KAS-PREP"]
 
-        # Query French weaknesses -> only French codes
         res_fr = await client.get(
             "/ai/weaknesses?language=fr",
             headers={"Authorization": f"Bearer {access_token}"},

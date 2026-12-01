@@ -55,7 +55,6 @@ class AIService:
         cefr_level: CEFRLevel,
         language: Language = Language.DE,
     ) -> str:
-        # Versioned, so a bump never serves Cards made by an older Analyzer.
         digest = hashlib.sha256(text.strip().encode("utf-8")).hexdigest()
         return f"ai:draft:v{ANALYZER_VERSION}:{language}:{cefr_level}:{digest}"
 
@@ -116,8 +115,6 @@ class AIService:
                 if not analysis or not final_state.get("is_valid"):
                     analysis_failures.add(1, labels)
                     log.warning("analysis.failed", iterations=iterations, **labels)
-                    # A 422 AppException never reaches Sentry on its own, but it
-                    # means the LLM loop failed, so report it explicitly.
                     sentry_sdk.capture_message(
                         "Card generation exhausted AI_MAX_ITERATIONS",
                         level="warning",

@@ -5,8 +5,6 @@ import secrets
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 
-# Tests must not ship telemetry or errors anywhere. Env vars beat .env in
-# pydantic-settings, and this runs before src.config is first imported.
 for _var in (
     "OTEL_EXPORTER_OTLP_ENDPOINT",
     "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
@@ -28,8 +26,6 @@ from src.main import app
 
 valkey_client = valkey.Redis.from_url(settings.VALKEY_URL)
 
-# Optional in Settings (production has none), so tests that need the database
-# fail loudly below instead of quietly skipping.
 engine = (
     create_async_engine(settings.TEST_DATABASE_URL, echo=False, poolclass=NullPool)
     if settings.TEST_DATABASE_URL

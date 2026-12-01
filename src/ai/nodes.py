@@ -52,7 +52,6 @@ def deterministic_evaluator(state: State):
         for i, card in enumerate(analysis.cards, start=1):
             card_label = f"Card {i} ('{card.quote}')"
 
-            # Check 1: Verbatim Substring Check
             if card.quote not in state["draft"]:
                 failed_checks.append("verbatim")
                 critiques.append(
@@ -60,7 +59,6 @@ def deterministic_evaluator(state: State):
                     "exact characters from the learner's text."
                 )
 
-            # Check 2: Leak Check (L4 != L5)
             if card.correction.lower() in card.explanation.lower():
                 failed_checks.append("leak")
                 critiques.append(
@@ -68,7 +66,6 @@ def deterministic_evaluator(state: State):
                     "Rewrite that explanation without using that phrase."
                 )
 
-            # Check 3: No-Op Check (L5 != L2)
             if card.quote.strip() == card.correction.strip():
                 failed_checks.append("noop")
                 critiques.append(
@@ -76,7 +73,6 @@ def deterministic_evaluator(state: State):
                     "If there is an error, the correction must differ from the quote."
                 )
 
-            # Check 4: Language Taxonomy Check
             card_lang = TAXONOMY[card.pattern_code]["language"]
             if card_lang != expected_language:
                 failed_checks.append("language")
@@ -85,9 +81,6 @@ def deterministic_evaluator(state: State):
                     f"but the draft language is '{expected_language}'. Choose a valid '{expected_language}' pattern code."
                 )
 
-        # Check 5: Confirmed hypotheses (invariant 9). Only a phrase the learner
-        # wrapped in ?...? can be confirmed, and never one a Card flags: a wrong
-        # form shown as "confirmed correct" teaches the error.
         marked = {_squash(m) for m in hypothesis_markers(state["draft"])}
         for hypothesis in analysis.confirmed_hypotheses:
             phrase = _squash(hypothesis)
@@ -117,9 +110,6 @@ def deterministic_evaluator(state: State):
                     "correct."
                 )
 
-        # Check 6: Vocabulary gaps (invariant 10). No other Card may rewrite the
-        # words a word-choice Card quotes: it is either a second Card for the same
-        # Error or one that depends on the gap's gender or form.
         word_choice = WORD_CHOICE_CODE[expected_language]
         gaps = [
             (i, card.quote.strip())

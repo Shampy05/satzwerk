@@ -34,13 +34,11 @@ _LANGUAGE_HYPOTHESIS_EXAMPLES: dict[Language, tuple[str, str]] = {
 }
 
 
-# Loanwords that are standard in each language, so never Vocabulary gaps (L25).
 _LANGUAGE_LOANWORD_EXAMPLES: dict[Language, str] = {
     Language.DE: "'das Handy', 'der Computer', 'das Team'",
     Language.FR: "'le week-end', 'le parking', 'le sandwich'",
 }
 
-# A Vocabulary gap example: (draft, gap, word, wrong quote, wrong correction).
 _LANGUAGE_GAP_EXAMPLES: dict[Language, tuple[str, str, str, str, str]] = {
     Language.DE: (
         "Ich habe einen parrot.",
@@ -58,8 +56,6 @@ _LANGUAGE_GAP_EXAMPLES: dict[Language, tuple[str, str, str, str, str]] = {
     ),
 }
 
-# How Word bank nouns show their gender, and how to write a Requirement for
-# common kinds of Pattern (L22, L23).
 _LANGUAGE_TASK_EXAMPLES: dict[Language, tuple[str, str]] = {
     Language.DE: (
         "with der/die/das (e.g. 'der Nachbar', 'das Paket')",
@@ -195,7 +191,6 @@ def get_writing_task_system_prompt(language: Language = Language.DE) -> str:
     )
 
 
-# Backward-compatible constants for German defaults
 SYSTEM_PROMPT = get_system_prompt(Language.DE)
 CRITIC_SYSTEM_PROMPT = get_critic_system_prompt(Language.DE)
 WRITING_TASK_SYSTEM_PROMPT = get_writing_task_system_prompt(Language.DE)

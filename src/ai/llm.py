@@ -6,8 +6,6 @@ from src.ai.metrics import LLMMetricsLogger
 from src.ai.schema import Analysis, SemanticEvaluation, WritingTask
 from src.config import settings
 
-# Silently drop parameters not supported by the model (e.g. reasoning_effort on
-# non-reasoning models, or a temperature other than 1 on reasoning models).
 litellm.drop_params = True
 
 if not any(isinstance(cb, LLMMetricsLogger) for cb in litellm.callbacks):
@@ -20,7 +18,6 @@ def _normalize_model(model: str, default_provider: str = "openai") -> str:
 
 
 def _deployment(name: str, model: str) -> dict:
-    # Temperature 1 is the only value a reasoning model accepts while reasoning.
     return {
         "model_name": name,
         "litellm_params": {

@@ -35,7 +35,6 @@ FOLDER_UID = "satzwerk"
 FOLDER_TITLE = "Satzwerk"
 CONTACT_POINT = "satzwerk-email"
 
-# Datasource uids the repo files use (the lgtm defaults) -> Grafana Cloud names.
 LOCAL_UIDS = {"prometheus": "grafanacloud-prom", "loki": "grafanacloud-logs"}
 DS_TYPES = {"prometheus": "prometheus", "loki": "loki"}
 
@@ -85,7 +84,7 @@ def _remap(node: Any, mapping: dict[str, str]) -> Any:
     """Rewrite datasource uids anywhere in a dashboard or rule."""
     if isinstance(node, dict):
         out = {k: _remap(v, mapping) for k, v in node.items()}
-        if out.get("uid") in mapping and "type" in out:  # {"type":..., "uid":...}
+        if out.get("uid") in mapping and "type" in out:
             out["uid"] = mapping[out["uid"]]
         if out.get("datasourceUid") in mapping:
             out["datasourceUid"] = mapping[out["datasourceUid"]]
@@ -183,9 +182,6 @@ def push_route(client: httpx.Client) -> None:
         },
     }
     tree["routes"] = [route, *routes]
-    # Cloud's stock default contact point has no addresses, so alerts outside
-    # the Satzwerk folder (e.g. Synthetic Monitoring) would fire silently.
-    # Only replace that stock default; a receiver you chose yourself is kept.
     if tree.get("receiver") in (None, "", "empty", "grafana-default-email"):
         tree["receiver"] = CONTACT_POINT
     client.put("/api/v1/provisioning/policies", json=tree).raise_for_status()

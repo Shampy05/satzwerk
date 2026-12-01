@@ -6,8 +6,6 @@ from src.config import settings
 
 
 async def _send(message: EmailMessage) -> None:
-    # start_tls is always explicit: left as None, aiosmtplib upgrades whenever
-    # the server offers STARTTLS, so "none" would not mean none.
     await aiosmtplib.send(
         message,
         hostname=settings.SMTP_HOST,

@@ -37,8 +37,6 @@ class WritingTask(Base):
     cefr_level: Mapped[CEFRLevel] = mapped_column(String(5))
     scenario: Mapped[str] = mapped_column(Text)
     target_patterns: Mapped[list[PatternCode]] = mapped_column(ARRAY(String(20)))
-    # Null on tasks generated before Task lengths, Requirements and Word banks
-    # (learning plan L21-L23).
     task_length: Mapped[TaskLength | None] = mapped_column(String(10))
     requirements: Mapped[list[dict[str, str]] | None] = mapped_column(JSONB)
     word_bank: Mapped[list[dict[str, str]] | None] = mapped_column(JSONB)
@@ -56,16 +54,11 @@ class Draft(Base):
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
-    # Fixed by the First submission; every Revision inherits them.
     language: Mapped[Language] = mapped_column(String(5))
     cefr_level: Mapped[CEFRLevel] = mapped_column(String(5))
-    # The Writing Task this Draft answers; None for a free Draft. Checked at
-    # the First submission to share the Draft's user, language and level.
     writing_task_id: Mapped[int | None] = mapped_column(
         ForeignKey("writing_tasks.id", ondelete="SET NULL"), index=True, default=None
     )
-    # Repairs already credited to the Error Ledger, per pattern code. Each
-    # Revision applies only the difference from this (ADR 0001).
     repair_credits: Mapped[dict[str, int]] = mapped_column(
         JSONB, default=dict, server_default=text("'{}'::jsonb")
     )
@@ -135,14 +128,11 @@ class FirstSubmissionStats(Base):
     cefr_level: Mapped[CEFRLevel] = mapped_column(String(5))
     submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     word_count: Mapped[int] = mapped_column(Integer)
-    # Errors per pattern code, every Card counted (untreatable codes and wrong
-    # hypotheses included); `{}` for a clean Draft, which is still a row.
     error_counts: Mapped[dict[str, int]] = mapped_column(JSONB)
     analyzer_version: Mapped[int] = mapped_column(Integer)
     answers_writing_task: Mapped[bool] = mapped_column(Boolean)
 
     __table_args__ = (
-        # One learner, one language, the last N weeks (learning plan L7, L11).
         Index(
             "ix_first_submission_stats_user_language_time",
             "user_id",
