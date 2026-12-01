@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import PostgresDsn
+from pydantic import Field, PostgresDsn
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     VALKEY_URL: str = "valkey://localhost:6379"
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
+    BCRYPT_ROUNDS: int = Field(default=12, ge=4, le=31)
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     OTP_EXPIRATION_SECONDS: int = 900

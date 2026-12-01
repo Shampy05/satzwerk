@@ -11,10 +11,12 @@ for _var in (
     "SENTRY_DSN",
 ):
     os.environ[_var] = ""
+os.environ["BCRYPT_ROUNDS"] = "4"
 
 import pytest
 import valkey.asyncio as valkey
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -45,22 +47,43 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
             item.add_marker(pytest.mark.service)
 
 
+_schema_ready = False
+
+
+async def _create_schema() -> None:
+    """Builds the tables once per run, from scratch in case a crashed run left some."""
+    global _schema_ready
+    if _schema_ready:
+        return
+    if engine is None:
+        pytest.fail("Set TEST_DATABASE_URL to run tests that use the database.")
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+        await conn.run_sync(Base.metadata.create_all)
+    _schema_ready = True
+
+
+@pytest.fixture(scope="session", autouse=True)
+async def drop_schema():
+    yield
+    if _schema_ready and engine is not None:
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.drop_all)
+
+
 @pytest.fixture(autouse=True)
 async def setup_database(request: pytest.FixtureRequest):
     if not (_DB_FIXTURES & set(request.fixturenames)):
         yield
         return
 
-    if engine is None:
-        pytest.fail("Set TEST_DATABASE_URL to run tests that use the database.")
-
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-
+    await _create_schema()
     yield
 
+    assert engine is not None
+    tables = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables)
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+        await conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
 
 
 @pytest.fixture(autouse=True)
