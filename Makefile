@@ -95,3 +95,6 @@ mail-stop: ## Stop the mailpit container
 
 test: ## Run the pytest suite
 	uv run pytest
+
+coverage: ## Report test coverage of src/ (a report, not a gate)
+	uv run pytest --cov --cov-report=term-missing:skip-covered
