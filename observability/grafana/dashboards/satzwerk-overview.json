@@ -361,6 +361,72 @@
       ]
     },
     {
+      "type": "timeseries",
+      "title": "Writing Task rejections by check",
+      "description": "Generated Writing Tasks that failed a deterministic task check and were regenerated: requirements, word_bank, empty, leak (a Word bank lemma or trigger gives a Target pattern's form away), jargon (grammar terms in a Requirement). Three rejections in a row fail the request with a 422.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "id": 16,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 26
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (check) (increase(satzwerk_writing_task_rejections_total{job=\"satzwerk-api\"}[$__rate_interval]))",
+          "legendFormat": "{{check}}"
+        }
+      ]
+    },
+    {
+      "type": "logs",
+      "title": "Writing Task rejections and failures",
+      "description": "Expand a line for its checks, the grammar terms that tripped the jargon check, the Target patterns and the Text type. writing_task.failed means all three generations were rejected.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "id": 17,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 26
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{service_name=\"satzwerk-api\"} |~ \"writing_task\\\\.(rejected|failed)\"",
+          "legendFormat": ""
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending"
+      }
+    },
+    {
       "type": "stat",
       "title": "Spend, last 24h",
       "description": "Alert: > $5 over a rolling 24h. Priced by LiteLLM; models missing from its price map are not counted.",
@@ -373,7 +439,7 @@
         "h": 8,
         "w": 6,
         "x": 0,
-        "y": 26
+        "y": 34
       },
       "fieldConfig": {
         "defaults": {
@@ -434,7 +500,7 @@
         "h": 8,
         "w": 18,
         "x": 6,
-        "y": 26
+        "y": 34
       },
       "fieldConfig": {
         "defaults": {
@@ -468,7 +534,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 34
+        "y": 42
       },
       "id": 12,
       "panels": []
@@ -486,7 +552,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 35
+        "y": 43
       },
       "targets": [
         {
