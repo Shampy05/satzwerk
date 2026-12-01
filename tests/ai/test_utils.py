@@ -5,6 +5,8 @@ shifts every carryover rate, so each case is pinned.
 """
 
 import pytest
+from hypothesis import assume, given
+from hypothesis import strategies as st
 
 from src.ai.constants import PatternCode
 from src.ai.schema import Card
@@ -14,6 +16,7 @@ from src.ai.utils import (
     leaked_words,
     locate_sentence,
     split_sentences,
+    words,
 )
 
 
@@ -128,3 +131,77 @@ def test_an_added_word_is_matched_as_a_whole_word():
 )
 def test_count_words(text: str, expected: int):
     assert count_words(text) == expected
+
+
+_word = st.text(st.characters(categories=["L"]), min_size=1, max_size=8)
+_end = st.sampled_from([".", "!", "?", " ?", "\u00a0?", "\u202f?"])
+_gap = st.sampled_from([" ", "  ", "\n", " \n "])
+
+
+@st.composite
+def _sentence(draw: st.DrawFn) -> str:
+    """Words ending in . ! or ?, sometimes with a ?marker? that isn't the last word."""
+    ws = draw(st.lists(_word, min_size=1, max_size=6))
+    if len(ws) > 1 and draw(st.booleans()):
+        start = draw(st.integers(0, len(ws) - 2))
+        stop = draw(st.integers(start + 1, len(ws) - 1))
+        ws = [*ws[:start], "?" + " ".join(ws[start:stop]) + "?", *ws[stop:]]
+    return " ".join(ws) + draw(_end)
+
+
+@st.composite
+def _draft(draw: st.DrawFn) -> list[str]:
+    return draw(st.lists(_sentence(), min_size=1, max_size=5))
+
+
+class TestSentenceProperties:
+    @pytest.mark.invariant(9)
+    @given(sentences=_draft(), gap=_gap)
+    def test_split_sentences_returns_the_sentences_it_was_built_from(
+        self, sentences: list[str], gap: str
+    ):
+        assert split_sentences(gap.join(sentences)) == sentences
+
+    @pytest.mark.invariant(5)
+    @given(sentences=_draft(), gap=_gap, data=st.data())
+    def test_locate_sentence_finds_the_sentence_a_quote_comes_from(
+        self, sentences: list[str], gap: str, data: st.DataObject
+    ):
+        i = data.draw(st.integers(0, len(sentences) - 1))
+        sentence = sentences[i]
+        start = data.draw(st.integers(0, len(sentence) - 1))
+        quote = sentence[start : data.draw(st.integers(start + 1, len(sentence)))]
+        assume(not any(quote in earlier for earlier in sentences[:i]))
+
+        assert locate_sentence(gap.join(sentences), quote) == i
+
+
+_vocab = st.sampled_from(["weil", "ich", "bin", "müde", "zum", "zu", "dem", "Haus"])
+_phrase = st.lists(_vocab, min_size=1, max_size=5).map(" ".join)
+
+
+class TestLeakProperties:
+    @pytest.mark.invariant(2)
+    @given(quote=_phrase, correction=_phrase, explanation=_phrase)
+    def test_only_the_corrections_words_can_leak(
+        self, quote: str, correction: str, explanation: str
+    ):
+        allowed = {*words(correction), " ".join(words(correction)), correction}
+        assert set(leaked_words(quote, correction, explanation)) <= allowed
+
+    @pytest.mark.invariant(2)
+    @given(quote=_phrase, correction=_phrase, data=st.data())
+    def test_every_added_word_in_the_explanation_is_reported(
+        self, quote: str, correction: str, data: st.DataObject
+    ):
+        added = [w for w in words(correction) if w not in words(quote)]
+        assume(added)
+        word = data.draw(st.sampled_from(added))
+
+        assert word in leaked_words(quote, correction, f"Think about {word} here.")
+
+    @given(quote=_phrase, correction=_phrase)
+    def test_an_explanation_sharing_no_word_with_the_correction_leaks_nothing(
+        self, quote: str, correction: str
+    ):
+        assert leaked_words(quote, correction, "Look at the verb position.") == []

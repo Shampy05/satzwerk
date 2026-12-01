@@ -8,6 +8,8 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from httpx import AsyncClient
+from hypothesis import given
+from hypothesis import strategies as st
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -354,3 +356,30 @@ def test_sunday_and_the_next_monday_are_different_weeks():
     days = [date(2026, 11, 27), date(2026, 11, 28), date(2026, 11, 29)]
     assert compute_streak(days, MONDAY).streak_weeks == 1
     assert compute_streak(days, MONDAY).practice_days_this_week == 0
+
+
+_days = st.lists(st.dates(date(2025, 6, 1), TODAY), max_size=40)
+_this_week = st.lists(st.dates(MONDAY, TODAY), max_size=3)
+
+
+class TestStreakProperties:
+    @given(days=_days, more=_this_week)
+    def test_practising_this_week_never_lowers_the_streak(
+        self, days: list[date], more: list[date]
+    ):
+        before = compute_streak(days, TODAY).streak_weeks
+        assert compute_streak(days + more, TODAY).streak_weeks >= before
+
+    @given(days=_days)
+    def test_order_and_repeats_do_not_matter(self, days: list[date]):
+        assert compute_streak(days * 2, TODAY) == compute_streak(
+            sorted(days, reverse=True), TODAY
+        )
+
+    @given(days=_days)
+    def test_the_streak_never_exceeds_the_qualifying_weeks(self, days: list[date]):
+        weeks = {d.isocalendar()[:2] for d in days}
+        qualifying = [
+            w for w in weeks if sum(d.isocalendar()[:2] == w for d in set(days)) >= 3
+        ]
+        assert compute_streak(days, TODAY).streak_weeks <= len(qualifying)

@@ -16,6 +16,7 @@ os.environ["BCRYPT_ROUNDS"] = "4"
 import pytest
 import valkey.asyncio as valkey
 from httpx import ASGITransport, AsyncClient
+from hypothesis import settings as hypothesis_settings
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -25,6 +26,9 @@ from src.auth.security import hash_password
 from src.config import settings
 from src.database import Base, get_db
 from src.main import app
+
+hypothesis_settings.register_profile("satzwerk", deadline=None)
+hypothesis_settings.load_profile("satzwerk")
 
 valkey_client = valkey.Redis.from_url(settings.VALKEY_URL)
 

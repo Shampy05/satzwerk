@@ -5,6 +5,8 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from httpx import AsyncClient
+from hypothesis import given
+from hypothesis import strategies as st
 from sqlalchemy import String, Text, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -71,6 +73,45 @@ class TestComputeRepairCredits:
 
     def test_more_errors_than_the_first_submission_clamps_at_zero(self):
         assert compute_repair_credits({"WO-V2": 1}, {"WO-V2": 3}, {}) == {}
+
+
+_counts = st.dictionaries(
+    st.sampled_from(["WO-V2", "WO-VF", "KAS-PREP"]), st.integers(0, 6)
+)
+
+
+class TestRepairCreditProperties:
+    @given(first=_counts, latest=_counts, forfeits=_counts)
+    def test_credits_never_exceed_what_the_first_submission_recorded(
+        self, first: dict[str, int], latest: dict[str, int], forfeits: dict[str, int]
+    ):
+        credits = compute_repair_credits(first, latest, forfeits)
+        assert all(0 < n <= first[code] for code, n in credits.items())
+
+    @given(first=_counts, latest=_counts, forfeits=_counts, extra=_counts)
+    def test_more_errors_or_forfeits_never_earn_more(
+        self,
+        first: dict[str, int],
+        latest: dict[str, int],
+        forfeits: dict[str, int],
+        extra: dict[str, int],
+    ):
+        def more(counts: dict[str, int]) -> dict[str, int]:
+            return {c: counts.get(c, 0) + extra.get(c, 0) for c in counts | extra}
+
+        credits = compute_repair_credits(first, latest, forfeits)
+        for worse in (
+            compute_repair_credits(first, more(latest), forfeits),
+            compute_repair_credits(first, latest, more(forfeits)),
+        ):
+            assert all(worse.get(c, 0) <= credits.get(c, 0) for c in first)
+
+    @given(first=_counts)
+    def test_fixing_everything_unrevealed_repairs_every_error(
+        self, first: dict[str, int]
+    ):
+        expected = {code: n for code, n in first.items() if n}
+        assert compute_repair_credits(first, {}, {}) == expected
 
 
 class TestCountForfeits:
