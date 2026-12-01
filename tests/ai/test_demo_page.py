@@ -105,3 +105,24 @@ async def test_static_mount_does_not_serve_source(demo_client: AsyncClient):
         response = await demo_client.get(path)
         assert response.status_code == 404
         assert "cache-control" not in response.headers
+
+
+def test_draft_textarea_starts_empty_with_collapsed_example_trigger():
+    match = re.search(
+        r'<textarea[^>]*id="draftInput"[^>]*>(.*?)</textarea>',
+        DEMO_HTML,
+        flags=re.DOTALL,
+    )
+    assert match is not None
+    assert match.group(1) == ""
+    assert 'id="examplesToggleBtn"' in DEMO_HTML
+    assert 'aria-controls="examplesTray"' in DEMO_HTML
+    assert re.search(r'id="examplesTray"[^>]*class="[^"]*\bhidden\b', DEMO_HTML)
+
+
+def test_revision_dims_cards_and_studio_guards_state_loss():
+    assert "resultsSection.classList.add('is-checking')" in DEMO_HTML
+    assert "STUDIO_KEY_PREFIX = 'satzwerk.studio.'" in DEMO_HTML
+    assert 'id="confirmModal"' in DEMO_HTML
+    assert 'role="alertdialog"' in DEMO_HTML
+    assert 'onclick="confirmStartOver()"' in DEMO_HTML

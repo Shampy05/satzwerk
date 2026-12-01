@@ -402,13 +402,91 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     .notice-error { border: 1px solid var(--alert-edge); background: var(--alert-wash); color: var(--alert-ink); }
     .notice-info { border: 1px solid var(--stem-border); background: var(--margin-wash); color: var(--notebook-ink); }
     button { -webkit-tap-highlight-color: transparent; }
+    .is-checking {
+      opacity: .55;
+      pointer-events: none;
+      transition: opacity .15s;
+    }
+    .example-trigger {
+      padding: 6px 10px;
+      border-radius: var(--r-tile);
+      color: var(--lichen-grey);
+      font-size: 12px;
+      font-weight: 500;
+      transition: background .15s, color .15s;
+    }
+    .example-trigger[aria-expanded="true"] {
+      background: var(--leaf-wash);
+      color: var(--fir-ink);
+    }
+    .example-chip {
+      padding: 6px 10px;
+      border: 1px solid var(--stem-border);
+      border-radius: var(--r-tile);
+      background: var(--page-white);
+      color: var(--bark-ink);
+      font-size: 12px;
+      font-weight: 500;
+      transition: background .15s, color .15s;
+    }
+    .confirm-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: color-mix(in srgb, var(--notebook-ink) 32%, transparent);
+    }
+    .confirm-backdrop.hidden { display: none; }
+    .confirm-dialog {
+      width: 100%;
+      max-width: 400px;
+      padding: 22px;
+      border: 1px solid var(--stem-border);
+      border-radius: var(--r-card);
+      background: var(--page-white);
+      box-shadow: 0 18px 55px #213b2c0d, 0 2px 8px #213b2c05;
+    }
+    .confirm-title {
+      color: var(--notebook-ink);
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.5;
+    }
+    .confirm-body {
+      margin-top: 6px;
+      color: var(--lichen-grey);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .confirm-actions {
+      margin-top: 20px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .confirm-primary {
+      min-height: 40px;
+      padding: 0 16px;
+      border-radius: var(--r-control);
+      background: var(--fir-ink);
+      color: var(--page-white);
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 4px 10px #254b3c1c;
+      transition: background .15s;
+    }
     button:focus-visible, input:focus-visible, textarea:focus-visible, [data-rung]:focus-visible {
       outline: 3px solid var(--focus-moss);
       outline-offset: 3px;
     }
     @media (hover: hover) {
       .account-btn:hover, .quiet-btn:hover, #promptBtn:hover { background: var(--leaf-wash); }
-      .auth-primary:hover, #analyzeBtn:hover { background: var(--fir-ink-deep); }
+      .example-trigger:hover, .example-chip:hover { background: var(--leaf-wash); color: var(--fir-ink); }
+      .auth-primary:hover, #analyzeBtn:hover, .confirm-primary:hover { background: var(--fir-ink-deep); }
       .auth-link:hover { text-decoration-color: var(--fir-ink); }
       .card-tool:hover { background: var(--sage-paper); color: var(--notebook-ink); }
       .rung-reveal:hover { background: var(--rule-line); color: var(--notebook-ink); }
@@ -418,7 +496,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     @media (max-width: 640px), (pointer: coarse) {
       .lang-btn, .cefr-btn { min-height: 44px; padding-left: 12px; padding-right: 12px; font-size: 13px; }
       .length-switch button { min-height: 44px; padding: 0 12px; font-size: 13px; }
-      .account-btn, .quiet-btn, .streak-badge { min-height: 44px; }
+      .account-btn, .quiet-btn, .streak-badge, .confirm-primary { min-height: 44px; }
       .account-avatar { width: 34px; height: 34px; }
       #analyzeBtn, #promptBtn, #cardsContainer button, #revisionBanner button,
       main > div:nth-child(2) > div:last-child button { min-height: 44px; }
@@ -436,8 +514,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       main > div:nth-child(2) > div:first-child { padding: 16px 18px; }
       main > div:nth-child(2) > div:nth-child(4) { padding: 20px 19px; }
       main > div:nth-child(2) > div:last-child { padding: 14px 18px; flex-direction: column; align-items: stretch; }
-      .draft-examples { gap: 0; }
-      .draft-examples button { padding-left: 6px; padding-right: 6px; }
+      .draft-examples { gap: 6px; }
+      .confirm-actions > button { flex: 1 1 auto; justify-content: center; }
       .task-controls { width: 100%; }
       .task-controls > * { flex: 1 1 auto; }
       .length-switch button { flex: 1; }
@@ -554,7 +632,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         <button type="button" onclick="selectLanguage('de')" data-lang="de" aria-pressed="true" class="lang-btn px-2.5 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm">German</button>
         <button type="button" onclick="selectLanguage('fr')" data-lang="fr" aria-pressed="false" class="lang-btn px-2.5 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900">French</button>
       </div>
-      <select id="languageSelect" onchange="onLanguageChange()" class="sr-only" aria-hidden="true" tabindex="-1">
+      <select id="languageSelect" onchange="selectLanguage(this.value)" class="sr-only" aria-hidden="true" tabindex="-1">
         <option value="de" selected>de</option>
         <option value="fr">fr</option>
       </select>
@@ -569,7 +647,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         </div>
         <span id="levelStatus" class="level-help" aria-live="polite">For feedback and new Writing Tasks</span>
       </div>
-      <select id="cefrSelect" onchange="onLevelChange()" class="sr-only" aria-hidden="true" tabindex="-1">
+      <select id="cefrSelect" onchange="selectCefr(this.value)" class="sr-only" aria-hidden="true" tabindex="-1">
         <option value="A1">A1</option>
         <option value="A2">A2</option>
         <option value="B1" selected>B1</option>
@@ -666,7 +744,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         </span>
         <button
           type="button"
-          onclick="resetDraftAttempt()"
+          onclick="confirmStartOver()"
           class="banner-link text-xs shrink-0"
         >
           Start over
@@ -680,20 +758,32 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
           lang="de"
           spellcheck="false"
           autocapitalize="off"
+          oninput="onDraftInput()"
           onkeydown="handleEditorKeydown(event)"
-          class="w-full bg-transparent text-base sm:text-[17px] text-zinc-900 leading-relaxed placeholder-zinc-400 focus:outline-none resize-y"
+          class="w-full bg-transparent focus:outline-none resize-y"
           placeholder="Write a sentence or short paragraph..."
-        >Ich gehe ?zu den? Bahnhof, weil ich habe keine Zeit.</textarea>
+        ></textarea>
       </div>
 
       <div id="confirmedBanner" class="confirmed-banner hidden mx-5 mb-4"></div>
 
       <div class="px-5 py-3 bg-zinc-50/50 border-t border-zinc-100 flex items-center justify-between flex-wrap gap-3">
-        <div class="draft-examples flex items-center gap-1.5 flex-wrap">
-          <span class="text-xs text-lichen-grey mr-1">Try:</span>
-          <button type="button" onclick="setExample(1)" class="text-xs px-2 py-1 rounded-md text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/50 transition">Example 1</button>
-          <button type="button" onclick="setExample(2)" class="text-xs px-2 py-1 rounded-md text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/50 transition">?Unsure? words</button>
-          <button type="button" onclick="setExample(3)" class="text-xs px-2 py-1 rounded-md text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/50 transition">Clean sentence</button>
+        <div id="examplesWrap" class="draft-examples flex items-center gap-1.5 flex-wrap" onkeydown="handleExamplesKeydown(event)">
+          <button
+            id="examplesToggleBtn"
+            type="button"
+            onclick="toggleExamples()"
+            aria-expanded="false"
+            aria-controls="examplesTray"
+            class="example-trigger"
+          >
+            Try an example
+          </button>
+          <div id="examplesTray" class="hidden flex items-center gap-1.5 flex-wrap" role="group" aria-label="Example Drafts">
+            <button type="button" onclick="setExample(1)" class="example-chip">Example 1</button>
+            <button type="button" onclick="setExample(2)" class="example-chip">?Unsure? words</button>
+            <button type="button" onclick="setExample(3)" class="example-chip">Clean sentence</button>
+          </div>
         </div>
 
         <div class="draft-actions flex items-center gap-2.5 ml-auto">
@@ -729,6 +819,24 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     </div>
 
   </main>
+  </div>
+
+  <div id="confirmModal" class="confirm-backdrop hidden" onclick="handleConfirmBackdrop(event)">
+    <div
+      class="confirm-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirmTitle"
+      aria-describedby="confirmMessage"
+      onkeydown="handleConfirmKeydown(event)"
+    >
+      <h2 id="confirmTitle" class="confirm-title"></h2>
+      <p id="confirmMessage" class="confirm-body"></p>
+      <div class="confirm-actions">
+        <button id="confirmCancelBtn" type="button" onclick="resolveConfirm(false)" class="quiet-btn">Keep writing</button>
+        <button id="confirmAcceptBtn" type="button" onclick="resolveConfirm(true)" class="confirm-primary">Discard</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -795,24 +903,35 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
 
     let attemptNumber = 1;
     let analyzing = false;
+    let analyzeController = null;
     let draftEpoch = 0;
     const revealing = new Set();
     let isRevision = false;
     let draftId = null;
+    let draftCompleted = false;
+    let currentConfirmedHypotheses = [];
     let writingTask = null;
+    let currentLanguage = 'de';
+    let currentCefr = 'B1';
+    let storageAvailable = true;
     const TASK_LENGTH_KEY = 'satzwerk.taskLength';
     const TASK_LENGTH_SENTENCES = { short: '2–3', medium: '4–6', long: '8–12' };
     let taskLength = 'short';
 
     const SESSION_KEY = 'satzwerk.session';
     const INVITE_KEY = 'satzwerk.invite';
+    const STUDIO_KEY_PREFIX = 'satzwerk.studio.';
+    const LAST_USER_ID_KEY = 'satzwerk.lastUserId';
 
     let session = loadSession();
     let account = null;
     let lastUserId = null;
+    let restoredUserId = null;
     let pendingSignIn = null;
     let inviteToken = takeInviteFromUrl();
     let refreshing = null;
+    let confirmPending = null;
+    let confirmOpener = null;
 
     class SessionExpired extends Error {}
 
@@ -904,12 +1023,20 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       return errorMessage(data, fallback);
     }
 
-    async function api(path, { method = 'GET', body, timeout } = {}) {
+    async function api(path, { method = 'GET', body, timeout, signal } = {}) {
       const send = async () => {
         const headers = { 'Content-Type': 'application/json' };
         if (session) headers['Authorization'] = `Bearer ${session.access}`;
-        const controller = timeout ? new AbortController() : null;
-        const timer = controller ? setTimeout(() => controller.abort(), timeout) : null;
+        const controller = (timeout || signal) ? new AbortController() : null;
+        let timedOutByTimer = false;
+        const onAbort = () => controller.abort();
+        if (signal && controller) {
+          if (signal.aborted) controller.abort();
+          else signal.addEventListener('abort', onAbort, { once: true });
+        }
+        const timer = (timeout && controller)
+          ? setTimeout(() => { timedOutByTimer = true; controller.abort(); }, timeout)
+          : null;
         try {
           return await fetch(path, {
             method,
@@ -918,7 +1045,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
             signal: controller ? controller.signal : undefined
           });
         } catch (err) {
-          if (controller && controller.signal.aborted) {
+          if (timedOutByTimer) {
             const timedOut = new Error(TIMEOUT_MESSAGE);
             timedOut.name = 'TimeoutError';
             throw timedOut;
@@ -926,6 +1053,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
           throw err;
         } finally {
           if (timer) clearTimeout(timer);
+          if (signal && controller) signal.removeEventListener('abort', onAbort);
         }
       };
       let res = await send();
@@ -1084,20 +1212,217 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       });
     }
 
+    function askConfirm({ title, message, confirmLabel, cancelLabel = 'Keep writing' }) {
+      if (confirmPending) {
+        const prev = confirmPending;
+        confirmPending = null;
+        prev(false);
+      }
+      confirmOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+      const acceptBtn = document.getElementById('confirmAcceptBtn');
+      cancelBtn.textContent = cancelLabel;
+      acceptBtn.textContent = confirmLabel;
+      document.getElementById('confirmModal').classList.remove('hidden');
+      cancelBtn.focus();
+      return new Promise(resolve => {
+        confirmPending = resolve;
+      });
+    }
+
+    function resolveConfirm(accepted) {
+      const modal = document.getElementById('confirmModal');
+      if (modal.classList.contains('hidden') && !confirmPending) return;
+      modal.classList.add('hidden');
+      const resolve = confirmPending;
+      confirmPending = null;
+      const opener = confirmOpener;
+      confirmOpener = null;
+      if (opener && opener.isConnected) opener.focus();
+      if (resolve) resolve(Boolean(accepted));
+    }
+
+    function handleConfirmBackdrop(event) {
+      if (event.target === event.currentTarget) resolveConfirm(false);
+    }
+
+    function handleConfirmKeydown(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        resolveConfirm(false);
+        return;
+      }
+      if (event.key === 'Tab') {
+        const cancelBtn = document.getElementById('confirmCancelBtn');
+        const acceptBtn = document.getElementById('confirmAcceptBtn');
+        if (event.shiftKey && document.activeElement === cancelBtn) {
+          event.preventDefault();
+          acceptBtn.focus();
+        } else if (!event.shiftKey && document.activeElement === acceptBtn) {
+          event.preventDefault();
+          cancelBtn.focus();
+        }
+      }
+    }
+
+    function studioStorageKey(userId) {
+      return userId ? `${STUDIO_KEY_PREFIX}${userId}` : null;
+    }
+
+    function loadLastUserId() {
+      try {
+        const raw = localStorage.getItem(LAST_USER_ID_KEY);
+        const parsed = raw ? Number(raw) : NaN;
+        return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+      } catch { return null; }
+    }
+
+    function saveLastUserId(userId) {
+      try {
+        if (userId) localStorage.setItem(LAST_USER_ID_KEY, String(userId));
+        else localStorage.removeItem(LAST_USER_ID_KEY);
+      } catch {}
+    }
+
+    function loadStudioState(userId) {
+      const key = studioStorageKey(userId);
+      if (!key) return null;
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key) || 'null');
+        return parsed && typeof parsed === 'object' ? parsed : null;
+      } catch { return null; }
+    }
+
+    function saveStudioState() {
+      const targetUserId = (account && account.id) || restoredUserId;
+      const key = studioStorageKey(targetUserId);
+      if (!key) return;
+      const rawText = document.getElementById('draftInput').value;
+      const payload = {
+        v: 1,
+        language: currentLanguage,
+        cefrLevel: currentCefr,
+        draftText: draftCompleted ? '' : rawText,
+        writingTask: writingTask ? {
+          id: writingTask.id,
+          language: writingTask.language,
+          cefr_level: writingTask.cefr_level,
+          scenario: writingTask.scenario,
+          requirements: writingTask.requirements || [],
+          word_bank: writingTask.word_bank || []
+        } : null,
+        revision: isRevision && draftId !== null ? {
+          draftId,
+          attemptNumber,
+          cards: window._lastCards || [],
+          confirmedHypotheses: currentConfirmedHypotheses
+        } : null
+      };
+      try {
+        localStorage.setItem(key, JSON.stringify(payload));
+        storageAvailable = true;
+      } catch {
+        storageAvailable = false;
+      }
+    }
+
+    function clearSavedDraftForUser(userId) {
+      const key = studioStorageKey(userId);
+      if (!key) return;
+      try {
+        localStorage.setItem(key, JSON.stringify({
+          v: 1,
+          language: currentLanguage,
+          cefrLevel: currentCefr,
+          draftText: '',
+          writingTask: null,
+          revision: null
+        }));
+      } catch {}
+    }
+
+    function hasUnsentDraft() {
+      return Boolean(document.getElementById('draftInput').value.trim()) && !draftCompleted;
+    }
+
+    function hasActiveWork() {
+      return isRevision || hasUnsentDraft();
+    }
+
+    function setExamplesOpen(open) {
+      const tray = document.getElementById('examplesTray');
+      const btn = document.getElementById('examplesToggleBtn');
+      tray.classList.toggle('hidden', !open);
+      btn.setAttribute('aria-expanded', String(Boolean(open)));
+    }
+
+    function toggleExamples() {
+      const tray = document.getElementById('examplesTray');
+      const nextOpen = tray.classList.contains('hidden');
+      setExamplesOpen(nextOpen);
+      if (nextOpen) {
+        const firstChip = tray.querySelector('button');
+        if (firstChip) firstChip.focus();
+      }
+    }
+
+    function handleExamplesKeydown(event) {
+      if (event.key === 'Escape' && !document.getElementById('examplesTray').classList.contains('hidden')) {
+        event.preventDefault();
+        setExamplesOpen(false);
+        document.getElementById('examplesToggleBtn').focus();
+      }
+    }
+
+    function updateExamplesVisibility() {
+      const isEmpty = !document.getElementById('draftInput').value.trim() && !isRevision;
+      const wrap = document.getElementById('examplesWrap');
+      if (!isEmpty) setExamplesOpen(false);
+      wrap.classList.toggle('hidden', !isEmpty);
+    }
+
+    function onDraftInput() {
+      draftCompleted = false;
+      updateExamplesVisibility();
+      saveStudioState();
+    }
+
+    window.addEventListener('beforeunload', event => {
+      if (!storageAvailable && hasActiveWork()) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    });
+
     async function startStudio() {
-      showView('studio');
+      const cachedUserId = loadLastUserId();
+      if (cachedUserId && restoredUserId !== cachedUserId) {
+        restoreStudioForUser(cachedUserId);
+      } else if (!restoredUserId) {
+        updateExamplesVisibility();
+      }
+      if (cachedUserId) showView('studio');
       try {
         const res = await api('/auth/me');
         const data = await readJson(res);
         if (!res.ok) throw new Error(errorMessage(data, "Couldn't load your account."));
-        if (lastUserId !== null && lastUserId !== data.id) resetStudio();
         account = data;
+        saveLastUserId(data.id);
+        if (lastUserId !== data.id && restoredUserId !== data.id) {
+          restoreStudioForUser(data.id);
+        }
         lastUserId = data.id;
+        restoredUserId = data.id;
+        showView('studio');
+        saveStudioState();
         renderAccount();
         fetchWeaknesses();
         fetchStreak();
       } catch (err) {
         if (err instanceof SessionExpired) return;
+        if (!cachedUserId) throw err;
         document.getElementById('ledgerBadges').innerHTML = `<span class="inline-error">${escapeHtml(err.message)}</span>`;
       }
     }
@@ -1143,15 +1468,81 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById('drawerEmail').textContent = account ? account.email : '';
     }
 
-    function resetStudio() {
+    function clearStudioDOM() {
+      applyLanguageUI('de');
+      applyCefrUI('B1');
       clearWritingTask();
-      document.getElementById('promptLevelNote').classList.add('hidden');
       document.getElementById('ledgerBadges').innerHTML = '';
-      setExample(1);
+      document.getElementById('draftInput').value = '';
+      draftCompleted = false;
+      setExamplesOpen(false);
+      resetDraftAttempt();
+      updateExamplesVisibility();
+    }
+
+    function restoreStudioForUser(userId) {
+      const saved = loadStudioState(userId);
+      const lang = saved && (saved.language === 'de' || saved.language === 'fr') ? saved.language : 'de';
+      const level = saved && ['A1', 'A2', 'B1', 'B2'].includes(saved.cefrLevel) ? saved.cefrLevel : 'B1';
+      const text = saved && typeof saved.draftText === 'string' ? saved.draftText : '';
+      const rawTask = saved && saved.writingTask;
+      const validTask = rawTask
+        && typeof rawTask.id === 'number'
+        && rawTask.language === lang
+        && ['A1', 'A2', 'B1', 'B2'].includes(rawTask.cefr_level)
+        && typeof rawTask.scenario === 'string'
+        ? {
+            id: rawTask.id,
+            language: rawTask.language,
+            cefr_level: rawTask.cefr_level,
+            scenario: rawTask.scenario,
+            requirements: Array.isArray(rawTask.requirements) ? rawTask.requirements : [],
+            word_bank: Array.isArray(rawTask.word_bank) ? rawTask.word_bank : []
+          }
+        : null;
+      const rawRev = saved && saved.revision;
+      const validRev = rawRev
+        && typeof rawRev.draftId === 'number'
+        && typeof rawRev.attemptNumber === 'number'
+        && rawRev.attemptNumber >= 2
+        && Array.isArray(rawRev.cards)
+        && rawRev.cards.length > 0
+        ? rawRev
+        : null;
+
+      applyLanguageUI(lang);
+      applyCefrUI(level);
+      writingTask = validTask;
+      renderWritingTask(writingTask);
+      document.getElementById('draftInput').value = text;
+      draftCompleted = false;
+      setExamplesOpen(false);
+      document.getElementById('noticeBanner').classList.add('hidden');
+
+      if (validRev) {
+        if (analyzeController) {
+          analyzeController.abort();
+          analyzeController = null;
+        }
+        draftEpoch += 1;
+        draftId = validRev.draftId;
+        attemptNumber = validRev.attemptNumber;
+        isRevision = true;
+        updateAttemptUI();
+        const confirmed = Array.isArray(validRev.confirmedHypotheses) ? validRev.confirmedHypotheses : [];
+        renderConfirmedHypotheses(confirmed, lang);
+        renderCards(validRev.cards, lang);
+      } else {
+        resetDraftAttempt();
+      }
+      updateExamplesVisibility();
+      restoredUserId = userId;
     }
 
     function endSession(message) {
+      resolveConfirm(false);
       saveSession(null);
+      saveLastUserId(null);
       account = null;
       renderAccount();
       renderStreak(null);
@@ -1159,9 +1550,24 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       showAuth('signin', message);
     }
 
-    function signOut() {
-      resetStudio();
+    async function signOut() {
+      if (hasActiveWork()) {
+        const ok = await askConfirm({
+          title: 'Log out?',
+          message: isRevision
+            ? 'Logging out clears your current Draft and Revision progress from this browser.'
+            : 'Logging out clears your unsent Draft from this browser.',
+          confirmLabel: 'Log out',
+          cancelLabel: isRevision ? 'Keep revising' : 'Keep writing'
+        });
+        if (!ok) return;
+      }
+      const userIdToClear = (account && account.id) || lastUserId || restoredUserId;
+      clearSavedDraftForUser(userIdToClear);
+      saveLastUserId(null);
+      clearStudioDOM();
       lastUserId = null;
+      restoredUserId = null;
       endSession(null);
     }
 
@@ -1170,6 +1576,9 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       const next = loadSession();
       if (!next && session) {
         session = null;
+        clearStudioDOM();
+        lastUserId = null;
+        restoredUserId = null;
         endSession('You signed out in another tab.');
       } else if (next && !session) {
         session = next;
@@ -1188,37 +1597,93 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         .replace(/'/g, '&#39;');
     }
 
-    function selectLanguage(lang) {
-      document.getElementById('languageSelect').value = lang;
+    function applyLanguageUI(lang) {
+      const validLang = lang === 'fr' ? 'fr' : 'de';
+      currentLanguage = validLang;
+      document.getElementById('languageSelect').value = validLang;
+      document.getElementById('draftInput').lang = validLang;
       document.querySelectorAll('.lang-btn').forEach(btn => {
-        const selected = btn.getAttribute('data-lang') === lang;
+        const selected = btn.getAttribute('data-lang') === validLang;
         btn.className = selected
           ? "lang-btn px-2.5 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm"
           : "lang-btn px-2.5 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900";
         btn.setAttribute('aria-pressed', String(selected));
       });
-      onLanguageChange();
     }
 
-    function onLanguageChange() {
-      document.getElementById('draftInput').lang = document.getElementById('languageSelect').value;
+    async function selectLanguage(lang) {
+      const targetLang = lang === 'fr' ? 'fr' : 'de';
+      if (targetLang === currentLanguage) {
+        document.getElementById('languageSelect').value = currentLanguage;
+        return;
+      }
+      document.getElementById('languageSelect').value = currentLanguage;
+      const hasTaskToLose = Boolean(writingTask) && !draftCompleted;
+      if (hasActiveWork() || hasTaskToLose) {
+        const langName = targetLang === 'fr' ? 'French' : 'German';
+        const message = isRevision
+          ? 'Switching languages clears your current Draft, Revision progress, and Cards.'
+          : (hasUnsentDraft() && writingTask
+            ? 'Switching languages clears your current Draft and Writing Task.'
+            : (hasUnsentDraft()
+              ? 'Switching languages clears your current Draft.'
+              : 'Switching languages clears your current Writing Task.'));
+        const ok = await askConfirm({
+          title: `Switch to ${langName}?`,
+          message,
+          confirmLabel: `Switch to ${langName}`,
+          cancelLabel: isRevision ? 'Keep revising' : 'Keep writing'
+        });
+        if (!ok) return;
+      }
+      applyLanguageUI(targetLang);
+      document.getElementById('draftInput').value = '';
+      draftCompleted = false;
+      setExamplesOpen(false);
       clearWritingTask();
-      setExample(1);
+      resetDraftAttempt();
+      updateExamplesVisibility();
+      saveStudioState();
       if (account) fetchWeaknesses();
     }
 
-    function selectCefr(level) {
-      document.getElementById('cefrSelect').value = level;
+    function updatePromptLevelNote() {
+      const promptNote = document.getElementById('promptLevelNote');
+      if (writingTask && writingTask.cefr_level !== currentCefr && !document.getElementById('promptBox').classList.contains('hidden')) {
+        promptNote.textContent = `This Writing Task was created for ${writingTask.cefr_level}, so a ${currentCefr} draft won't count as answering it. Choose “New Writing Task” to get one for ${currentCefr}.`;
+        promptNote.classList.remove('hidden');
+      } else {
+        promptNote.classList.add('hidden');
+      }
+    }
+
+    function applyCefrUI(level) {
+      const validLevel = ['A1', 'A2', 'B1', 'B2'].includes(level) ? level : 'B1';
+      currentCefr = validLevel;
+      document.getElementById('cefrSelect').value = validLevel;
       document.querySelectorAll('.cefr-btn').forEach(btn => {
-        if (btn.getAttribute('data-cefr') === level) {
-          btn.className = "cefr-btn px-2 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm";
-          btn.setAttribute('aria-pressed', 'true');
-        } else {
-          btn.className = "cefr-btn px-2 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900";
-          btn.setAttribute('aria-pressed', 'false');
-        }
+        const selected = btn.getAttribute('data-cefr') === validLevel;
+        btn.className = selected
+          ? "cefr-btn px-2 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm"
+          : "cefr-btn px-2 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900";
+        btn.setAttribute('aria-pressed', String(selected));
       });
-      onLevelChange();
+      document.getElementById('levelStatus').textContent = `Level ${validLevel} · feedback & new Writing Tasks`;
+      updatePromptLevelNote();
+    }
+
+    function selectCefr(level) {
+      if (!['A1', 'A2', 'B1', 'B2'].includes(level)) {
+        document.getElementById('cefrSelect').value = currentCefr;
+        return;
+      }
+      if (level === currentCefr) {
+        document.getElementById('cefrSelect').value = currentCefr;
+        return;
+      }
+      applyCefrUI(level);
+      saveStudioState();
+      if (account) fetchWeaknesses();
     }
 
     function setDrawerOpen(open) {
@@ -1268,38 +1733,61 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function resetDraftAttempt() {
+      if (analyzeController) {
+        analyzeController.abort();
+        analyzeController = null;
+      }
       draftEpoch += 1;
+      analyzing = false;
       attemptNumber = 1;
       isRevision = false;
       draftId = null;
+      currentConfirmedHypotheses = [];
       window._lastCards = [];
+      document.getElementById('analyzeBtn').disabled = false;
+      document.getElementById('btnSpinner').classList.add('hidden');
+      document.getElementById('statusIndicator').classList.add('hidden');
       updateAttemptUI();
-      document.getElementById('resultsSection').classList.add('hidden');
+      const resultsSection = document.getElementById('resultsSection');
+      resultsSection.classList.add('hidden');
+      resultsSection.classList.remove('is-checking');
+      resultsSection.removeAttribute('aria-busy');
+      document.getElementById('cardsContainer').innerHTML = '';
       document.getElementById('noticeBanner').classList.add('hidden');
-      document.getElementById('confirmedBanner').classList.add('hidden');
+      const confirmedBanner = document.getElementById('confirmedBanner');
+      confirmedBanner.classList.add('hidden');
+      confirmedBanner.classList.remove('is-checking');
+      confirmedBanner.innerHTML = '';
     }
 
-    function onLevelChange() {
-      const level = document.getElementById('cefrSelect').value;
-      document.getElementById('levelStatus').textContent = `Level ${level} · feedback & new Writing Tasks`;
-      const promptNote = document.getElementById('promptLevelNote');
-      if (writingTask && writingTask.cefr_level !== level && !document.getElementById('promptBox').classList.contains('hidden')) {
-        promptNote.textContent = `This Writing Task was created for ${writingTask.cefr_level}, so a ${level} draft won't count as answering it. Choose “New Writing Task” to get one for ${level}.`;
-        promptNote.classList.remove('hidden');
-      } else {
-        promptNote.classList.add('hidden');
+    async function confirmStartOver() {
+      if (hasActiveWork()) {
+        const ok = await askConfirm({
+          title: 'Start over?',
+          message: 'Starting over clears your current Draft and Cards so you can begin a new Draft.',
+          confirmLabel: 'Start over',
+          cancelLabel: 'Keep revising'
+        });
+        if (!ok) return;
       }
-      if (account) fetchWeaknesses();
+      document.getElementById('draftInput').value = '';
+      draftCompleted = false;
+      setExamplesOpen(false);
+      resetDraftAttempt();
+      updateExamplesVisibility();
+      saveStudioState();
+      document.getElementById('draftInput').focus();
     }
 
     async function fetchWeaknesses() {
-      const lang = document.getElementById('languageSelect').value;
+      const lang = currentLanguage;
       const ledgerBadges = document.getElementById('ledgerBadges');
 
       try {
         const res = await api(`/ai/weaknesses?language=${encodeURIComponent(lang)}`);
         const codes = await readJson(res);
         if (!res.ok) throw new Error(errorMessage(codes, "Couldn't load your Error Ledger."));
+        if (lang !== currentLanguage) return;
         if (!codes.length) {
           ledgerBadges.innerHTML = `<span>No recorded ${lang.toUpperCase()} errors yet</span>`;
           return;
@@ -1314,15 +1802,44 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       }
     }
 
+    function renderWritingTask(task) {
+      const promptBox = document.getElementById('promptBox');
+      const promptText = document.getElementById('promptText');
+      document.getElementById('taskError').classList.add('hidden');
+      if (!task) {
+        promptText.textContent = '';
+        renderTaskDetails([], []);
+        document.getElementById('promptLevelNote').classList.add('hidden');
+        promptBox.classList.add('hidden');
+        return;
+      }
+      setEmphasisedText(promptText, task.scenario, task.language);
+      renderTaskDetails(task.requirements || [], task.word_bank || [], task.language);
+      promptBox.classList.remove('hidden');
+      updatePromptLevelNote();
+    }
+
     async function generatePrompt() {
+      if (analyzing) return;
+      if (hasActiveWork()) {
+        const ok = await askConfirm({
+          title: 'New Writing Task?',
+          message: isRevision
+            ? 'Generating a new Writing Task clears your current Draft and Cards.'
+            : 'Generating a new Writing Task clears your current Draft.',
+          confirmLabel: 'New Writing Task',
+          cancelLabel: isRevision ? 'Keep revising' : 'Keep writing'
+        });
+        if (!ok) return;
+      }
+
       const btn = document.getElementById('promptBtn');
       const spinner = document.getElementById('promptSpinner');
       const btnText = document.getElementById('promptBtnText');
       const promptBox = document.getElementById('promptBox');
       const promptText = document.getElementById('promptText');
-      const level = document.getElementById('cefrSelect').value;
-      const lang = document.getElementById('languageSelect').value;
-
+      const level = currentCefr;
+      const lang = currentLanguage;
       const taskError = document.getElementById('taskError');
 
       btn.disabled = true;
@@ -1343,15 +1860,23 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
             ? "Satzwerk couldn't write a usable Writing Task just now. Try again in a moment."
             : statusMessage(res.status, data, SERVER_MESSAGE));
         }
-        if (data.language !== document.getElementById('languageSelect').value) return;
+        if (data.language !== currentLanguage) return;
 
-        writingTask = { id: data.id, language: data.language, cefr_level: data.cefr_level };
-        setEmphasisedText(promptText, data.scenario, data.language);
-        renderTaskDetails(data.requirements || [], data.word_bank || [], data.language);
-        promptBox.classList.remove('hidden');
-        document.getElementById('promptLevelNote').classList.add('hidden');
-
+        writingTask = {
+          id: data.id,
+          language: data.language,
+          cefr_level: data.cefr_level,
+          scenario: data.scenario,
+          requirements: data.requirements || [],
+          word_bank: data.word_bank || []
+        };
+        renderWritingTask(writingTask);
+        document.getElementById('draftInput').value = '';
+        draftCompleted = false;
+        setExamplesOpen(false);
         resetDraftAttempt();
+        updateExamplesVisibility();
+        saveStudioState();
         announce(`New Writing Task: ${promptText.textContent}`);
       } catch (err) {
         if (err instanceof SessionExpired) return;
@@ -1414,10 +1939,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
 
     function clearWritingTask() {
       writingTask = null;
-      document.getElementById('promptText').textContent = '';
-      renderTaskDetails([], []);
-      document.getElementById('taskError').classList.add('hidden');
-      document.getElementById('promptBox').classList.add('hidden');
+      renderWritingTask(null);
       document.getElementById('promptBtnText').textContent = 'New Writing Task';
     }
 
@@ -1431,14 +1953,32 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById('lengthHint').textContent = `Next task: ${name}, ${TASK_LENGTH_SENTENCES[taskLength]} sentences`;
     }
 
-    function setExample(num) {
-      const lang = document.getElementById('languageSelect').value;
-      const set = EXAMPLES[lang] || EXAMPLES.de;
-      document.getElementById('draftInput').value = set[num] || set[1];
+    async function setExample(num) {
+      const input = document.getElementById('draftInput');
+      const set = EXAMPLES[currentLanguage] || EXAMPLES.de;
+      const nextText = set[num] || set[1];
+      if (Boolean(input.value.trim()) || isRevision) {
+        const ok = await askConfirm({
+          title: 'Replace current Draft?',
+          message: isRevision
+            ? 'Loading an example clears your current Draft and Cards.'
+            : 'Loading an example replaces the Draft currently in the editor.',
+          confirmLabel: 'Load example',
+          cancelLabel: isRevision ? 'Keep revising' : 'Keep Draft'
+        });
+        if (!ok) return;
+      }
+      input.value = nextText;
+      draftCompleted = false;
+      setExamplesOpen(false);
       resetDraftAttempt();
+      updateExamplesVisibility();
+      saveStudioState();
+      input.focus();
     }
 
     function focusCardQuote(idx) {
+      if (analyzing) return;
       if (window._lastCards && window._lastCards[idx]) {
         focusQuoteInDraft(window._lastCards[idx].quote);
       }
@@ -1453,6 +1993,111 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       }
     }
 
+    function renderConfirmedHypotheses(hypotheses, lang) {
+      const confirmedBanner = document.getElementById('confirmedBanner');
+      currentConfirmedHypotheses = Array.isArray(hypotheses) ? hypotheses : [];
+      if (currentConfirmedHypotheses.length > 0) {
+        const pills = currentConfirmedHypotheses.map(
+          h => `<code lang="${escapeHtml(lang)}" class="hypothesis-pill learner-text">&#10003; ${escapeHtml(h)}</code>`
+        ).join(' ');
+        confirmedBanner.innerHTML = `Confirmed correct: ${pills}`;
+        confirmedBanner.classList.remove('hidden');
+      } else {
+        confirmedBanner.innerHTML = '';
+        confirmedBanner.classList.add('hidden');
+      }
+      return confirmedBanner.classList.contains('hidden') ? '' : confirmedBanner.textContent;
+    }
+
+    function renderCards(cards, lang) {
+      const resultsSection = document.getElementById('resultsSection');
+      const cardsContainer = document.getElementById('cardsContainer');
+      const cardCount = document.getElementById('cardCount');
+      cardsContainer.innerHTML = '';
+      cardCount.textContent = `${cards.length} ${cards.length === 1 ? 'issue' : 'issues'} found`;
+      resultsSection.classList.remove('hidden');
+      window._lastCards = cards;
+      const draftLang = escapeHtml(lang);
+
+      cards.forEach((card, idx) => {
+        const meta = TAXONOMY_DESCRIPTIONS[card.pattern_code] || { name: card.pattern_code, cefr: "?", summary: "" };
+        const cardEl = document.createElement('div');
+        cardEl.className = "card space-y-3.5";
+
+        cardEl.innerHTML = `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-3">
+              <span class="card-sentence">Sentence ${card.sentence_index + 1}</span>
+              <button
+                type="button"
+                onclick="focusCardQuote(${idx})"
+                class="card-tool shrink-0 -mr-2.5"
+              >
+                Highlight in text
+              </button>
+            </div>
+            <div class="card-quote">
+              &ldquo;<span class="error-underline learner-text" lang="${draftLang}">${escapeHtml(card.quote)}</span>&rdquo;
+            </div>
+          </div>
+
+          <div id="rung3-${idx}" data-rung tabindex="-1" role="group" aria-label="Grammar category" class="hidden-rung rung-category space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2 min-w-0 flex-wrap">
+                <span class="code-badge">${escapeHtml(card.pattern_code)}</span>
+                <span class="text-sm font-medium text-notebook-ink">${escapeHtml(meta.name)}</span>
+              </div>
+              <button
+                type="button"
+                id="btnRung4-${idx}"
+                onclick="revealRung(${idx}, 4)"
+                aria-controls="rung4-${idx}"
+                class="rung-reveal px-2.5 py-1"
+              >
+                Show Explanation &rarr;
+              </button>
+            </div>
+            <p class="text-xs text-lichen-grey">${escapeHtml(meta.summary)}</p>
+          </div>
+
+          <div id="rung4-${idx}" data-rung tabindex="-1" role="group" aria-label="Explanation" class="hidden-rung rung-explanation space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="rung-label">Explanation</span>
+              <button
+                type="button"
+                id="btnRung5-${idx}"
+                onclick="revealRung(${idx}, 5)"
+                aria-controls="rung5-${idx}"
+                class="rung-answer-link aria-busy:opacity-60 aria-busy:cursor-progress"
+              >
+                Show Answer &rarr;
+              </button>
+            </div>
+            <p class="text-sm text-notebook-ink leading-relaxed">${escapeHtml(card.explanation)}</p>
+            <p id="rung5Error-${idx}" class="hidden inline-error"></p>
+          </div>
+
+          <div id="rung5-${idx}" data-rung tabindex="-1" role="group" aria-label="Correction" class="hidden-rung rung-correction flex flex-wrap items-center justify-between gap-2">
+            <span class="rung-label shrink-0">Correction</span>
+            <span id="correction-${idx}" lang="${draftLang}" class="rung-correction-text learner-text min-w-0 font-mono text-sm font-medium"></span>
+          </div>
+
+          <div id="initialBtnBox-${idx}" class="pt-1">
+            <button
+              type="button"
+              onclick="revealRung(${idx}, 3)"
+              aria-controls="rung3-${idx}"
+              class="rung-reveal px-3 py-1.5"
+            >
+              Show Grammar Category &rarr;
+            </button>
+          </div>
+        `;
+
+        cardsContainer.appendChild(cardEl);
+      });
+    }
+
     async function analyzeDraft() {
       if (analyzing) return;
       const input = document.getElementById('draftInput');
@@ -1463,8 +2108,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         return;
       }
 
-      const level = document.getElementById('cefrSelect').value;
-      const lang = document.getElementById('languageSelect').value;
+      const level = currentCefr;
+      const lang = currentLanguage;
       const btn = document.getElementById('analyzeBtn');
       const btnText = document.getElementById('btnText');
       const spinner = document.getElementById('btnSpinner');
@@ -1476,6 +2121,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       const statusIndicator = document.getElementById('statusIndicator');
       const epoch = draftEpoch;
       const wasRevision = draftId !== null;
+      const controller = new AbortController();
+      analyzeController = controller;
 
       analyzing = true;
       btn.disabled = true;
@@ -1483,9 +2130,15 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       spinner.classList.remove('hidden');
       statusIndicator.classList.remove('hidden');
       notice.classList.add('hidden');
-      confirmedBanner.classList.add('hidden');
-      resultsSection.classList.add('hidden');
-      cardsContainer.innerHTML = '';
+      if (wasRevision) {
+        resultsSection.classList.add('is-checking');
+        resultsSection.setAttribute('aria-busy', 'true');
+        confirmedBanner.classList.add('is-checking');
+      } else {
+        confirmedBanner.classList.add('hidden');
+        resultsSection.classList.add('hidden');
+        cardsContainer.innerHTML = '';
+      }
       announce(document.getElementById('statusText').textContent);
 
       try {
@@ -1495,7 +2148,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
           ? { text: text, target_level: level, language: lang, writing_task_id: answersTask ? writingTask.id : null }
           : { text: text };
 
-        const response = await api(url, { method: 'POST', body, timeout: LLM_TIMEOUT_MS });
+        const response = await api(url, { method: 'POST', body, timeout: LLM_TIMEOUT_MS, signal: controller.signal });
 
         const data = await readJson(response);
         if (epoch !== draftEpoch) return;
@@ -1504,11 +2157,19 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
             attemptNumber = 1;
             isRevision = false;
             draftId = null;
+            currentConfirmedHypotheses = [];
             window._lastCards = [];
+            resultsSection.classList.add('hidden');
+            cardsContainer.innerHTML = '';
+            confirmedBanner.classList.add('hidden');
+            confirmedBanner.innerHTML = '';
+            updateExamplesVisibility();
+            saveStudioState();
             throw new Error('This Draft is already Completed or has expired, so your next check starts a new Draft.');
           }
           if (!wasRevision && data && data.field === 'writing_task_id') {
             clearWritingTask();
+            saveStudioState();
             throw new Error('That Writing Task is no longer available. Check your text again to submit it on its own, or choose New Writing Task.');
           }
           if (response.status === 422) {
@@ -1520,16 +2181,11 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         fetchWeaknesses();
         fetchStreak();
 
-        if (data.confirmed_hypotheses && data.confirmed_hypotheses.length > 0) {
-          const pills = data.confirmed_hypotheses.map(
-            h => `<code lang="${escapeHtml(lang)}" class="hypothesis-pill learner-text">&#10003; ${escapeHtml(h)}</code>`
-          ).join(' ');
-          confirmedBanner.innerHTML = `Confirmed correct: ${pills}`;
-          confirmedBanner.classList.remove('hidden');
-        }
-        const confirmedText = confirmedBanner.classList.contains('hidden') ? '' : confirmedBanner.textContent;
+        const confirmedText = renderConfirmedHypotheses(data.confirmed_hypotheses || [], lang);
 
         if (data.completed || !data.cards || data.cards.length === 0) {
+          resultsSection.classList.add('hidden');
+          cardsContainer.innerHTML = '';
           notice.className = "notice notice-success";
           notice.innerHTML = isRevision
             ? `<strong>All fixed in Revision ${attemptNumber - 1}!</strong> Great job correcting your draft.`
@@ -1538,107 +2194,35 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
           attemptNumber = 1;
           isRevision = false;
           draftId = null;
+          draftCompleted = true;
           window._lastCards = [];
           updateAttemptUI();
+          updateExamplesVisibility();
+          saveStudioState();
           return;
         }
 
         draftId = data.draft_id;
         attemptNumber += 1;
         isRevision = true;
+        draftCompleted = false;
         updateAttemptUI();
-
-        cardCount.textContent = `${data.cards.length} ${data.cards.length === 1 ? 'issue' : 'issues'} found`;
-        resultsSection.classList.remove('hidden');
-
-        window._lastCards = data.cards;
-        const draftLang = escapeHtml(lang);
-
-        data.cards.forEach((card, idx) => {
-          const meta = TAXONOMY_DESCRIPTIONS[card.pattern_code] || { name: card.pattern_code, cefr: "?", summary: "" };
-          const cardEl = document.createElement('div');
-          cardEl.className = "card space-y-3.5";
-
-          cardEl.innerHTML = `
-            <div class="space-y-1">
-              <div class="flex items-center justify-between gap-3">
-                <span class="card-sentence">Sentence ${card.sentence_index + 1}</span>
-                <button
-                  type="button"
-                  onclick="focusCardQuote(${idx})"
-                  class="card-tool shrink-0 -mr-2.5"
-                >
-                  Highlight in text
-                </button>
-              </div>
-              <div class="card-quote">
-                &ldquo;<span class="error-underline learner-text" lang="${draftLang}">${escapeHtml(card.quote)}</span>&rdquo;
-              </div>
-            </div>
-
-            <div id="rung3-${idx}" data-rung tabindex="-1" role="group" aria-label="Grammar category" class="hidden-rung rung-category space-y-2">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div class="flex items-center gap-2 min-w-0 flex-wrap">
-                  <span class="code-badge">${escapeHtml(card.pattern_code)}</span>
-                  <span class="text-sm font-medium text-notebook-ink">${escapeHtml(meta.name)}</span>
-                </div>
-                <button
-                  type="button"
-                  id="btnRung4-${idx}"
-                  onclick="revealRung(${idx}, 4)"
-                  aria-controls="rung4-${idx}"
-                  class="rung-reveal px-2.5 py-1"
-                >
-                  Show Explanation &rarr;
-                </button>
-              </div>
-              <p class="text-xs text-lichen-grey">${escapeHtml(meta.summary)}</p>
-            </div>
-
-            <div id="rung4-${idx}" data-rung tabindex="-1" role="group" aria-label="Explanation" class="hidden-rung rung-explanation space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="rung-label">Explanation</span>
-                <button
-                  type="button"
-                  id="btnRung5-${idx}"
-                  onclick="revealRung(${idx}, 5)"
-                  aria-controls="rung5-${idx}"
-                  class="rung-answer-link aria-busy:opacity-60 aria-busy:cursor-progress"
-                >
-                  Show Answer &rarr;
-                </button>
-              </div>
-              <p class="text-sm text-notebook-ink leading-relaxed">${escapeHtml(card.explanation)}</p>
-              <p id="rung5Error-${idx}" class="hidden inline-error"></p>
-            </div>
-
-            <div id="rung5-${idx}" data-rung tabindex="-1" role="group" aria-label="Correction" class="hidden-rung rung-correction flex flex-wrap items-center justify-between gap-2">
-              <span class="rung-label shrink-0">Correction</span>
-              <span id="correction-${idx}" lang="${draftLang}" class="rung-correction-text learner-text min-w-0 font-mono text-sm font-medium"></span>
-            </div>
-
-            <div id="initialBtnBox-${idx}" class="pt-1">
-              <button
-                type="button"
-                onclick="revealRung(${idx}, 3)"
-                aria-controls="rung3-${idx}"
-                class="rung-reveal px-3 py-1.5"
-              >
-                Show Grammar Category &rarr;
-              </button>
-            </div>
-          `;
-
-          cardsContainer.appendChild(cardEl);
-        });
+        renderCards(data.cards, lang);
+        updateExamplesVisibility();
+        saveStudioState();
 
         announce([confirmedText, `${cardCount.textContent}.`].filter(Boolean).join(' '));
       } catch (err) {
         if (err instanceof SessionExpired || epoch !== draftEpoch) return;
         showNotice(friendlyError(err), 'error');
       } finally {
+        if (epoch !== draftEpoch) return;
+        if (analyzeController === controller) analyzeController = null;
         analyzing = false;
         btn.disabled = false;
+        resultsSection.classList.remove('is-checking');
+        resultsSection.removeAttribute('aria-busy');
+        confirmedBanner.classList.remove('is-checking');
         updateAttemptUI();
         spinner.classList.add('hidden');
         statusIndicator.classList.add('hidden');
@@ -1646,6 +2230,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     async function revealRung(cardIdx, rungNumber) {
+      if (analyzing) return;
       const rungEl = document.getElementById(`rung${rungNumber}-${cardIdx}`);
       if (!rungEl || !rungEl.classList.contains('hidden-rung')) return;
       if (rungNumber === 5) {

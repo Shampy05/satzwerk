@@ -73,6 +73,23 @@ _Avoid_: hint, rule hint, grammar hint
 The target form for one Error (L5).
 _Avoid_: answer, rewrite, fix
 
+## Analysis
+
+**Analyzer**:
+The pipeline that turns one Submission's text into Cards.
+_Avoid_: grader, checker
+
+**Check**:
+One rule an Analyzer result must pass before its Cards are shown: either exact (decided by code) or judged (decided by a second model).
+_Avoid_: validator, guard
+
+**Critique**:
+What a failed Check reports back to the Analyzer so it can try again; the learner never sees it.
+_Avoid_: feedback (feedback means Cards)
+
+**Degraded analysis**:
+Cards served after every exact Check passed but a judged Check still objected when the Analyzer ran out of attempts.
+
 ## Learner model
 
 **Error Ledger**:
