@@ -118,7 +118,7 @@ Before finishing a change, run `uv run pyright src/`, `uv run pytest` and `make 
 
 Everything below evals is a unit test, and the agent writes it with every feature. The golden set and evals are the maintainer's to build by hand: review and coach those, and leave writing them to the maintainer.
 
-- **Two tiers.** *Pure tests* need nothing running. *Service tests* use the `client`, `db_session`, `verified_user` or `unverified_user` fixture and get the `service` marker automatically. They need live Postgres and Valkey: the schema is created once per run in `TEST_DATABASE_URL` (`satzwerk_test`, from `init.sql`), every table is truncated and Valkey flushed after each test, and `BCRYPT_ROUNDS` is 4.
+- **Two tiers.** *Pure tests* need nothing running. *Service tests* use the `client`, `db_session`, `verified_user` or `unverified_user` fixture and get the `service` marker automatically. They need live Postgres and Valkey: the schema is created once per run in `TEST_DATABASE_URL` (`satzwerk_test`, from `init.sql`), every table is truncated and Valkey flushed after each test, and `BCRYPT_ROUNDS` is 4. No test needs Mailpit: the autouse `outbox` fixture catches every email, and a test can assert on it.
 - **One test file per `src` module**: `src/ai/drafts.py` is tested in `tests/ai/test_drafts.py`.
 - **The model is always faked**, at one of three seams: patch `AIService.analyze_text` for anything above the Analyzer, patch `src.ai.service.graph` for the cache and Degraded paths, and give `test_graph.py`-style scripted fakes to the graph.
 - **Example-based tests are the default.** Use Hypothesis only for a law that must hold for every input (sentence location, the leak check, Repair credits, the Streak), and put it in the module's own test file.

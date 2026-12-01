@@ -4,6 +4,7 @@ import os
 import secrets
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock
 
 for _var in (
     "OTEL_EXPORTER_OTLP_ENDPOINT",
@@ -49,6 +50,14 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     for item in items:
         if _DB_FIXTURES & set(getattr(item, "fixturenames", ())):
             item.add_marker(pytest.mark.service)
+
+
+@pytest.fixture(autouse=True)
+def outbox(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+    """Every email goes here instead of to an SMTP server."""
+    send = AsyncMock()
+    monkeypatch.setattr("src.auth.email.aiosmtplib.send", send)
+    return send
 
 
 _schema_ready = False
