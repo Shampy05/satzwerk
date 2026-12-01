@@ -48,10 +48,11 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       color: var(--notebook-ink);
       -webkit-font-smoothing: antialiased;
     }
-    header.max-w-2xl {
+    header.studio-header {
       max-width: 1120px;
-      padding-top: 28px;
-      padding-bottom: 22px;
+      padding-top: 22px;
+      padding-bottom: 16px;
+      position: relative;
     }
     .brand-mark {
       width: 34px;
@@ -71,6 +72,52 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       line-height: 1;
     }
     .brand-name { color: var(--notebook-ink); font-size: 19px; font-weight: 600; letter-spacing: -.04em; }
+    .level-picker, .streak-picker { position: relative; }
+    .streak-picker.hidden { display: none; }
+    .level-menu-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 0 12px;
+      border: 1px solid var(--stem-border);
+      border-radius: var(--r-pill);
+      background: var(--page-white);
+      color: var(--notebook-ink);
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: background .15s;
+    }
+    .level-menu-btn[aria-expanded="true"] { background: var(--leaf-wash); }
+    .level-menu-sep { color: var(--lichen-grey); }
+    .level-menu-cefr { color: var(--fir-ink); font-weight: 600; }
+    .menu-chevron { color: var(--lichen-grey); flex: none; transition: transform .15s; }
+    .level-menu-btn[aria-expanded="true"] .menu-chevron,
+    .example-trigger[aria-expanded="true"] .menu-chevron,
+    #taskToggleBtn[aria-expanded="false"] .menu-chevron { transform: rotate(180deg); }
+    .lang-short { display: none; }
+    .level-popover, .streak-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      z-index: 30;
+      width: 288px;
+      padding: 16px;
+      border: 1px solid var(--stem-border);
+      border-radius: var(--r-card);
+      background: var(--page-white);
+      box-shadow: 0 12px 32px #213b2c0a;
+    }
+    .level-popover.hidden, .streak-popover.hidden { display: none; }
+    .segment-track {
+      display: flex;
+      gap: 2px;
+      padding: 2px;
+      border: 1px solid var(--stem-border);
+      border-radius: var(--r-control);
+      background: var(--sage-paper);
+    }
     .account-btn {
       display: inline-flex;
       align-items: center;
@@ -112,7 +159,9 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       font-size: 13px;
       font-weight: 600;
       white-space: nowrap;
+      transition: background .15s;
     }
+    .streak-badge[aria-expanded="true"] { background: var(--page-white); }
     .streak-badge.hidden { display: none; }
     .streak-dots { display: inline-flex; gap: 3px; }
     .streak-dot { width: 7px; height: 7px; border-radius: 999px; border: 1.5px solid var(--fir-ink); opacity: .4; }
@@ -194,9 +243,9 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     .auth-message.info { background: #f7f5ee; border: 1px solid #e7e1cc; color: #5c5132; }
     .auth-footnote { margin-top: 22px; text-align: center; color: var(--lichen-grey); font-size: 13px; line-height: 1.5; }
     .level-label { color: var(--lichen-grey); font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
-    .level-help { color: var(--lichen-grey); font-size: 12px; line-height: 1.35; white-space: nowrap; }
-    .length-hint { margin-top: 2px; color: var(--lichen-grey); font-size: 12px; }
-    main.max-w-2xl { max-width: 920px; padding-bottom: 72px; }
+    .level-help { color: var(--lichen-grey); font-size: 12px; line-height: 1.4; }
+    .length-hint { color: var(--lichen-grey); font-size: 12px; }
+    main.studio-main { max-width: 920px; padding-bottom: 72px; }
     .ledger-drawer {
       padding: 16px;
       border: 1px solid var(--stem-border);
@@ -204,21 +253,100 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       background: var(--page-white);
       box-shadow: 0 12px 32px #213b2c0a;
     }
-    main > div:nth-child(2) {
-      border-radius: 22px;
+    .writing-sheet {
+      background: var(--page-white);
+      border-radius: var(--r-sheet);
       border: 1px solid var(--stem-border);
       box-shadow: 0 18px 55px #213b2c0d, 0 2px 8px #213b2c05;
+      overflow: hidden;
     }
-    main > div:nth-child(2) > div:first-child {
+    .sheet-header {
       background: var(--margin-wash);
-      padding: 20px 26px;
+      border-bottom: 1px solid var(--rule-line);
+      padding: 14px 26px;
     }
-    main > div:nth-child(2) > div:nth-child(2) { padding: 18px 26px; }
-    main > div:nth-child(2) > div:nth-child(4) { padding: 27px 30px; }
-    main > div:nth-child(2) > div:last-child {
-      padding: 16px 26px;
+    .sheet-band-title { color: var(--bark-ink); font-size: 12px; font-weight: 600; }
+    .sheet-task {
+      padding: 14px 26px 16px;
+      background: var(--margin-wash);
+      border-bottom: 1px solid var(--rule-line);
+    }
+    .sheet-task.is-compact { padding: 11px 26px 12px; }
+    .task-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .task-summary-meta { color: var(--lichen-grey); font-size: 12px; font-weight: 500; }
+    .task-tool-actions { display: inline-flex; align-items: center; gap: 6px; }
+    .task-tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 30px;
+      padding: 0 9px;
+      border: 1px solid var(--stem-border);
+      border-radius: var(--r-tile);
+      background: var(--page-white);
+      color: var(--bark-ink);
+      font-size: 12px;
+      font-weight: 500;
+      transition: background .15s, color .15s;
+    }
+    .task-compact-scenario {
+      color: var(--notebook-ink);
+      font-size: 13px;
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .task-compact-tokens {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .compact-word-pill {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      padding: 2px 8px;
+      border: 1px solid var(--stem-border);
+      border-radius: var(--r-tile);
+      background: var(--page-white);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .compact-word-pill .lemma { color: var(--notebook-ink); font-weight: 500; }
+    .compact-word-pill .gloss { color: var(--lichen-grey); font-size: 12px; }
+    .sheet-editor { padding: 24px 30px; }
+    .draft-spotlight {
+      margin-bottom: 14px;
+      padding: 11px 14px;
+      border: 1px solid var(--rule-line);
+      border-radius: var(--r-field);
       background: var(--margin-wash);
     }
+    .draft-spotlight-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .draft-spotlight-actions { display: inline-flex; align-items: center; gap: 4px; }
+    .draft-spotlight-body { margin-top: 6px; color: var(--notebook-ink); font-size: 14px; line-height: 1.55; }
+    .sheet-footer {
+      padding: 14px 26px;
+      background: var(--margin-wash);
+      border-top: 1px solid var(--rule-line);
+    }
+    .sentence-counter { color: var(--lichen-grey); font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .card-locate-note { color: var(--lichen-grey); font-size: 12px; line-height: 1.45; }
     #draftInput {
       min-height: 150px;
       color: var(--notebook-ink);
@@ -240,18 +368,44 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     .requirement {
       display: flex;
       align-items: flex-start;
-      gap: 9px;
+      gap: 10px;
+      cursor: pointer;
       font-size: 13px;
       line-height: 1.5;
-      color: #2f3a33;
+      color: var(--notebook-ink);
     }
-    .requirement-box {
+    .requirement-check {
+      appearance: none;
       flex: none;
-      width: 14px;
-      height: 14px;
-      margin-top: 3px;
-      border: 1.5px solid #9fb5a4;
+      width: 16px;
+      height: 16px;
+      margin-top: 2px;
+      border: 1.5px solid var(--lichen-grey);
       border-radius: 4px;
+      background: var(--page-white);
+      display: inline-grid;
+      place-content: center;
+      cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    .requirement-check::after {
+      content: '';
+      width: 9px;
+      height: 5px;
+      border-left: 1.75px solid var(--page-white);
+      border-bottom: 1.75px solid var(--page-white);
+      transform: rotate(-45deg) translate(.5px, -.5px) scale(0);
+      transition: transform .12s;
+    }
+    .requirement-check:checked {
+      background: var(--fir-ink);
+      border-color: var(--fir-ink);
+    }
+    .requirement-check:checked::after {
+      transform: rotate(-45deg) translate(.5px, -.5px) scale(1);
+    }
+    .requirement-checked .requirement-body {
+      color: var(--lichen-grey);
     }
     .requirement-pattern {
       display: inline-block;
@@ -263,6 +417,12 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       color: #315642;
       font-size: 11.5px;
       max-width: 100%;
+    }
+    .requirement-pattern.is-inline { margin-left: 0; }
+    .requirement-pattern.is-checked {
+      border-color: var(--stem-border);
+      background: var(--sage-paper);
+      color: var(--lichen-grey);
     }
     .word-bank {
       display: grid;
@@ -282,38 +442,57 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     .length-switch {
       display: inline-flex;
       padding: 2px;
-      border: 1px solid #e4e4e7;
-      border-radius: 9px;
-      background: #fff;
+      border: 1px solid var(--stem-border);
+      border-radius: var(--r-control);
+      background: var(--page-white);
     }
     .length-switch button {
-      min-height: 30px;
+      min-height: 32px;
       padding: 0 10px;
-      border-radius: 7px;
-      color: #52525b;
+      border-radius: var(--r-segment);
+      color: var(--bark-ink);
       font-size: 12px;
     }
     .length-switch button[aria-pressed="true"] {
       background: #f0f5ef;
-      color: #254b3c;
+      color: var(--fir-ink);
       font-weight: 500;
     }
     #analyzeBtn {
+      min-height: 40px;
       background: var(--fir-ink);
-      border-radius: 10px;
-      padding: 11px 17px;
+      border-radius: var(--r-control);
+      padding: 0 17px;
       font-size: 13px;
       box-shadow: 0 4px 10px #254b3c1c;
     }
     #promptBtn {
+      min-height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--stem-border);
+      border-radius: var(--r-control);
+      background: var(--page-white);
       color: var(--fir-ink);
-      border-color: #d5e2d6;
-      border-radius: 9px;
-      padding: 8px 11px;
+      font-size: 12.5px;
+      font-weight: 500;
       box-shadow: none;
+      transition: background .15s;
     }
-    .lang-btn, .cefr-btn { border-radius: 7px; }
-    .lang-btn.bg-white, .cefr-btn.bg-white { color: var(--fir-ink); }
+    .lang-btn, .cefr-btn {
+      min-height: 34px;
+      padding: 0 10px;
+      border-radius: var(--r-segment);
+      color: var(--bark-ink);
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: background .15s, color .15s;
+    }
+    .lang-btn.is-selected, .cefr-btn.is-selected {
+      background: var(--page-white);
+      color: var(--fir-ink);
+      font-weight: 600;
+      box-shadow: 0 1px 2px #213b2c12;
+    }
     .error-underline {
       text-decoration: underline;
       text-decoration-color: var(--error-rose);
@@ -347,15 +526,17 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       transition: background .15s, color .15s;
     }
     .rung-category { padding-top: 12px; border-top: 1px solid var(--rule-line); }
-    .code-badge {
-      padding: 2px 8px;
+    .weakness-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
       border: 1px solid var(--stem-border);
       border-radius: var(--r-segment);
       background: var(--sage-paper);
       color: var(--notebook-ink);
-      font-family: 'JetBrains Mono', monospace;
       font-size: 12px;
       font-weight: 500;
+      line-height: 1.4;
     }
     .rung-explanation, .rung-correction { padding: 14px; border: 1px solid; border-radius: var(--r-field); }
     .rung-explanation { border-color: var(--hint-amber-edge); background: var(--hint-amber-wash); }
@@ -364,6 +545,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     .rung-explanation .rung-label, .rung-answer-link { color: var(--hint-amber-ink); }
     .rung-correction .rung-label, .rung-correction-text { color: var(--answer-green-ink); }
     .rung-answer-link { border-radius: var(--r-segment); font-size: 12px; font-weight: 500; text-underline-offset: 3px; }
+    .rung-forfeit-note { color: var(--hint-amber-ink); font-size: 12px; line-height: 1.45; }
+    .rung-forfeit-settled { color: var(--answer-green-ink); font-size: 12px; line-height: 1.45; }
     .revision-banner {
       border-bottom: 1px solid var(--hint-amber-edge);
       background: var(--hint-amber-wash);
@@ -401,33 +584,91 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     .notice-success { border-color: var(--answer-green-edge); background: var(--answer-green-wash); color: var(--answer-green-ink); }
     .notice-error { border: 1px solid var(--alert-edge); background: var(--alert-wash); color: var(--alert-ink); }
     .notice-info { border: 1px solid var(--stem-border); background: var(--margin-wash); color: var(--notebook-ink); }
+    .notice-complete {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .completion-cta { background: var(--page-white); }
+    .editor-hint { color: var(--lichen-grey); font-size: 12px; line-height: 1.45; }
+    .syntax-chip {
+      padding: 1px 5px;
+      border: 1px solid var(--stem-border);
+      border-radius: var(--r-segment);
+      background: var(--page-white);
+      color: var(--notebook-ink);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
     button { -webkit-tap-highlight-color: transparent; }
     .is-checking {
       opacity: .55;
       pointer-events: none;
       transition: opacity .15s;
     }
+    .draft-examples.hidden { display: none; }
     .example-trigger {
-      padding: 6px 10px;
-      border-radius: var(--r-tile);
-      color: var(--lichen-grey);
-      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 0 13px;
+      border: 1px solid var(--stem-border);
+      border-radius: var(--r-control);
+      background: var(--page-white);
+      color: var(--fir-ink);
+      font-size: 13px;
       font-weight: 500;
-      transition: background .15s, color .15s;
+      white-space: nowrap;
+      transition: background .15s, border-color .15s;
     }
     .example-trigger[aria-expanded="true"] {
       background: var(--leaf-wash);
       color: var(--fir-ink);
     }
-    .example-chip {
-      padding: 6px 10px;
+    .examples-shelf {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--rule-line);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .examples-shelf.hidden { display: none; }
+    .example-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 11px 12px;
       border: 1px solid var(--stem-border);
-      border-radius: var(--r-tile);
+      border-radius: var(--r-control);
       background: var(--page-white);
-      color: var(--bark-ink);
-      font-size: 12px;
-      font-weight: 500;
-      transition: background .15s, color .15s;
+      text-align: left;
+      transition: background .15s, border-color .15s;
+    }
+    .example-card-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .example-card-title { color: var(--fir-ink); font-size: 12.5px; font-weight: 600; }
+    .example-card-arrow { color: var(--lichen-grey); font-size: 12px; transition: transform .15s, color .15s; }
+    .example-card-desc { color: var(--lichen-grey); font-size: 11.5px; line-height: 1.4; }
+    .example-card-preview {
+      margin-top: 2px;
+      color: var(--notebook-ink);
+      font-size: 12.5px;
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
     .confirm-backdrop {
       position: fixed;
@@ -484,8 +725,11 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       outline-offset: 3px;
     }
     @media (hover: hover) {
-      .account-btn:hover, .quiet-btn:hover, #promptBtn:hover { background: var(--leaf-wash); }
-      .example-trigger:hover, .example-chip:hover { background: var(--leaf-wash); color: var(--fir-ink); }
+      .account-btn:hover, .level-menu-btn:hover, .quiet-btn:hover, #promptBtn:hover, .task-tool-btn:hover { background: var(--leaf-wash); color: var(--fir-ink); }
+      .lang-btn:not(.is-selected):hover, .cefr-btn:not(.is-selected):hover, .length-switch button[aria-pressed="false"]:hover { color: var(--notebook-ink); }
+      .streak-badge:hover { background: var(--page-white); }
+      .example-trigger:hover, .example-card:hover { background: var(--leaf-wash); }
+      .example-card:hover .example-card-arrow { color: var(--fir-ink); transform: translateX(2px); }
       .auth-primary:hover, #analyzeBtn:hover, .confirm-primary:hover { background: var(--fir-ink-deep); }
       .auth-link:hover { text-decoration-color: var(--fir-ink); }
       .card-tool:hover { background: var(--sage-paper); color: var(--notebook-ink); }
@@ -495,34 +739,47 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     }
     @media (max-width: 640px), (pointer: coarse) {
       .lang-btn, .cefr-btn { min-height: 44px; padding-left: 12px; padding-right: 12px; font-size: 13px; }
-      .length-switch button { min-height: 44px; padding: 0 12px; font-size: 13px; }
-      .account-btn, .quiet-btn, .streak-badge, .confirm-primary { min-height: 44px; }
+      .length-switch button { min-height: 44px; padding: 0 9px; font-size: 12.5px; }
+      .level-menu-btn, .task-tool-btn, .account-btn, .quiet-btn, .streak-badge, .confirm-primary { min-height: 44px; }
       .account-avatar { width: 34px; height: 34px; }
+      .requirement { min-height: 44px; padding: 6px 0; }
+      .shortcut-hint { display: none; }
       #analyzeBtn, #promptBtn, #cardsContainer button, #revisionBanner button,
-      main > div:nth-child(2) > div:last-child button { min-height: 44px; }
+      .sheet-editor button, .sheet-footer button { min-height: 44px; }
     }
     @media (max-width: 640px) {
-      header.max-w-2xl { padding-top: 16px; padding-bottom: 16px; flex-wrap: wrap; row-gap: 14px; }
-      .header-account { order: 2; margin-left: auto; }
+      header.studio-header { padding-top: 12px; padding-bottom: 10px; flex-wrap: wrap; row-gap: 8px; }
+      .level-picker, .streak-picker { position: static; }
+      .level-popover, .streak-popover { left: 16px; right: 16px; top: calc(100% + 4px); width: auto; }
       .account-btn { padding: 4px; }
       .account-name { display: none; }
-      .studio-controls { order: 3; width: 100%; justify-content: space-between; align-items: flex-start; }
-      .level-group { align-items: flex-end; min-width: 0; }
-      .level-help { white-space: normal; text-align: right; }
       .auth-view { padding-top: 32px; }
       .auth-card { padding: 26px 20px 20px; border-radius: 18px; }
-      main > div:nth-child(2) > div:first-child { padding: 16px 18px; }
-      main > div:nth-child(2) > div:nth-child(4) { padding: 20px 19px; }
-      main > div:nth-child(2) > div:last-child { padding: 14px 18px; flex-direction: column; align-items: stretch; }
-      .draft-examples { gap: 6px; }
+      .writing-sheet { border-radius: 18px; }
+      .sheet-header { padding: 12px 16px; }
+      .sheet-task { padding: 12px 16px 14px; }
+      .sheet-task.is-compact { padding: 10px 16px; }
+      .sheet-editor { padding: 18px; }
+      .sheet-footer { padding: 12px 16px; }
+      .footer-bar { flex-direction: column; align-items: stretch; }
+      .draft-examples { flex: 1 1 auto; display: flex; }
+      .example-trigger { flex: 1 1 auto; }
+      .examples-shelf { grid-template-columns: 1fr; gap: 6px; }
       .confirm-actions > button { flex: 1 1 auto; justify-content: center; }
-      .task-controls { width: 100%; }
-      .task-controls > * { flex: 1 1 auto; }
-      .length-switch button { flex: 1; }
-      #promptBtn { justify-content: center; }
-      .draft-actions { margin-left: 0; width: 100%; }
-      .draft-actions #analyzeBtn { flex: 1; justify-content: center; font-size: 15px; }
-      #draftInput { min-height: 180px; }
+      .task-controls { width: 100%; justify-content: space-between; }
+      #promptBtn { flex: 1 1 auto; justify-content: center; padding: 0 11px; }
+      .draft-actions { margin-left: 0; width: 100%; flex-wrap: wrap; }
+      .draft-actions #analyzeBtn { flex: 1 1 auto; justify-content: center; font-size: 15px; }
+      #draftInput { min-height: 160px; }
+    }
+    @media (max-width: 420px) {
+      .lang-full { display: none; }
+      .lang-short { display: inline; }
+      .level-menu-btn { padding: 0 10px; gap: 5px; }
+    }
+    @media (max-width: 359px) {
+      .streak-badge .streak-dots { display: none; }
+      .brand-name { font-size: 17px; }
     }
     .hidden-rung {
       display: none !important;
@@ -549,7 +806,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
 
         <form data-panel="signin" class="auth-panel" onsubmit="submitSignIn(event)">
           <h1 class="auth-title">Welcome back</h1>
-          <p class="auth-lede">Write in German or French, then find and fix your own mistakes.</p>
+          <p class="auth-lede">Write a Draft in German or French, then use step-by-step feedback to revise your own Errors.</p>
           <label class="auth-field">
             <span>Email or username</span>
             <input id="signinIdentifier" class="auth-input" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" required>
@@ -621,47 +878,104 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
 
   <div id="studioView" class="hidden">
   <div id="studioAnnouncer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
-  <header class="max-w-2xl mx-auto px-4 pt-8 pb-4 flex items-center justify-between gap-3">
-    <div class="flex items-center gap-2.5">
-      <div class="brand-mark" aria-hidden="true"></div>
+  <header class="studio-header mx-auto px-4 flex items-center justify-between gap-2.5">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="brand-mark shrink-0" aria-hidden="true"></div>
       <h1 class="brand-name">Satzwerk</h1>
     </div>
 
-    <div class="studio-controls flex items-center gap-2 ml-auto">
-      <div class="inline-flex bg-zinc-200/70 p-0.5 rounded-lg text-xs font-medium" role="group" aria-label="Writing language">
-        <button type="button" onclick="selectLanguage('de')" data-lang="de" aria-pressed="true" class="lang-btn px-2.5 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm">German</button>
-        <button type="button" onclick="selectLanguage('fr')" data-lang="fr" aria-pressed="false" class="lang-btn px-2.5 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900">French</button>
-      </div>
-      <select id="languageSelect" onchange="selectLanguage(this.value)" class="sr-only" aria-hidden="true" tabindex="-1">
-        <option value="de" selected>de</option>
-        <option value="fr">fr</option>
-      </select>
+    <div class="header-account flex items-center gap-2 ml-auto">
+    <div id="levelPicker" class="level-picker">
+      <button
+        id="levelMenuBtn"
+        type="button"
+        onclick="toggleLevelMenu()"
+        aria-expanded="false"
+        aria-controls="levelPopover"
+        aria-label="Writing language and level: German, B1"
+        class="level-menu-btn"
+      >
+        <span id="levelMenuLangFull" class="lang-full">German</span>
+        <span id="levelMenuLangShort" class="lang-short" aria-hidden="true">DE</span>
+        <span class="level-menu-sep" aria-hidden="true">&middot;</span>
+        <span id="levelMenuCefr" class="level-menu-cefr">B1</span>
+        <svg class="menu-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 4.5L6 7.5L9 4.5"></path>
+        </svg>
+      </button>
 
-      <div class="level-group flex flex-col items-center gap-1">
-        <span class="level-label">Writing level</span>
-        <div class="inline-flex bg-zinc-200/70 p-0.5 rounded-lg text-xs font-medium" role="group" aria-label="Choose your writing level">
-          <button type="button" onclick="selectCefr('A1')" data-cefr="A1" aria-pressed="false" class="cefr-btn px-2 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900">A1</button>
-          <button type="button" onclick="selectCefr('A2')" data-cefr="A2" aria-pressed="false" class="cefr-btn px-2 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900">A2</button>
-          <button type="button" onclick="selectCefr('B1')" data-cefr="B1" aria-pressed="true" class="cefr-btn px-2 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm">B1</button>
-          <button type="button" onclick="selectCefr('B2')" data-cefr="B2" aria-pressed="false" class="cefr-btn px-2 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900">B2</button>
+      <div
+        id="levelPopover"
+        role="region"
+        aria-label="Writing language and level"
+        class="level-popover hidden"
+        onkeydown="handleLevelPopoverKeydown(event)"
+      >
+        <div class="space-y-3">
+          <div class="space-y-1.5">
+            <span class="level-label">Language</span>
+            <div class="segment-track" role="group" aria-label="Writing language">
+              <button type="button" onclick="selectLanguage('de')" data-lang="de" aria-pressed="true" class="lang-btn is-selected flex-1">German</button>
+              <button type="button" onclick="selectLanguage('fr')" data-lang="fr" aria-pressed="false" class="lang-btn flex-1">French</button>
+            </div>
+            <select id="languageSelect" onchange="selectLanguage(this.value)" class="sr-only" aria-hidden="true" tabindex="-1">
+              <option value="de" selected>de</option>
+              <option value="fr">fr</option>
+            </select>
+          </div>
+
+          <div class="space-y-1.5">
+            <span class="level-label">CEFR level</span>
+            <div class="segment-track" role="group" aria-label="Choose your writing level">
+              <button type="button" onclick="selectCefr('A1')" data-cefr="A1" aria-pressed="false" class="cefr-btn flex-1">A1</button>
+              <button type="button" onclick="selectCefr('A2')" data-cefr="A2" aria-pressed="false" class="cefr-btn flex-1">A2</button>
+              <button type="button" onclick="selectCefr('B1')" data-cefr="B1" aria-pressed="true" class="cefr-btn is-selected flex-1">B1</button>
+              <button type="button" onclick="selectCefr('B2')" data-cefr="B2" aria-pressed="false" class="cefr-btn flex-1">B2</button>
+            </div>
+            <select id="cefrSelect" onchange="selectCefr(this.value)" class="sr-only" aria-hidden="true" tabindex="-1">
+              <option value="A1">A1</option>
+              <option value="A2">A2</option>
+              <option value="B1" selected>B1</option>
+              <option value="B2">B2</option>
+            </select>
+          </div>
+
+          <p id="levelStatus" class="level-help" aria-live="polite">Level B1 &middot; feedback &amp; new Writing Tasks</p>
         </div>
-        <span id="levelStatus" class="level-help" aria-live="polite">For feedback and new Writing Tasks</span>
       </div>
-      <select id="cefrSelect" onchange="selectCefr(this.value)" class="sr-only" aria-hidden="true" tabindex="-1">
-        <option value="A1">A1</option>
-        <option value="A2">A2</option>
-        <option value="B1" selected>B1</option>
-        <option value="B2">B2</option>
-      </select>
-
     </div>
 
-    <div class="header-account flex items-center gap-2">
-    <span id="streakBadge" class="streak-badge hidden">
+    <div id="streakPicker" class="streak-picker hidden">
+    <button
+      id="streakBadge"
+      type="button"
+      onclick="toggleStreakPopover()"
+      aria-expanded="false"
+      aria-controls="streakPopover"
+      class="streak-badge hidden"
+    >
       <span id="streakText" class="sr-only"></span>
       <span id="streakWeeks" aria-hidden="true"></span>
       <span id="streakDots" class="streak-dots" aria-hidden="true"></span>
-    </span>
+    </button>
+
+    <div
+      id="streakPopover"
+      role="region"
+      aria-label="Weekly Streak"
+      class="streak-popover hidden"
+      onkeydown="handleStreakPopoverKeydown(event)"
+    >
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-3">
+          <span id="streakPopoverTitle" class="text-sm font-medium text-notebook-ink"></span>
+          <span id="streakPopoverDots" class="streak-dots" aria-hidden="true"></span>
+        </div>
+        <p id="streakPopoverProgress" class="text-xs font-medium text-bark-ink"></p>
+        <p class="pt-2 border-t border-rule-line text-xs text-lichen-grey leading-relaxed">3 Practice days in a Monday–Sunday week build your Streak. Submitting a Revision or completing a Draft counts as a Practice day.</p>
+      </div>
+    </div>
+    </div>
 
     <button
       id="accountBtn"
@@ -678,7 +992,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     </div>
   </header>
 
-  <main class="max-w-2xl mx-auto px-4 pb-16 space-y-5">
+  <main class="studio-main mx-auto px-4 pb-16 space-y-4">
 
     <div id="ledgerDrawer" class="ledger-drawer hidden space-y-3">
       <div class="flex items-center justify-between gap-3">
@@ -689,18 +1003,18 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         </div>
         <button type="button" onclick="signOut()" class="quiet-btn shrink-0">Log out</button>
       </div>
-      <p id="drawerStreak" class="hidden pt-3 border-t border-rule-line text-sm text-bark-ink"></p>
-      <div class="pt-3 border-t border-rule-line space-y-2">
-        <span class="text-xs font-medium text-bark-ink">Error Ledger · your top Weaknesses</span>
-        <div id="ledgerBadges" class="flex items-center gap-1.5 flex-wrap text-xs text-lichen-grey"></div>
+      <div class="pt-3 border-t border-rule-line space-y-1.5">
+        <span class="text-xs font-medium text-bark-ink">Error Ledger · <span id="ledgerLangName">German</span> Weaknesses</span>
+        <p class="text-xs text-lichen-grey leading-relaxed">Un-repaired Errors from First submissions shape your next Writing Task.</p>
+        <div id="ledgerBadges" class="flex items-center gap-1.5 flex-wrap pt-0.5 text-xs text-lichen-grey"></div>
       </div>
     </div>
 
-    <div class="bg-white rounded-2xl border border-zinc-200/90 shadow-sm overflow-hidden">
+    <div class="writing-sheet">
 
-      <div class="px-5 py-3.5 bg-zinc-50/70 border-b border-zinc-100 flex items-center justify-between gap-3 flex-wrap">
-        <div>
-          <h2 class="text-xs font-medium text-zinc-500">Writing Task</h2>
+      <div class="sheet-header flex items-center justify-between gap-2.5 flex-wrap">
+        <div class="flex items-baseline gap-2 flex-wrap min-w-0">
+          <h2 class="sheet-band-title">Writing Task</h2>
           <p id="lengthHint" class="length-hint" aria-live="polite"></p>
         </div>
         <div class="task-controls flex items-center gap-2 flex-wrap ml-auto">
@@ -713,9 +1027,9 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
           id="promptBtn"
           type="button"
           onclick="generatePrompt()"
-          class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 hover:text-zinc-950 bg-white hover:bg-zinc-50 border border-zinc-200/90 rounded-lg px-2.5 py-1 transition"
+          class="inline-flex items-center gap-1.5"
         >
-          <svg id="promptSpinner" class="hidden animate-spin w-3 h-3 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg id="promptSpinner" class="hidden animate-spin w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="9" stroke-opacity="0.25"></circle>
             <path d="M21 12a9 9 0 0 1-9 9"></path>
           </svg>
@@ -724,23 +1038,58 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         </div>
       </div>
 
-      <div id="promptBox" class="hidden px-5 py-3.5 bg-zinc-50/40 border-b border-zinc-100 space-y-3">
+      <div id="promptBox" class="sheet-task hidden space-y-2.5">
         <p id="taskError" class="hidden notice-error px-3.5 py-2.5 rounded-xl text-sm"></p>
-        <p id="promptText" class="text-sm text-zinc-700 leading-relaxed"></p>
-        <div id="taskRequirements" class="hidden space-y-1.5">
-          <div class="task-section-label">Include</div>
-          <ul id="taskRequirementList" class="space-y-1.5"></ul>
+        <div id="taskToolbar" class="task-toolbar hidden">
+          <span id="taskSummaryMeta" class="task-summary-meta"></span>
+          <div class="task-tool-actions">
+            <button
+              id="taskToggleBtn"
+              type="button"
+              onclick="toggleTaskCollapsed()"
+              aria-expanded="true"
+              aria-controls="taskBody"
+              class="task-tool-btn"
+            >
+              <span id="taskToggleLabel">Compact view</span>
+              <svg class="menu-chevron" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 7.5L6 4.5L9 7.5"></path>
+              </svg>
+            </button>
+            <button
+              id="taskDismissBtn"
+              type="button"
+              onclick="dismissWritingTask()"
+              class="task-tool-btn"
+            >
+              Clear task
+            </button>
+          </div>
         </div>
-        <div id="taskWordBank" class="hidden space-y-1.5">
-          <div class="task-section-label">Word bank</div>
-          <div id="taskWordBankList" class="word-bank"></div>
+
+        <div id="taskCompactPeek" class="hidden space-y-2">
+          <p id="taskCompactScenario" class="task-compact-scenario"></p>
+          <div id="taskCompactTokens" class="task-compact-tokens"></div>
         </div>
+
+        <div id="taskBody" class="space-y-3">
+          <p id="promptText" class="text-sm text-notebook-ink leading-relaxed"></p>
+          <div id="taskRequirements" class="hidden space-y-1.5">
+            <div class="task-section-label">Requirements · self-check as you write</div>
+            <ul id="taskRequirementList" class="space-y-1.5"></ul>
+          </div>
+          <div id="taskWordBank" class="hidden space-y-1.5">
+            <div class="task-section-label">Word bank</div>
+            <div id="taskWordBankList" class="word-bank"></div>
+          </div>
+        </div>
+
         <p id="promptLevelNote" class="hidden text-xs text-hint-amber-ink"></p>
       </div>
 
       <div id="revisionBanner" class="revision-banner hidden px-5 py-2.5 flex items-center justify-between gap-3 text-xs">
         <span>
-          <strong class="font-medium">Revision mode:</strong> Use the feedback below to fix your draft and check again.
+          <strong class="font-medium">Revision:</strong> Revise your Draft using the Cards below, then select Check Revision.
         </span>
         <button
           type="button"
@@ -751,7 +1100,18 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         </button>
       </div>
 
-      <div class="p-5">
+      <div id="sheetEditor" class="sheet-editor">
+        <div id="draftSpotlight" class="draft-spotlight hidden" role="region" aria-label="Highlighted sentence in Draft">
+          <div class="draft-spotlight-head">
+            <span id="draftSpotlightLabel" class="card-sentence"></span>
+            <div class="draft-spotlight-actions">
+              <button id="spotlightEditBtn" type="button" onclick="editHighlightedQuote()" class="card-tool">Edit in Draft</button>
+              <button id="spotlightCloseBtn" type="button" onclick="clearDraftSpotlight()" class="card-tool" aria-label="Hide sentence highlight">Hide</button>
+            </div>
+          </div>
+          <p id="draftSpotlightBody" class="draft-spotlight-body"></p>
+        </div>
+
         <textarea
           id="draftInput"
           rows="4"
@@ -761,59 +1121,100 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
           oninput="onDraftInput()"
           onkeydown="handleEditorKeydown(event)"
           class="w-full bg-transparent focus:outline-none resize-y"
-          placeholder="Write a sentence or short paragraph..."
+          placeholder="Write your Draft in German…"
         ></textarea>
       </div>
 
       <div id="confirmedBanner" class="confirmed-banner hidden mx-5 mb-4"></div>
 
-      <div class="px-5 py-3 bg-zinc-50/50 border-t border-zinc-100 flex items-center justify-between flex-wrap gap-3">
-        <div id="examplesWrap" class="draft-examples flex items-center gap-1.5 flex-wrap" onkeydown="handleExamplesKeydown(event)">
-          <button
-            id="examplesToggleBtn"
-            type="button"
-            onclick="toggleExamples()"
-            aria-expanded="false"
-            aria-controls="examplesTray"
-            class="example-trigger"
-          >
-            Try an example
-          </button>
-          <div id="examplesTray" class="hidden flex items-center gap-1.5 flex-wrap" role="group" aria-label="Example Drafts">
-            <button type="button" onclick="setExample(1)" class="example-chip">Example 1</button>
-            <button type="button" onclick="setExample(2)" class="example-chip">?Unsure? words</button>
-            <button type="button" onclick="setExample(3)" class="example-chip">Clean sentence</button>
+      <div class="sheet-footer">
+        <div class="footer-bar flex items-center justify-between flex-wrap gap-3">
+          <p id="editorHint" class="editor-hint">
+            Wrap uncertain words in <code class="syntax-chip">?…?</code> to test a Hypothesis<span class="shortcut-hint"> · ⌘/Ctrl+Enter checks</span>.
+          </p>
+
+          <div class="draft-actions flex items-center gap-2 ml-auto">
+            <div id="examplesWrap" class="draft-examples" onkeydown="handleExamplesKeydown(event)">
+              <button
+                id="examplesToggleBtn"
+                type="button"
+                onclick="toggleExamples()"
+                aria-expanded="false"
+                aria-controls="examplesTray"
+                class="example-trigger"
+              >
+                <span>Try an example</span>
+                <svg class="menu-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 4.5L6 7.5L9 4.5"></path>
+                </svg>
+              </button>
+            </div>
+            <span id="sentenceCounter" class="sentence-counter hidden" aria-live="polite"></span>
+            <span id="attemptBadge" class="attempt-badge hidden"></span>
+            <button
+              id="analyzeBtn"
+              type="button"
+              onclick="analyzeDraft()"
+              aria-keyshortcuts="Control+Enter Meta+Enter"
+              class="text-white font-medium transition inline-flex items-center gap-2"
+            >
+              <svg id="btnSpinner" class="hidden animate-spin w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9" stroke-opacity="0.25"></circle>
+                <path d="M21 12a9 9 0 0 1-9 9"></path>
+              </svg>
+              <span id="btnText">Check Writing</span>
+            </button>
           </div>
         </div>
 
-        <div class="draft-actions flex items-center gap-2.5 ml-auto">
-          <span id="attemptBadge" class="attempt-badge hidden"></span>
-          <button
-            id="analyzeBtn"
-            type="button"
-            onclick="analyzeDraft()"
-            class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium transition inline-flex items-center gap-2"
-          >
-            <svg id="btnSpinner" class="hidden animate-spin w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="9" stroke-opacity="0.25"></circle>
-              <path d="M21 12a9 9 0 0 1-9 9"></path>
-            </svg>
-            <span id="btnText">Check Writing</span>
+        <div
+          id="examplesTray"
+          class="examples-shelf hidden"
+          role="group"
+          aria-label="Example Drafts"
+          onkeydown="handleExamplesKeydown(event)"
+        >
+          <button type="button" onclick="setExample(1)" class="example-card">
+            <span class="example-card-head">
+              <span class="example-card-title">Draft with Errors</span>
+              <span class="example-card-arrow" aria-hidden="true">&rarr;</span>
+            </span>
+            <span class="example-card-desc">Opens Cards on the 5-rung feedback ladder</span>
+            <span id="examplePreview1" class="example-card-preview"></span>
+          </button>
+          <button type="button" onclick="setExample(2)" class="example-card">
+            <span class="example-card-head">
+              <span class="example-card-title">Confirmed ?Hypothesis?</span>
+              <span class="example-card-arrow" aria-hidden="true">&rarr;</span>
+            </span>
+            <span class="example-card-desc">Tests an uncertain phrase wrapped in ?…?</span>
+            <span id="examplePreview2" class="example-card-preview"></span>
+          </button>
+          <button type="button" onclick="setExample(3)" class="example-card">
+            <span class="example-card-head">
+              <span class="example-card-title">No Errors</span>
+              <span class="example-card-arrow" aria-hidden="true">&rarr;</span>
+            </span>
+            <span class="example-card-desc">Completes on First submission</span>
+            <span id="examplePreview3" class="example-card-preview"></span>
           </button>
         </div>
       </div>
     </div>
 
     <div id="statusIndicator" class="hidden text-center py-2 text-xs text-lichen-grey animate-pulse">
-      <span id="statusText">Checking grammar...</span>
+      <span id="statusText">Checking your Draft…</span>
     </div>
 
     <div id="noticeBanner" class="notice hidden"></div>
 
     <div id="resultsSection" class="hidden space-y-3">
-      <div class="flex items-center justify-between px-1">
-        <h2 class="text-xs font-medium text-lichen-grey">Feedback</h2>
-        <span id="cardCount" class="text-xs text-lichen-grey"></span>
+      <div class="space-y-0.5 px-1">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-xs font-medium text-lichen-grey">Feedback</h2>
+          <span id="cardCount" class="text-xs text-lichen-grey"></span>
+        </div>
+        <p class="text-xs text-lichen-grey">Open one step at a time as needed. Revising an Error without showing its Correction earns a Repair.</p>
       </div>
       <div id="cardsContainer" class="space-y-3"></div>
     </div>
@@ -932,6 +1333,68 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     let refreshing = null;
     let confirmPending = null;
     let confirmOpener = null;
+    let highlightedQuoteRange = null;
+
+    function mediaMatches(query) {
+      return Boolean(typeof window !== 'undefined' && window.matchMedia && window.matchMedia(query).matches);
+    }
+
+    function isCoarsePointer() {
+      return mediaMatches('(pointer: coarse)');
+    }
+
+    function isNarrowViewport() {
+      return mediaMatches('(max-width: 640px)');
+    }
+
+    function prefersReducedMotion() {
+      return mediaMatches('(prefers-reduced-motion: reduce)');
+    }
+
+    function getSentenceSpans(text) {
+      const source = String(text || '');
+      if (!source.trim()) return [];
+      const masked = source.replace(
+        /(\s|^)(\?(?=[^\s.!?])[^.!?\n]*?\S\?)/g,
+        (_, pre, marker) => pre + '_'.repeat(marker.length)
+      );
+      const bounds = [0];
+      const boundaryRe = /[.!?]\s+/g;
+      let match;
+      while ((match = boundaryRe.exec(masked)) !== null) {
+        bounds.push(match.index + match[0].length);
+      }
+      bounds.push(source.length);
+      const sentences = [];
+      for (let i = 0; i < bounds.length - 1; i += 1) {
+        let start = bounds[i];
+        let end = bounds[i + 1];
+        while (start < end && /\s/.test(source[start])) start += 1;
+        while (end > start && /\s/.test(source[end - 1])) end -= 1;
+        if (start < end) {
+          sentences.push({ start, end, text: source.slice(start, end) });
+        }
+      }
+      return sentences;
+    }
+
+    function updateSentenceCounter() {
+      const counter = document.getElementById('sentenceCounter');
+      if (!counter) return;
+      const input = document.getElementById('draftInput');
+      const count = getSentenceSpans(input ? input.value : '').length;
+      if (count === 0) {
+        counter.textContent = '';
+        counter.classList.add('hidden');
+        return;
+      }
+      const noun = count === 1 ? 'sentence' : 'sentences';
+      const targetRange = writingTask && TASK_LENGTH_SENTENCES[writingTask.task_length]
+        ? TASK_LENGTH_SENTENCES[writingTask.task_length]
+        : null;
+      counter.textContent = targetRange ? `${count} ${noun} · target ${targetRange}` : `${count} ${noun}`;
+      counter.classList.remove('hidden');
+    }
 
     class SessionExpired extends Error {}
 
@@ -1309,9 +1772,12 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
           id: writingTask.id,
           language: writingTask.language,
           cefr_level: writingTask.cefr_level,
+          task_length: writingTask.task_length || null,
           scenario: writingTask.scenario,
           requirements: writingTask.requirements || [],
-          word_bank: writingTask.word_bank || []
+          word_bank: writingTask.word_bank || [],
+          checkedRequirements: Array.isArray(writingTask.checkedRequirements) ? writingTask.checkedRequirements : [],
+          collapsed: Boolean(writingTask.collapsed)
         } : null,
         revision: isRevision && draftId !== null ? {
           draftId,
@@ -1385,7 +1851,10 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
 
     function onDraftInput() {
       draftCompleted = false;
+      clearDraftSpotlight();
+      clearCardLocateNotes();
       updateExamplesVisibility();
+      updateSentenceCounter();
       saveStudioState();
     }
 
@@ -1437,27 +1906,35 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function renderStreak(streak) {
+      const picker = document.getElementById('streakPicker');
       const badge = document.getElementById('streakBadge');
-      const drawerStreak = document.getElementById('drawerStreak');
+      if (picker) picker.classList.toggle('hidden', !streak);
       badge.classList.toggle('hidden', !streak);
-      drawerStreak.classList.toggle('hidden', !streak);
-      if (!streak) return;
+      if (!streak) {
+        setStreakPopoverOpen(false);
+        return;
+      }
       const weeks = streak.streak_weeks;
       const days = streak.practice_days_this_week;
       const needed = streak.days_needed;
-      const label = `${weeks === 0 ? 'No Streak yet' : `${weeks}-week Streak`}. `
-        + `${days} of ${needed} Practice ${needed === 1 ? 'day' : 'days'} this week.`;
+      const titleText = weeks === 0 ? 'No Streak yet' : `${weeks}-week Streak`;
+      const progressText = `${days} of ${needed} Practice ${needed === 1 ? 'day' : 'days'} this week`;
+      const label = `${titleText}. ${progressText}.`;
       badge.title = label;
-      drawerStreak.textContent = label;
       document.getElementById('streakText').textContent = label;
       document.getElementById('streakWeeks').textContent = `${weeks} wk`;
-      document.getElementById('streakDots').replaceChildren(
-        ...Array.from({ length: needed }, (_, i) => {
-          const dot = document.createElement('span');
-          dot.className = i < days ? 'streak-dot is-on' : 'streak-dot';
-          return dot;
-        })
-      );
+      const titleEl = document.getElementById('streakPopoverTitle');
+      const progressEl = document.getElementById('streakPopoverProgress');
+      if (titleEl) titleEl.textContent = titleText;
+      if (progressEl) progressEl.textContent = progressText;
+      const makeDots = () => Array.from({ length: needed }, (_, i) => {
+        const dot = document.createElement('span');
+        dot.className = i < days ? 'streak-dot is-on' : 'streak-dot';
+        return dot;
+      });
+      document.getElementById('streakDots').replaceChildren(...makeDots());
+      const popoverDots = document.getElementById('streakPopoverDots');
+      if (popoverDots) popoverDots.replaceChildren(...makeDots());
     }
 
     function renderAccount() {
@@ -1471,6 +1948,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     function clearStudioDOM() {
       applyLanguageUI('de');
       applyCefrUI('B1');
+      setLevelMenuOpen(false);
+      setStreakPopoverOpen(false);
       clearWritingTask();
       document.getElementById('ledgerBadges').innerHTML = '';
       document.getElementById('draftInput').value = '';
@@ -1478,6 +1957,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       setExamplesOpen(false);
       resetDraftAttempt();
       updateExamplesVisibility();
+      updateSentenceCounter();
     }
 
     function restoreStudioForUser(userId) {
@@ -1495,9 +1975,14 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
             id: rawTask.id,
             language: rawTask.language,
             cefr_level: rawTask.cefr_level,
+            task_length: ['short', 'medium', 'long'].includes(rawTask.task_length) ? rawTask.task_length : null,
             scenario: rawTask.scenario,
             requirements: Array.isArray(rawTask.requirements) ? rawTask.requirements : [],
-            word_bank: Array.isArray(rawTask.word_bank) ? rawTask.word_bank : []
+            word_bank: Array.isArray(rawTask.word_bank) ? rawTask.word_bank : [],
+            checkedRequirements: Array.isArray(rawTask.checkedRequirements)
+              ? rawTask.checkedRequirements.map(Boolean)
+              : [],
+            collapsed: Boolean(rawTask.collapsed)
           }
         : null;
       const rawRev = saved && saved.revision;
@@ -1512,6 +1997,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
 
       applyLanguageUI(lang);
       applyCefrUI(level);
+      setLevelMenuOpen(false);
+      setStreakPopoverOpen(false);
       writingTask = validTask;
       renderWritingTask(writingTask);
       document.getElementById('draftInput').value = text;
@@ -1536,6 +2023,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         resetDraftAttempt();
       }
       updateExamplesVisibility();
+      updateSentenceCounter();
       restoredUserId = userId;
     }
 
@@ -1546,6 +2034,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       account = null;
       renderAccount();
       renderStreak(null);
+      setLevelMenuOpen(false);
+      setStreakPopoverOpen(false);
       setDrawerOpen(false);
       showAuth('signin', message);
     }
@@ -1597,18 +2087,121 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         .replace(/'/g, '&#39;');
     }
 
+    function updateLevelMenuSummary() {
+      const langName = currentLanguage === 'fr' ? 'French' : 'German';
+      const langShort = currentLanguage === 'fr' ? 'FR' : 'DE';
+      const fullEl = document.getElementById('levelMenuLangFull');
+      const shortEl = document.getElementById('levelMenuLangShort');
+      const cefrEl = document.getElementById('levelMenuCefr');
+      const btn = document.getElementById('levelMenuBtn');
+      if (fullEl) fullEl.textContent = langName;
+      if (shortEl) shortEl.textContent = langShort;
+      if (cefrEl) cefrEl.textContent = currentCefr;
+      if (btn) btn.setAttribute('aria-label', `Writing language and level: ${langName}, ${currentCefr}`);
+    }
+
+    function setLevelMenuOpen(open) {
+      const popover = document.getElementById('levelPopover');
+      const btn = document.getElementById('levelMenuBtn');
+      if (!popover || !btn) return;
+      popover.classList.toggle('hidden', !open);
+      btn.setAttribute('aria-expanded', String(Boolean(open)));
+    }
+
+    function setStreakPopoverOpen(open) {
+      const popover = document.getElementById('streakPopover');
+      const btn = document.getElementById('streakBadge');
+      if (!popover || !btn) return;
+      popover.classList.toggle('hidden', !open);
+      btn.setAttribute('aria-expanded', String(Boolean(open)));
+    }
+
+    function toggleLevelMenu() {
+      const popover = document.getElementById('levelPopover');
+      if (!popover) return;
+      const nextOpen = popover.classList.contains('hidden');
+      if (nextOpen) {
+        setStreakPopoverOpen(false);
+        setDrawerOpen(false);
+      }
+      setLevelMenuOpen(nextOpen);
+    }
+
+    function toggleStreakPopover() {
+      const popover = document.getElementById('streakPopover');
+      if (!popover) return;
+      const nextOpen = popover.classList.contains('hidden');
+      if (nextOpen) {
+        setLevelMenuOpen(false);
+        setDrawerOpen(false);
+      }
+      setStreakPopoverOpen(nextOpen);
+    }
+
+    function handleLevelPopoverKeydown(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setLevelMenuOpen(false);
+        const btn = document.getElementById('levelMenuBtn');
+        if (btn) btn.focus();
+      }
+    }
+
+    function handleStreakPopoverKeydown(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setStreakPopoverOpen(false);
+        const btn = document.getElementById('streakBadge');
+        if (btn) btn.focus();
+      }
+    }
+
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('click', event => {
+        const modal = document.getElementById('confirmModal');
+        if (modal && !modal.classList.contains('hidden')) return;
+        const levelPopover = document.getElementById('levelPopover');
+        const levelPicker = document.getElementById('levelPicker');
+        if (levelPopover && !levelPopover.classList.contains('hidden') && levelPicker && levelPicker.contains && event.target && !levelPicker.contains(event.target)) {
+          setLevelMenuOpen(false);
+        }
+        const streakPopover = document.getElementById('streakPopover');
+        const streakPicker = document.getElementById('streakPicker');
+        if (streakPopover && !streakPopover.classList.contains('hidden') && streakPicker && streakPicker.contains && event.target && !streakPicker.contains(event.target)) {
+          setStreakPopoverOpen(false);
+        }
+      });
+    }
+
+    function renderExamplePreviews(lang) {
+      const validLang = lang === 'fr' ? 'fr' : 'de';
+      const set = EXAMPLES[validLang] || EXAMPLES.de;
+      [1, 2, 3].forEach(num => {
+        const el = document.getElementById(`examplePreview${num}`);
+        if (el) {
+          el.lang = validLang;
+          el.textContent = `“${set[num]}”`;
+        }
+      });
+    }
+
     function applyLanguageUI(lang) {
       const validLang = lang === 'fr' ? 'fr' : 'de';
+      const langName = validLang === 'fr' ? 'French' : 'German';
       currentLanguage = validLang;
       document.getElementById('languageSelect').value = validLang;
-      document.getElementById('draftInput').lang = validLang;
+      const draftInput = document.getElementById('draftInput');
+      draftInput.lang = validLang;
+      draftInput.placeholder = `Write your Draft in ${langName}…`;
+      const ledgerLangName = document.getElementById('ledgerLangName');
+      if (ledgerLangName) ledgerLangName.textContent = langName;
       document.querySelectorAll('.lang-btn').forEach(btn => {
         const selected = btn.getAttribute('data-lang') === validLang;
-        btn.className = selected
-          ? "lang-btn px-2.5 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm"
-          : "lang-btn px-2.5 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900";
+        btn.classList.toggle('is-selected', selected);
         btn.setAttribute('aria-pressed', String(selected));
       });
+      renderExamplePreviews(validLang);
+      updateLevelMenuSummary();
     }
 
     async function selectLanguage(lang) {
@@ -1620,6 +2213,12 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById('languageSelect').value = currentLanguage;
       const hasTaskToLose = Boolean(writingTask) && !draftCompleted;
       if (hasActiveWork() || hasTaskToLose) {
+        const popover = document.getElementById('levelPopover');
+        const menuBtn = document.getElementById('levelMenuBtn');
+        if (popover && !popover.classList.contains('hidden')) {
+          setLevelMenuOpen(false);
+          if (menuBtn) menuBtn.focus();
+        }
         const langName = targetLang === 'fr' ? 'French' : 'German';
         const message = isRevision
           ? 'Switching languages clears your current Draft, Revision progress, and Cards.'
@@ -1643,6 +2242,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       clearWritingTask();
       resetDraftAttempt();
       updateExamplesVisibility();
+      updateSentenceCounter();
       saveStudioState();
       if (account) fetchWeaknesses();
     }
@@ -1650,7 +2250,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     function updatePromptLevelNote() {
       const promptNote = document.getElementById('promptLevelNote');
       if (writingTask && writingTask.cefr_level !== currentCefr && !document.getElementById('promptBox').classList.contains('hidden')) {
-        promptNote.textContent = `This Writing Task was created for ${writingTask.cefr_level}, so a ${currentCefr} draft won't count as answering it. Choose “New Writing Task” to get one for ${currentCefr}.`;
+        promptNote.textContent = `This Writing Task was created for ${writingTask.cefr_level}, so a ${currentCefr} Draft won't count as answering it. Choose “New Writing Task” to get one for ${currentCefr}.`;
         promptNote.classList.remove('hidden');
       } else {
         promptNote.classList.add('hidden');
@@ -1663,12 +2263,11 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById('cefrSelect').value = validLevel;
       document.querySelectorAll('.cefr-btn').forEach(btn => {
         const selected = btn.getAttribute('data-cefr') === validLevel;
-        btn.className = selected
-          ? "cefr-btn px-2 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm"
-          : "cefr-btn px-2 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900";
+        btn.classList.toggle('is-selected', selected);
         btn.setAttribute('aria-pressed', String(selected));
       });
       document.getElementById('levelStatus').textContent = `Level ${validLevel} · feedback & new Writing Tasks`;
+      updateLevelMenuSummary();
       updatePromptLevelNote();
     }
 
@@ -1687,8 +2286,13 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function setDrawerOpen(open) {
+      if (open) {
+        setLevelMenuOpen(false);
+        setStreakPopoverOpen(false);
+      }
+      const expanded = String(Boolean(open));
       document.getElementById('ledgerDrawer').classList.toggle('hidden', !open);
-      document.getElementById('accountBtn').setAttribute('aria-expanded', String(open));
+      document.getElementById('accountBtn').setAttribute('aria-expanded', expanded);
     }
 
     function toggleLedgerDrawer() {
@@ -1744,6 +2348,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       draftId = null;
       currentConfirmedHypotheses = [];
       window._lastCards = [];
+      clearDraftSpotlight();
       document.getElementById('analyzeBtn').disabled = false;
       document.getElementById('btnSpinner').classList.add('hidden');
       document.getElementById('statusIndicator').classList.add('hidden');
@@ -1775,12 +2380,14 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       setExamplesOpen(false);
       resetDraftAttempt();
       updateExamplesVisibility();
+      updateSentenceCounter();
       saveStudioState();
       document.getElementById('draftInput').focus();
     }
 
     async function fetchWeaknesses() {
       const lang = currentLanguage;
+      const langName = lang === 'fr' ? 'French' : 'German';
       const ledgerBadges = document.getElementById('ledgerBadges');
 
       try {
@@ -1789,12 +2396,12 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         if (!res.ok) throw new Error(errorMessage(codes, "Couldn't load your Error Ledger."));
         if (lang !== currentLanguage) return;
         if (!codes.length) {
-          ledgerBadges.innerHTML = `<span>No recorded ${lang.toUpperCase()} errors yet</span>`;
+          ledgerBadges.innerHTML = `<span>No ${langName} Weaknesses yet. Submit a Draft to build your Error Ledger.</span>`;
           return;
         }
         ledgerBadges.innerHTML = codes.map(code => {
           const meta = TAXONOMY_DESCRIPTIONS[code] || { name: code };
-          return `<span class="code-badge" title="${escapeHtml(meta.name)}">${escapeHtml(code)}</span>`;
+          return `<span class="weakness-badge">${escapeHtml(meta.name)}</span>`;
         }).join('');
       } catch (err) {
         if (err instanceof SessionExpired) return;
@@ -1802,21 +2409,115 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       }
     }
 
+    function renderTaskCompactSummary(task) {
+      const metaEl = document.getElementById('taskSummaryMeta');
+      const scenarioEl = document.getElementById('taskCompactScenario');
+      const tokensEl = document.getElementById('taskCompactTokens');
+      if (!task) {
+        if (metaEl) metaEl.textContent = '';
+        if (scenarioEl) scenarioEl.textContent = '';
+        if (tokensEl) tokensEl.replaceChildren();
+        return;
+      }
+      const reqs = Array.isArray(task.requirements) ? task.requirements : [];
+      const bank = Array.isArray(task.word_bank) ? task.word_bank : [];
+      const checked = Array.isArray(task.checkedRequirements) ? task.checkedRequirements : [];
+      const checkedCount = reqs.reduce((sum, _, idx) => sum + (checked[idx] ? 1 : 0), 0);
+      const summaryParts = [];
+      if (reqs.length) {
+        summaryParts.push(checkedCount > 0
+          ? `${checkedCount} of ${reqs.length} Requirements checked`
+          : `${reqs.length} ${reqs.length === 1 ? 'Requirement' : 'Requirements'}`);
+      }
+      if (bank.length) {
+        summaryParts.push(`${bank.length} Word bank ${bank.length === 1 ? 'word' : 'words'}`);
+      }
+      if (metaEl) metaEl.textContent = summaryParts.join(' · ') || 'Active Writing Task';
+      if (scenarioEl) setEmphasisedText(scenarioEl, task.scenario, task.language);
+      if (tokensEl) {
+        const patternNodes = reqs.map((req, idx) => {
+          const chip = document.createElement('span');
+          const done = Boolean(checked[idx]);
+          chip.className = done
+            ? 'requirement-pattern is-inline is-checked'
+            : 'requirement-pattern is-inline';
+          const name = (TAXONOMY_DESCRIPTIONS[req.pattern_code] || { name: req.pattern_code }).name;
+          chip.textContent = done ? `✓ ${name}` : name;
+          return chip;
+        });
+        const wordNodes = bank.map(entry => {
+          const pill = document.createElement('span');
+          pill.className = 'compact-word-pill';
+          const lemma = document.createElement('span');
+          lemma.className = 'lemma';
+          lemma.lang = task.language || currentLanguage;
+          lemma.textContent = entry.lemma;
+          const gloss = document.createElement('span');
+          gloss.className = 'gloss';
+          gloss.textContent = entry.english;
+          pill.append(lemma, gloss);
+          return pill;
+        });
+        tokensEl.replaceChildren(...patternNodes, ...wordNodes);
+      }
+    }
+
+    function applyTaskCollapsedUI(collapsed) {
+      const isCompact = Boolean(collapsed);
+      const promptBox = document.getElementById('promptBox');
+      const taskBody = document.getElementById('taskBody');
+      const compactPeek = document.getElementById('taskCompactPeek');
+      const toggleBtn = document.getElementById('taskToggleBtn');
+      const toggleLabel = document.getElementById('taskToggleLabel');
+      if (promptBox) promptBox.classList.toggle('is-compact', isCompact);
+      if (taskBody) taskBody.classList.toggle('hidden', isCompact);
+      if (compactPeek) compactPeek.classList.toggle('hidden', !isCompact);
+      if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(!isCompact));
+      if (toggleLabel) toggleLabel.textContent = isCompact ? 'Full task' : 'Compact view';
+    }
+
+    function toggleTaskCollapsed() {
+      if (!writingTask) return;
+      writingTask.collapsed = !writingTask.collapsed;
+      applyTaskCollapsedUI(writingTask.collapsed);
+      saveStudioState();
+    }
+
+    function dismissWritingTask() {
+      if (!writingTask) return;
+      clearWritingTask();
+      saveStudioState();
+      announce('Writing Task cleared. Your Draft is still here.');
+    }
+
     function renderWritingTask(task) {
       const promptBox = document.getElementById('promptBox');
       const promptText = document.getElementById('promptText');
+      const toolbar = document.getElementById('taskToolbar');
+      const taskBody = document.getElementById('taskBody');
+      const compactPeek = document.getElementById('taskCompactPeek');
       document.getElementById('taskError').classList.add('hidden');
       if (!task) {
         promptText.textContent = '';
-        renderTaskDetails([], []);
+        renderTaskDetails([], [], currentLanguage, []);
+        renderTaskCompactSummary(null);
+        if (toolbar) toolbar.classList.add('hidden');
+        if (compactPeek) compactPeek.classList.add('hidden');
+        if (taskBody) taskBody.classList.add('hidden');
+        promptBox.classList.remove('is-compact');
         document.getElementById('promptLevelNote').classList.add('hidden');
         promptBox.classList.add('hidden');
+        updateSentenceCounter();
         return;
       }
+      if (toolbar) toolbar.classList.remove('hidden');
       setEmphasisedText(promptText, task.scenario, task.language);
-      renderTaskDetails(task.requirements || [], task.word_bank || [], task.language);
+      renderTaskDetails(task.requirements || [], task.word_bank || [], task.language, task.checkedRequirements || []);
+      renderTaskCompactSummary(task);
+      applyTaskCollapsedUI(Boolean(task.collapsed));
       promptBox.classList.remove('hidden');
       updatePromptLevelNote();
+      updateSentenceCounter();
     }
 
     async function generatePrompt() {
@@ -1866,9 +2567,12 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
           id: data.id,
           language: data.language,
           cefr_level: data.cefr_level,
+          task_length: ['short', 'medium', 'long'].includes(data.task_length) ? data.task_length : taskLength,
           scenario: data.scenario,
           requirements: data.requirements || [],
-          word_bank: data.word_bank || []
+          word_bank: data.word_bank || [],
+          checkedRequirements: [],
+          collapsed: false
         };
         renderWritingTask(writingTask);
         document.getElementById('draftInput').value = '';
@@ -1876,10 +2580,19 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         setExamplesOpen(false);
         resetDraftAttempt();
         updateExamplesVisibility();
+        updateSentenceCounter();
         saveStudioState();
         announce(`New Writing Task: ${promptText.textContent}`);
       } catch (err) {
         if (err instanceof SessionExpired) return;
+        if (!writingTask) {
+          const toolbar = document.getElementById('taskToolbar');
+          const taskBody = document.getElementById('taskBody');
+          const compactPeek = document.getElementById('taskCompactPeek');
+          if (toolbar) toolbar.classList.add('hidden');
+          if (taskBody) taskBody.classList.add('hidden');
+          if (compactPeek) compactPeek.classList.add('hidden');
+        }
         taskError.textContent = friendlyError(err);
         taskError.classList.remove('hidden');
         promptBox.classList.remove('hidden');
@@ -1891,21 +2604,35 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       }
     }
 
-    function renderTaskDetails(requirements, wordBank, lang) {
+    function renderTaskDetails(requirements, wordBank, lang, checkedList = []) {
       const list = document.getElementById('taskRequirementList');
-      list.replaceChildren(...requirements.map(req => {
+      list.replaceChildren(...requirements.map((req, idx) => {
         const item = document.createElement('li');
-        item.className = 'requirement';
-        const box = document.createElement('span');
-        box.className = 'requirement-box';
-        box.setAttribute('aria-hidden', 'true');
+        const label = document.createElement('label');
+        const isChecked = Boolean(checkedList[idx]);
+        label.className = isChecked ? 'requirement requirement-checked' : 'requirement';
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.className = 'requirement-check';
+        box.checked = isChecked;
+        box.addEventListener('change', () => {
+          label.classList.toggle('requirement-checked', box.checked);
+          if (writingTask) {
+            if (!Array.isArray(writingTask.checkedRequirements)) writingTask.checkedRequirements = [];
+            writingTask.checkedRequirements[idx] = box.checked;
+            renderTaskCompactSummary(writingTask);
+            saveStudioState();
+          }
+        });
         const body = document.createElement('span');
+        body.className = 'requirement-body';
         setEmphasisedText(body, req.text, lang);
         const pattern = document.createElement('span');
         pattern.className = 'requirement-pattern';
         pattern.textContent = (TAXONOMY_DESCRIPTIONS[req.pattern_code] || { name: req.pattern_code }).name;
         body.appendChild(pattern);
-        item.append(box, body);
+        label.append(box, body);
+        item.appendChild(label);
         return item;
       }));
       document.getElementById('taskRequirements').classList.toggle('hidden', !requirements.length);
@@ -1973,24 +2700,177 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       setExamplesOpen(false);
       resetDraftAttempt();
       updateExamplesVisibility();
+      updateSentenceCounter();
       saveStudioState();
       input.focus();
     }
 
-    function focusCardQuote(idx) {
-      if (analyzing) return;
-      if (window._lastCards && window._lastCards[idx]) {
-        focusQuoteInDraft(window._lastCards[idx].quote);
+    function clearCardLocateNotes() {
+      const cards = window._lastCards || [];
+      for (let i = 0; i < cards.length; i += 1) {
+        const note = document.getElementById(`cardLocateNote-${i}`);
+        if (note) {
+          note.textContent = '';
+          note.classList.add('hidden');
+        }
       }
     }
 
-    function focusQuoteInDraft(quote) {
-      const textarea = document.getElementById('draftInput');
-      textarea.focus();
-      const idx = textarea.value.indexOf(quote);
-      if (idx !== -1) {
-        textarea.setSelectionRange(idx, idx + quote.length);
+    function clearDraftSpotlight() {
+      highlightedQuoteRange = null;
+      const spotlight = document.getElementById('draftSpotlight');
+      const body = document.getElementById('draftSpotlightBody');
+      const label = document.getElementById('draftSpotlightLabel');
+      if (spotlight) spotlight.classList.add('hidden');
+      if (label) label.textContent = '';
+      if (body) body.replaceChildren();
+    }
+
+    function showDraftSpotlight(result, lang) {
+      const spotlight = document.getElementById('draftSpotlight');
+      const label = document.getElementById('draftSpotlightLabel');
+      const body = document.getElementById('draftSpotlightBody');
+      if (!spotlight || !label || !body || !result || !result.found) return;
+      const sentence = result.sentence;
+      label.textContent = `Sentence ${result.matchedSentenceIndex + 1} in your Draft`;
+      body.lang = lang || currentLanguage;
+      if (sentence && result.start >= sentence.start && result.end <= sentence.end) {
+        const relStart = result.start - sentence.start;
+        const relEnd = result.end - sentence.start;
+        const before = document.createTextNode(sentence.text.slice(0, relStart));
+        const mark = document.createElement('span');
+        mark.className = 'error-underline learner-text';
+        mark.textContent = sentence.text.slice(relStart, relEnd);
+        const after = document.createTextNode(sentence.text.slice(relEnd));
+        body.replaceChildren(before, mark, after);
+      } else {
+        const mark = document.createElement('span');
+        mark.className = 'error-underline learner-text';
+        mark.textContent = String(document.getElementById('draftInput').value || '').slice(result.start, result.end);
+        body.replaceChildren(mark);
       }
+      spotlight.classList.remove('hidden');
+    }
+
+    function editHighlightedQuote() {
+      const textarea = document.getElementById('draftInput');
+      if (!textarea) return;
+      const range = highlightedQuoteRange;
+      clearDraftSpotlight();
+      try { textarea.focus({ preventScroll: true }); } catch { textarea.focus(); }
+      if (range && range.start >= 0 && range.end >= range.start) {
+        textarea.setSelectionRange(range.start, range.end);
+      }
+    }
+
+    function findQuoteSpanInDraft(text, quote, sentenceIndex) {
+      const source = String(text || '');
+      const needle = String(quote || '');
+      if (!source || !needle) return { found: false, sentences: [] };
+      const sentences = getSentenceSpans(source);
+      const targetIdx = Number.isInteger(sentenceIndex) && sentenceIndex >= 0 ? sentenceIndex : 0;
+
+      if (targetIdx < sentences.length) {
+        const rel = sentences[targetIdx].text.indexOf(needle);
+        if (rel !== -1) {
+          const start = sentences[targetIdx].start + rel;
+          return {
+            found: true,
+            start,
+            end: start + needle.length,
+            matchedSentenceIndex: targetIdx,
+            sentence: sentences[targetIdx],
+            sentences
+          };
+        }
+      }
+
+      const nearby = sentences
+        .map((_, idx) => idx)
+        .filter(idx => idx !== targetIdx)
+        .sort((a, b) => Math.abs(a - targetIdx) - Math.abs(b - targetIdx));
+      for (const idx of nearby) {
+        const rel = sentences[idx].text.indexOf(needle);
+        if (rel !== -1) {
+          const start = sentences[idx].start + rel;
+          return {
+            found: true,
+            start,
+            end: start + needle.length,
+            matchedSentenceIndex: idx,
+            sentence: sentences[idx],
+            sentences
+          };
+        }
+      }
+
+      const rawIdx = source.indexOf(needle);
+      if (rawIdx !== -1) {
+        return {
+          found: true,
+          start: rawIdx,
+          end: rawIdx + needle.length,
+          matchedSentenceIndex: targetIdx,
+          sentence: sentences[targetIdx] || null,
+          sentences
+        };
+      }
+
+      return {
+        found: false,
+        targetSentence: sentences[targetIdx] || null,
+        sentences
+      };
+    }
+
+    function scrollEditorIntoView() {
+      const target = document.getElementById('sheetEditor') || document.getElementById('draftInput');
+      if (target && target.scrollIntoView) {
+        target.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'center'
+        });
+      }
+    }
+
+    function focusQuoteInDraft(quote, sentenceIndex = 0, options = {}) {
+      const textarea = document.getElementById('draftInput');
+      if (!textarea) return { found: false };
+      const result = findQuoteSpanInDraft(textarea.value, quote, sentenceIndex);
+      if (!result.found) return result;
+      clearCardLocateNotes();
+      scrollEditorIntoView();
+      textarea.setSelectionRange(result.start, result.end);
+      highlightedQuoteRange = { start: result.start, end: result.end };
+      if (options.forceFocus || !isCoarsePointer()) {
+        clearDraftSpotlight();
+        try { textarea.focus({ preventScroll: true }); } catch { textarea.focus(); }
+      } else {
+        showDraftSpotlight(result, currentLanguage);
+      }
+      return result;
+    }
+
+    function focusCardQuote(idx) {
+      if (analyzing) return;
+      const card = window._lastCards && window._lastCards[idx];
+      if (!card) return;
+      const result = focusQuoteInDraft(card.quote, card.sentence_index);
+      if (result && result.found) {
+        announce(`Highlighted in Sentence ${result.matchedSentenceIndex + 1}.`);
+        return;
+      }
+      clearDraftSpotlight();
+      scrollEditorIntoView();
+      const fallbackMsg = result && result.targetSentence
+        ? `Already edited in Sentence ${card.sentence_index + 1} — select Check Revision when ready.`
+        : 'Already edited in your Draft — select Check Revision when ready.';
+      const noteEl = document.getElementById(`cardLocateNote-${idx}`);
+      if (noteEl) {
+        noteEl.textContent = fallbackMsg;
+        noteEl.classList.remove('hidden');
+      }
+      announce(fallbackMsg);
     }
 
     function renderConfirmedHypotheses(hypotheses, lang) {
@@ -2000,7 +2880,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         const pills = currentConfirmedHypotheses.map(
           h => `<code lang="${escapeHtml(lang)}" class="hypothesis-pill learner-text">&#10003; ${escapeHtml(h)}</code>`
         ).join(' ');
-        confirmedBanner.innerHTML = `Confirmed correct: ${pills}`;
+        const heading = currentConfirmedHypotheses.length === 1 ? 'Confirmed hypothesis' : 'Confirmed hypotheses';
+        confirmedBanner.innerHTML = `${heading}: ${pills}`;
         confirmedBanner.classList.remove('hidden');
       } else {
         confirmedBanner.innerHTML = '';
@@ -2014,13 +2895,17 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       const cardsContainer = document.getElementById('cardsContainer');
       const cardCount = document.getElementById('cardCount');
       cardsContainer.innerHTML = '';
-      cardCount.textContent = `${cards.length} ${cards.length === 1 ? 'issue' : 'issues'} found`;
+      cardCount.textContent = `${cards.length} ${cards.length === 1 ? 'Error' : 'Errors'} found`;
       resultsSection.classList.remove('hidden');
       window._lastCards = cards;
       const draftLang = escapeHtml(lang);
 
       cards.forEach((card, idx) => {
         const meta = TAXONOMY_DESCRIPTIONS[card.pattern_code] || { name: card.pattern_code, cefr: "?", summary: "" };
+        const revealed = typeof card.revealedRung === 'number' ? card.revealedRung : 2;
+        const rung3Open = revealed >= 3;
+        const rung4Open = revealed >= 4;
+        const rung5Open = revealed >= 5 && typeof card.revealedCorrection === 'string';
         const cardEl = document.createElement('div');
         cardEl.className = "card space-y-3.5";
 
@@ -2033,18 +2918,18 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
                 onclick="focusCardQuote(${idx})"
                 class="card-tool shrink-0 -mr-2.5"
               >
-                Highlight in text
+                Highlight in Draft
               </button>
             </div>
             <div class="card-quote">
               &ldquo;<span class="error-underline learner-text" lang="${draftLang}">${escapeHtml(card.quote)}</span>&rdquo;
             </div>
+            <p id="cardLocateNote-${idx}" class="hidden card-locate-note"></p>
           </div>
 
-          <div id="rung3-${idx}" data-rung tabindex="-1" role="group" aria-label="Grammar category" class="hidden-rung rung-category space-y-2">
+          <div id="rung3-${idx}" data-rung tabindex="-1" role="group" aria-label="Pattern" class="${rung3Open ? '' : 'hidden-rung '}rung-category space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-2 min-w-0 flex-wrap">
-                <span class="code-badge">${escapeHtml(card.pattern_code)}</span>
                 <span class="text-sm font-medium text-notebook-ink">${escapeHtml(meta.name)}</span>
               </div>
               <button
@@ -2052,7 +2937,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
                 id="btnRung4-${idx}"
                 onclick="revealRung(${idx}, 4)"
                 aria-controls="rung4-${idx}"
-                class="rung-reveal px-2.5 py-1"
+                class="${rung4Open ? 'hidden ' : ''}rung-reveal px-2.5 py-1"
               >
                 Show Explanation &rarr;
               </button>
@@ -2060,7 +2945,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
             <p class="text-xs text-lichen-grey">${escapeHtml(meta.summary)}</p>
           </div>
 
-          <div id="rung4-${idx}" data-rung tabindex="-1" role="group" aria-label="Explanation" class="hidden-rung rung-explanation space-y-2">
+          <div id="rung4-${idx}" data-rung tabindex="-1" role="group" aria-label="Explanation" class="${rung4Open ? '' : 'hidden-rung '}rung-explanation space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="rung-label">Explanation</span>
               <button
@@ -2068,28 +2953,33 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
                 id="btnRung5-${idx}"
                 onclick="revealRung(${idx}, 5)"
                 aria-controls="rung5-${idx}"
-                class="rung-answer-link aria-busy:opacity-60 aria-busy:cursor-progress"
+                aria-describedby="rung5Note-${idx}"
+                class="${rung5Open ? 'hidden ' : ''}rung-answer-link aria-busy:opacity-60 aria-busy:cursor-progress"
               >
-                Show Answer &rarr;
+                Show Correction &rarr;
               </button>
             </div>
             <p class="text-sm text-notebook-ink leading-relaxed">${escapeHtml(card.explanation)}</p>
+            <p id="rung5Note-${idx}" class="${rung5Open ? 'hidden ' : ''}rung-forfeit-note">Showing the Correction forfeits Repair credit on this Draft.</p>
             <p id="rung5Error-${idx}" class="hidden inline-error"></p>
           </div>
 
-          <div id="rung5-${idx}" data-rung tabindex="-1" role="group" aria-label="Correction" class="hidden-rung rung-correction flex flex-wrap items-center justify-between gap-2">
-            <span class="rung-label shrink-0">Correction</span>
-            <span id="correction-${idx}" lang="${draftLang}" class="rung-correction-text learner-text min-w-0 font-mono text-sm font-medium"></span>
+          <div id="rung5-${idx}" data-rung tabindex="-1" role="group" aria-label="Correction" class="${rung5Open ? '' : 'hidden-rung '}rung-correction space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="rung-label shrink-0">Correction</span>
+              <span id="correction-${idx}" lang="${draftLang}" class="rung-correction-text learner-text min-w-0 font-mono text-sm font-medium">${rung5Open ? escapeHtml(card.revealedCorrection) : ''}</span>
+            </div>
+            <p class="rung-forfeit-settled">Repair credit forfeited for this Error. Revise it in your Draft above and check again.</p>
           </div>
 
-          <div id="initialBtnBox-${idx}" class="pt-1">
+          <div id="initialBtnBox-${idx}" class="${rung3Open ? 'hidden ' : ''}pt-1">
             <button
               type="button"
               onclick="revealRung(${idx}, 3)"
               aria-controls="rung3-${idx}"
               class="rung-reveal px-3 py-1.5"
             >
-              Show Grammar Category &rarr;
+              Show Pattern &rarr;
             </button>
           </div>
         `;
@@ -2103,7 +2993,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       const input = document.getElementById('draftInput');
       const text = input.value.trim();
       if (!text) {
-        showNotice('Write something in the box first, then check it.', 'info');
+        showNotice('Write a Draft first, then select Check Writing.', 'info');
         input.focus();
         return;
       }
@@ -2119,6 +3009,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       const cardsContainer = document.getElementById('cardsContainer');
       const cardCount = document.getElementById('cardCount');
       const statusIndicator = document.getElementById('statusIndicator');
+      const statusTextEl = document.getElementById('statusText');
       const epoch = draftEpoch;
       const wasRevision = draftId !== null;
       const controller = new AbortController();
@@ -2127,9 +3018,11 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       analyzing = true;
       btn.disabled = true;
       btnText.textContent = "Checking...";
+      statusTextEl.textContent = wasRevision ? 'Checking your Revision…' : 'Checking your Draft…';
       spinner.classList.remove('hidden');
       statusIndicator.classList.remove('hidden');
       notice.classList.add('hidden');
+      clearDraftSpotlight();
       if (wasRevision) {
         resultsSection.classList.add('is-checking');
         resultsSection.setAttribute('aria-busy', 'true');
@@ -2139,7 +3032,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         resultsSection.classList.add('hidden');
         cardsContainer.innerHTML = '';
       }
-      announce(document.getElementById('statusText').textContent);
+      announce(statusTextEl.textContent);
 
       try {
         const url = draftId === null ? '/ai/drafts' : `/ai/drafts/${draftId}/submissions`;
@@ -2165,12 +3058,12 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
             confirmedBanner.innerHTML = '';
             updateExamplesVisibility();
             saveStudioState();
-            throw new Error('This Draft is already Completed or has expired, so your next check starts a new Draft.');
+            throw new Error('This Draft is already completed or has expired, so your next Submission starts a new Draft.');
           }
           if (!wasRevision && data && data.field === 'writing_task_id') {
             clearWritingTask();
             saveStudioState();
-            throw new Error('That Writing Task is no longer available. Check your text again to submit it on its own, or choose New Writing Task.');
+            throw new Error('That Writing Task is no longer available. Select Check Writing again to submit your Draft on its own, or choose New Writing Task.');
           }
           if (response.status === 422) {
             throw new Error("Satzwerk couldn't check this Draft just now. Your text is still here, so try again in a moment.");
@@ -2186,11 +3079,14 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         if (data.completed || !data.cards || data.cards.length === 0) {
           resultsSection.classList.add('hidden');
           cardsContainer.innerHTML = '';
-          notice.className = "notice notice-success";
-          notice.innerHTML = isRevision
-            ? `<strong>All fixed in Revision ${attemptNumber - 1}!</strong> Great job correcting your draft.`
-            : `<strong>Looks great!</strong> No grammar errors found.`;
-          announce([notice.textContent, confirmedText].filter(Boolean).join(' '));
+          const summaryHtml = isRevision
+            ? `<strong>Draft completed in Revision ${attemptNumber - 1}.</strong> No Errors remaining.`
+            : `<strong>Draft completed</strong> — no Errors found.`;
+          notice.className = "notice notice-success notice-complete";
+          notice.innerHTML = `<span id="completionSummary">${summaryHtml}</span>`
+            + `<button type="button" onclick="generatePrompt()" class="quiet-btn completion-cta shrink-0">New Writing Task</button>`;
+          const completionSummary = document.getElementById('completionSummary');
+          announce([completionSummary ? completionSummary.textContent : '', confirmedText].filter(Boolean).join(' '));
           attemptNumber = 1;
           isRevision = false;
           draftId = null;
@@ -2206,6 +3102,10 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         attemptNumber += 1;
         isRevision = true;
         draftCompleted = false;
+        if (!wasRevision && writingTask && !writingTask.collapsed && isNarrowViewport()) {
+          writingTask.collapsed = true;
+          applyTaskCollapsedUI(true);
+        }
         updateAttemptUI();
         renderCards(data.cards, lang);
         updateExamplesVisibility();
@@ -2233,8 +3133,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       if (analyzing) return;
       const rungEl = document.getElementById(`rung${rungNumber}-${cardIdx}`);
       if (!rungEl || !rungEl.classList.contains('hidden-rung')) return;
+      const card = window._lastCards && window._lastCards[cardIdx];
       if (rungNumber === 5) {
-        const card = window._lastCards && window._lastCards[cardIdx];
         const target = document.getElementById(`correction-${cardIdx}`);
         const button = document.getElementById(`btnRung5-${cardIdx}`);
         const errorEl = document.getElementById(`rung5Error-${cardIdx}`);
@@ -2250,11 +3150,14 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
           const data = await readJson(res);
           if (!res.ok) {
             throw new Error(res.status === 409 || res.status === 404
-              ? "This Card belongs to an earlier Submission, so its Correction can't be shown. Check your text again for current Cards."
+              ? "This Card belongs to an earlier Submission, so its Correction can't be shown. Submit a Revision to get current Cards."
               : statusMessage(res.status, data, SERVER_MESSAGE));
           }
           if (epoch !== draftEpoch) return;
           target.textContent = data.correction;
+          card.revealedRung = 5;
+          card.revealedCorrection = data.correction;
+          saveStudioState();
         } catch (err) {
           if (err instanceof SessionExpired || epoch !== draftEpoch) return;
           errorEl.textContent = friendlyError(err);
@@ -2270,12 +3173,22 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       if (rungNumber === 3) {
         const initBox = document.getElementById(`initialBtnBox-${cardIdx}`);
         if (initBox) initBox.classList.add('hidden');
+        if (card) {
+          card.revealedRung = Math.max(card.revealedRung || 2, 3);
+          saveStudioState();
+        }
       } else if (rungNumber === 4) {
         const btn4 = document.getElementById(`btnRung4-${cardIdx}`);
         if (btn4) btn4.classList.add('hidden');
+        if (card) {
+          card.revealedRung = Math.max(card.revealedRung || 2, 4);
+          saveStudioState();
+        }
       } else if (rungNumber === 5) {
         const btn5 = document.getElementById(`btnRung5-${cardIdx}`);
         if (btn5) btn5.classList.add('hidden');
+        const note5 = document.getElementById(`rung5Note-${cardIdx}`);
+        if (note5) note5.classList.add('hidden');
       }
       rungEl.focus();
     }
@@ -2283,6 +3196,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     let savedTaskLength = null;
     try { savedTaskLength = localStorage.getItem(TASK_LENGTH_KEY); } catch (_) {}
     selectTaskLength(savedTaskLength);
+    renderExamplePreviews(currentLanguage);
 
     if (session) {
       startStudio();

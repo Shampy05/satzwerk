@@ -126,3 +126,45 @@ def test_revision_dims_cards_and_studio_guards_state_loss():
     assert 'id="confirmModal"' in DEMO_HTML
     assert 'role="alertdialog"' in DEMO_HTML
     assert 'onclick="confirmStartOver()"' in DEMO_HTML
+
+
+def test_pedagogical_copy_and_terminology_follow_glossary():
+    for banned in (
+        "Great job",
+        "Looks great",
+        "Show Answer",
+        "fix your own mistakes",
+        "'issue' : 'issues'",
+        "requirement-box",
+    ):
+        assert banned not in DEMO_HTML, banned
+
+    assert "Show Correction &rarr;" in DEMO_HTML
+    assert "Showing the Correction forfeits Repair credit on this Draft." in DEMO_HTML
+    assert "Repair credit forfeited for this Error." in DEMO_HTML
+    assert "Draft completed in Revision" in DEMO_HTML
+    assert "weakness-badge" in DEMO_HTML
+    assert "requirement-check" in DEMO_HTML
+    assert '<button\n      id="streakBadge"' in DEMO_HTML
+
+
+def test_mobile_layout_consolidates_chrome_and_scopes_quote_lookup():
+    assert "nth-child" not in DEMO_HTML
+    for expected in (
+        'id="levelMenuBtn"',
+        'id="levelPopover"',
+        'id="streakPopover"',
+        'aria-controls="streakPopover"',
+        'class="writing-sheet"',
+        'id="taskToggleBtn"',
+        'id="taskCompactPeek"',
+        'id="taskDismissBtn"',
+        'id="draftSpotlight"',
+        'id="sentenceCounter"',
+        'class="examples-shelf hidden"',
+        'class="example-card"',
+        "renderExamplePreviews(validLang)",
+        "findQuoteSpanInDraft(textarea.value, quote, sentenceIndex)",
+        "Already edited in Sentence",
+    ):
+        assert expected in DEMO_HTML, expected
