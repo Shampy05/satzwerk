@@ -7,7 +7,7 @@ import pytest
 from httpx import AsyncClient
 from hypothesis import given
 from hypothesis import strategies as st
-from sqlalchemy import String, Text, delete, func, select
+from sqlalchemy import String, Text, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.ai.constants import ANALYZER_VERSION, CEFRLevel, Language, PatternCode
@@ -17,6 +17,7 @@ from src.ai.models import (
     DraftCard,
     FirstSubmissionStats,
     PracticeDay,
+    Submission,
     WritingTask,
 )
 from src.ai.schema import Analysis, Card
@@ -344,6 +345,54 @@ class TestRepairs:
 
         await self._revise(client, verified_user, draft["draft_id"])
         assert await ledger(db_session, verified_user) == {"WO-VF": 1}
+
+
+class TestConcurrency:
+    """The LLM runs without a lock, so a Revision re-checks the Draft under one."""
+
+    @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
+    async def test_a_draft_completed_during_the_analysis_takes_no_revision(
+        self,
+        mock_analyze: AsyncMock,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        mock_analyze.return_value = analysis(card("Gestern ich habe"))
+        created = await client.post(
+            "/ai/drafts",
+            json={"text": "Gestern ich habe gelesen."},
+            headers=auth(verified_user),
+        )
+        draft_id = created.json()["draft_id"]
+        ledger_before = await ledger(db_session, verified_user)
+
+        async def completed_elsewhere(*args, **kwargs) -> AnalyzerResult:
+            async with AsyncSession(db_session.bind) as other:
+                await other.execute(
+                    update(Draft)
+                    .where(Draft.id == draft_id)
+                    .values(completed_at=datetime.now(UTC))
+                )
+                await other.commit()
+            return analysis()
+
+        mock_analyze.side_effect = completed_elsewhere
+        response = await client.post(
+            f"/ai/drafts/{draft_id}/submissions",
+            json={"text": "Gestern habe ich gelesen."},
+            headers=auth(verified_user),
+        )
+
+        assert response.status_code == 409
+        submissions = await db_session.scalar(
+            select(func.count())
+            .select_from(Submission)
+            .where(Submission.draft_id == draft_id)
+        )
+        assert submissions == 1
+        assert await ledger(db_session, verified_user) == ledger_before
+        assert await db_session.scalar(select(func.count(PracticeDay.day))) == 0
 
 
 @pytest.mark.asyncio

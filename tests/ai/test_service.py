@@ -4,11 +4,13 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
+from valkey.exceptions import ConnectionError as ValkeyConnectionError
 
 from src.ai.constants import ANALYZER_VERSION, CEFRLevel, PatternCode
 from src.ai.exceptions import CardGenerationFailedException
 from src.ai.schema import Analysis, Card
 from src.ai.service import AIService
+from src.cache import valkey_client
 
 
 class TestAnalyzeText:
@@ -117,3 +119,67 @@ class TestAnalyzeText:
 
         with pytest.raises(CardGenerationFailedException):
             await AIService.analyze_text("Ich gehe.", cefr_level=CEFRLevel.B1)
+
+
+_DRAFT = "Ich gehe zu den Bahnhof."
+_CARD = Card(
+    quote="zu den Bahnhof",
+    pattern_code=PatternCode.KAS_PREP,
+    explanation="This preposition requires one case.",
+    correction="zum Bahnhof",
+)
+
+
+def _valid_graph() -> AsyncMock:
+    graph = AsyncMock()
+    graph.ainvoke = AsyncMock(
+        return_value={
+            "analysis": Analysis(cards=[_CARD], confirmed_hypotheses=[]),
+            "is_valid": True,
+            "iterations": 1,
+        }
+    )
+    return graph
+
+
+class _RecordingCounter:
+    def __init__(self) -> None:
+        self.results: list[str] = []
+
+    def add(self, amount: int, attributes: dict) -> None:
+        self.results.append(attributes["result"])
+
+
+class TestCacheFailures:
+    """The cache is an optimisation: when it fails, the Analyzer still answers."""
+
+    async def test_a_corrupt_cache_entry_is_regenerated_and_replaced(
+        self, db_session: AsyncSession, monkeypatch
+    ):
+        graph = _valid_graph()
+        monkeypatch.setattr("src.ai.service.graph", graph)
+        key = AIService._draft_cache_key(_DRAFT, CEFRLevel.B1)
+        await valkey_client.set(key, '{"cards": "not a list"}')
+
+        result = await AIService.analyze_text(_DRAFT, cefr_level=CEFRLevel.B1)
+        again = await AIService.analyze_text(_DRAFT, cefr_level=CEFRLevel.B1)
+
+        assert result.analysis.cards == [_CARD]
+        assert again == result
+        assert graph.ainvoke.call_count == 1
+
+    async def test_an_unreachable_cache_falls_through_to_the_analyzer(
+        self, db_session: AsyncSession, monkeypatch
+    ):
+        lookups = _RecordingCounter()
+        monkeypatch.setattr("src.ai.service.cache_lookups", lookups)
+        monkeypatch.setattr("src.ai.service.graph", _valid_graph())
+        down = AsyncMock(side_effect=ValkeyConnectionError("down"))
+        monkeypatch.setattr(valkey_client, "get", down)
+        monkeypatch.setattr(valkey_client, "set", down)
+
+        result = await AIService.analyze_text(_DRAFT, cefr_level=CEFRLevel.B1)
+
+        assert result.analysis.cards == [_CARD]
+        assert result.degraded is False
+        assert lookups.results == ["error"]
