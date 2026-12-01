@@ -2,13 +2,16 @@ from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
 from src.ai.constants import (
     LANGUAGE_NAMES,
-    TASK_LENGTH_SENTENCES,
+    TASK_LENGTH_WORDS,
     TAXONOMY,
+    TEXT_TYPE_BRIEFS,
+    TEXT_TYPE_NAMES,
     WORD_CHOICE_CODE,
     CEFRLevel,
     Language,
     PatternCode,
     TaskLength,
+    TextType,
     taxonomy_prompt_block,
 )
 from src.ai.schema import Analysis
@@ -172,17 +175,19 @@ def get_writing_task_system_prompt(language: Language = Language.DE) -> str:
     article_rule, requirement_guide = _LANGUAGE_TASK_EXAMPLES[language]
     return (
         f"You design short writing tasks for adult learners of {lang_name}. "
-        "You are given the learner's CEFR level, a Task length and the Target patterns the task must make them produce. "
+        "You are given the learner's CEFR level, a Text type, a Task length and the Target patterns the task must make them produce. "
         f"Write everything in English, except Word bank entries and single {lang_name} trigger words.\n\n"
         "1. scenario: 1-2 English sentences describing an everyday situation the learner could really be in, with one light twist "
         "(e.g. a flatmate ate your leftovers again, a parcel was delivered to the wrong neighbour, your train stopped in a field). "
-        "Say who the learner writes to and in what form (a text message for short, a note or email for medium, a letter for long), "
-        "so the situation fits the requested number of sentences.\n"
+        "The Text type fixes the form and the register: say who the learner writes to, so that the register follows from the reader. "
+        "Size the situation to the requested number of words, and pitch the Text type to the CEFR level "
+        "(at A1-A2 an opinion is what you like and why, a complaint is one problem and one request).\n"
         "   - Not absurd or fantastical: no spies, talking animals, aliens, ghosts or secret identities.\n"
         "   - No grammar instructions in the scenario; they belong in the requirements.\n"
         f"   - Every word the scenario forces the learner to use must be common {lang_name} at their CEFR level, or be in the word bank.\n"
         "2. requirements: exactly one per Target pattern, with that pattern's code. Each says in English what the learner must "
-        "express, as something to say in the situation, so that the pattern is needed. "
+        "express, as something to say in the situation, so that the pattern is needed, "
+        "worded like a content point in a Goethe or DELF writing task (e.g. 'Say why you can't come.'). "
         "The pattern's name is shown next to it, so use no grammar terms (not 'use a reflexive verb' or 'use the correct article').\n"
         f"   - It may name ONE {lang_name} trigger word in *asterisks*, and that word must really need the pattern. "
         f"Never say where anything goes in the sentence, and never give a {lang_name} phrase, an article with a noun, an inflected form or a sentence.\n"
@@ -289,6 +294,7 @@ def build_writing_task_messages(
     cefr_level: CEFRLevel,
     target_patterns: list[PatternCode],
     task_length: TaskLength,
+    text_type: TextType,
     language: Language = Language.DE,
     critique: str | None = None,
 ) -> list[BaseMessage]:
@@ -300,7 +306,8 @@ def build_writing_task_messages(
     user_content = (
         f"Target Language: {lang_name}\n"
         f"Learner CEFR Level: {cefr_level}\n"
-        f"Task Length: {task_length} (the learner will write {TASK_LENGTH_SENTENCES[task_length]} sentences)\n"
+        f"Text Type: {TEXT_TYPE_NAMES[text_type]} ({TEXT_TYPE_BRIEFS[text_type]})\n"
+        f"Task Length: {task_length} (the learner will write about {TASK_LENGTH_WORDS[task_length]} words)\n"
         f"Target Patterns (write one requirement for each, with its code):\n{patterns_desc}"
     )
     if critique:

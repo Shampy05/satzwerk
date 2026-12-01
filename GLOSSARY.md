@@ -115,11 +115,15 @@ One of a learner's three highest-ranked treatable Patterns in a language, derive
 _Avoid_: ledger entry, focus area
 
 **Writing Task**:
-An everyday scenario the learner writes a Draft in response to, with a Task length, one Requirement per Target pattern, and a Word bank. A Draft answers at most one Writing Task; a Draft written freely answers none. Many Drafts can answer the same Writing Task (a learner may start over).
+An everyday scenario the learner writes a Draft in response to, with a Text type, a Task length, one Requirement per Target pattern, and a Word bank. A Draft answers at most one Writing Task; a Draft written freely answers none. Many Drafts can answer the same Writing Task (a learner may start over).
 _Avoid_: writing prompt, prompt, topic, exercise ("prompt" means the instructions sent to an LLM)
 
+**Text type**:
+The communicative purpose and register of a Writing Task, taken from the writing tasks of the Goethe and DELF exams: Message, Personal email, Formal email, Story, Opinion or Complaint. The learner picks one, or leaves it on Any and one is chosen for them. A Draft is never judged on whether it fits its Text type.
+_Avoid_: genre, format, exam task, prompt type
+
 **Task length**:
-How much the learner chose to write for a Writing Task: Short (2–3 sentences), Medium (4–6) or Long (8–12). It is guidance, never enforced.
+About how many words the learner chose to write for a Writing Task: Short (about 30), Medium (about 60) or Long (about 120). It is guidance, never enforced.
 _Avoid_: word limit, size
 
 **Requirement**:

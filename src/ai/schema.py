@@ -1,8 +1,9 @@
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from src.ai.constants import CEFRLevel, Language, PatternCode, TaskLength
+from src.ai.constants import CEFRLevel, Language, PatternCode, TaskLength, TextType
 
 
 class Card(BaseModel):
@@ -99,7 +100,11 @@ class CreateWritingTaskRequest(BaseModel):
     language: Language | None = None
     length: TaskLength = Field(
         default=TaskLength.SHORT,
-        description="Task length: short (2-3 sentences), medium (4-6) or long (8-12)",
+        description="Task length: short (about 30 words), medium (about 60) or long (about 120)",
+    )
+    text_type: TextType | Literal["any"] = Field(
+        default="any",
+        description="Text type, or 'any' to get the one the learner has had least recently",
     )
 
 
@@ -129,6 +134,11 @@ class WritingTaskResponse(BaseModel):
     language: Language
     cefr_level: CEFRLevel
     task_length: TaskLength
+    text_type: TextType
+    exam_task: str | None = Field(
+        description="The Goethe or DELF writing task this one is like, when its "
+        "Text type, CEFR level and Task length all match one"
+    )
     scenario: str
     target_patterns: list[PatternCode]
     requirements: list[Requirement]

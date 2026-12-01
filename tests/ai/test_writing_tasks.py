@@ -18,13 +18,20 @@ from src.ai.constants import (
     Language,
     PatternCode,
     TaskLength,
+    TextType,
 )
 from src.ai.drafts import DraftService
 from src.ai.models import Draft, FirstSubmissionStats, WritingTask
 from src.ai.prompts import build_writing_task_messages, get_writing_task_system_prompt
 from src.ai.schema import Analysis, Requirement, WordBankEntry
 from src.ai.service import AnalyzerResult
-from src.ai.writing_tasks import fill_target_patterns, task_problems
+from src.ai.writing_tasks import (
+    EXAM_TASKS,
+    exam_task,
+    fill_target_patterns,
+    pick_text_type,
+    task_problems,
+)
 from src.auth.models import User
 from src.auth.security import create_tokens, hash_password
 
@@ -308,19 +315,99 @@ class TestJargonCheck:
         assert task_problems(task, targets) == {}
 
 
+class TestPickTextType:
+    """Any picks the Text type the learner has had least recently (L32)."""
+
+    def test_a_type_never_used_comes_before_any_used_one(self):
+        now = datetime.now(UTC)
+        last_used = {t: now for t in TextType if t != TextType.STORY}
+        assert pick_text_type(last_used) == TextType.STORY
+
+    def test_with_every_type_used_the_oldest_wins(self):
+        now = datetime.now(UTC)
+        last_used = {t: now for t in TextType}
+        last_used[TextType.OPINION] = now - timedelta(days=3)
+        last_used[TextType.MESSAGE] = now - timedelta(days=1)
+        assert pick_text_type(last_used) == TextType.OPINION
+
+    def test_ties_among_unused_types_are_broken_at_random(self):
+        picks = {pick_text_type({}, rng=random.Random(seed)) for seed in range(40)}
+        assert picks == set(TextType)
+
+
+class TestExamTask:
+    """The exam tag needs Text type, CEFR level and Task length to match (L37)."""
+
+    @pytest.mark.parametrize(
+        ("language", "level", "text_type", "length", "expected"),
+        [
+            (
+                Language.DE,
+                CEFRLevel.B1,
+                TextType.OPINION,
+                TaskLength.MEDIUM,
+                "Goethe B1 · Schreiben Teil 2",
+            ),
+            (
+                Language.DE,
+                CEFRLevel.A2,
+                TextType.MESSAGE,
+                TaskLength.SHORT,
+                "Goethe A2 · Schreiben Teil 1",
+            ),
+            (
+                Language.FR,
+                CEFRLevel.A2,
+                TextType.STORY,
+                TaskLength.MEDIUM,
+                "DELF A2 · Exercice 1",
+            ),
+        ],
+    )
+    def test_a_matching_exam_task_is_named(
+        self,
+        language: Language,
+        level: CEFRLevel,
+        text_type: TextType,
+        length: TaskLength,
+        expected: str,
+    ):
+        assert exam_task(language, level, text_type, length) == expected
+
+    def test_a_different_length_gets_no_tag(self):
+        story = (Language.FR, CEFRLevel.A2, TextType.STORY)
+        assert exam_task(*story, TaskLength.SHORT) is None
+        assert exam_task(*story, TaskLength.LONG) is None
+
+    @pytest.mark.parametrize("level", [CEFRLevel.B1, CEFRLevel.B2])
+    def test_delf_b1_and_b2_are_longer_than_any_task(self, level: CEFRLevel):
+        assert all(
+            exam_task(Language.FR, level, t, n) is None
+            for t in TextType
+            for n in TaskLength
+        )
+
+    def test_each_language_names_its_own_exam(self):
+        exams = {Language.DE: "Goethe ", Language.FR: "DELF "}
+        for (language, level, _, _), name in EXAM_TASKS.items():
+            assert name.startswith(exams[language] + level), name
+
+
 class TestWritingTaskPrompt:
     @pytest.mark.invariant(11)
-    def test_target_patterns_and_length_are_passed_in(self):
+    def test_target_patterns_length_and_text_type_are_passed_in(self):
         content = build_writing_task_messages(
             CEFRLevel.A2,
             [PatternCode.WO_VF, PatternCode.ART_GEN],
             TaskLength.MEDIUM,
+            TextType.COMPLAINT,
             Language.DE,
             critique="The word bank needs 4 to 6 entries, not 2.",
         )[-1].content
         assert "- WO-VF (" in content
         assert "- ART-GEN (" in content
-        assert "4-6 sentences" in content
+        assert "about 60 words" in content
+        assert "Text Type: Complaint (formal" in content
         assert "not 2." in content
 
     @pytest.mark.invariant(11)
@@ -349,7 +436,12 @@ class TestGenerateWritingTask:
 
         response = await client.post(
             "/ai/writing-tasks",
-            json={"target_level": "A2", "language": "de", "length": "medium"},
+            json={
+                "target_level": "A2",
+                "language": "de",
+                "length": "medium",
+                "text_type": "formal_email",
+            },
             headers=auth(verified_user),
         )
 
@@ -362,6 +454,7 @@ class TestGenerateWritingTask:
         ]
         assert data["word_bank"][0] == {"lemma": "der Nachbar", "english": "neighbour"}
         assert data["task_length"] == "medium"
+        assert data["text_type"] == "formal_email"
         assert data["language"] == "de"
         assert data["cefr_level"] == "A2"
 
@@ -375,6 +468,7 @@ class TestGenerateWritingTask:
         assert task.scenario == data["scenario"]
         assert task.target_patterns == ["KAS-PREP", "WO-VF"]
         assert task.task_length == "medium"
+        assert task.text_type == "formal_email"
         assert task.requirements == data["requirements"]
         assert task.word_bank == data["word_bank"]
 
@@ -390,7 +484,7 @@ class TestGenerateWritingTask:
 
         assert response.status_code == 201
         assert response.json()["task_length"] == "short"
-        assert "2-3 sentences" in mock_llm.ainvoke.call_args.args[0][-1].content
+        assert "about 30 words" in mock_llm.ainvoke.call_args.args[0][-1].content
 
     @patch("src.ai.writing_tasks.structured_writing_task_llm")
     async def test_a_rejected_task_is_regenerated_with_the_critique(
@@ -483,6 +577,68 @@ class TestGenerateWritingTask:
         second_targets = second.json()["target_patterns"]
         assert second_targets != first_targets
         assert PatternCode.V_TEMP.value in set(first_targets) | set(second_targets)
+
+    @patch("src.ai.writing_tasks.structured_writing_task_llm")
+    async def test_any_picks_the_type_the_learner_has_not_had(
+        self,
+        mock_llm: AsyncMock,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        for text_type in TextType:
+            if text_type != TextType.COMPLAINT:
+                task = await stored_task(db_session, verified_user)
+                task.text_type = text_type
+        french = await stored_task(db_session, verified_user, language=Language.FR)
+        french.text_type = TextType.COMPLAINT
+        await db_session.commit()
+        mock_llm.ainvoke = AsyncMock(side_effect=echo_target_patterns)
+
+        response = await client.post(
+            "/ai/writing-tasks",
+            json={"language": "de", "text_type": "any"},
+            headers=auth(verified_user),
+        )
+
+        assert response.status_code == 201
+        assert response.json()["text_type"] == "complaint"
+        assert "Text Type: Complaint" in mock_llm.ainvoke.call_args.args[0][-1].content
+
+    @patch("src.ai.writing_tasks.structured_writing_task_llm")
+    async def test_the_response_names_a_matching_exam_task(
+        self, mock_llm: AsyncMock, client: AsyncClient, verified_user: User
+    ):
+        mock_llm.ainvoke = AsyncMock(side_effect=echo_target_patterns)
+
+        matching = await client.post(
+            "/ai/writing-tasks",
+            json={
+                "target_level": "B1",
+                "language": "de",
+                "length": "medium",
+                "text_type": "opinion",
+            },
+            headers=auth(verified_user),
+        )
+        other = await client.post(
+            "/ai/writing-tasks",
+            json={"target_level": "B1", "language": "de", "text_type": "opinion"},
+            headers=auth(verified_user),
+        )
+
+        assert matching.json()["exam_task"] == "Goethe B1 · Schreiben Teil 2"
+        assert other.json()["exam_task"] is None
+
+    async def test_an_unknown_text_type_is_rejected(
+        self, client: AsyncClient, verified_user: User
+    ):
+        response = await client.post(
+            "/ai/writing-tasks",
+            json={"text_type": "haiku"},
+            headers=auth(verified_user),
+        )
+        assert response.status_code == 422
 
     async def test_generating_a_task_requires_authentication(self, client: AsyncClient):
         response = await client.post("/ai/writing-tasks", json={})

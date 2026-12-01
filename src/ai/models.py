@@ -16,7 +16,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.ai.constants import CEFRLevel, Language, PatternCode, TaskLength
+from src.ai.constants import CEFRLevel, Language, PatternCode, TaskLength, TextType
 from src.database import Base
 
 
@@ -38,6 +38,7 @@ class WritingTask(Base):
     scenario: Mapped[str] = mapped_column(Text)
     target_patterns: Mapped[list[PatternCode]] = mapped_column(ARRAY(String(20)))
     task_length: Mapped[TaskLength | None] = mapped_column(String(10))
+    text_type: Mapped[TextType | None] = mapped_column(String(20))
     requirements: Mapped[list[dict[str, str]] | None] = mapped_column(JSONB)
     word_bank: Mapped[list[dict[str, str]] | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(

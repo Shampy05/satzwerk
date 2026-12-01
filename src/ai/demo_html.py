@@ -301,7 +301,6 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     .auth-footnote { margin-top: 22px; text-align: center; color: var(--lichen-grey); font-size: 12.5px; line-height: 1.5; }
     .level-label { color: var(--lichen-grey); font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; }
     .level-help { color: var(--lichen-grey); font-family: var(--mono); font-size: 11.5px; line-height: 1.45; }
-    .length-hint { color: var(--lichen-grey); font-family: var(--mono); font-size: 11.5px; }
     main.studio-main { max-width: 920px; padding-top: 20px; padding-bottom: 72px; }
     .ledger-drawer {
       padding: 18px 20px;
@@ -352,6 +351,16 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       letter-spacing: .04em;
       text-transform: uppercase;
     }
+    .exam-tag {
+      padding: 1px 6px;
+      border: 1px solid var(--rule-line);
+      border-radius: var(--r-segment);
+      color: var(--bark-ink);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
     .task-tool-actions { display: inline-flex; align-items: center; gap: 6px; }
     .task-tool-btn {
       display: inline-flex;
@@ -398,7 +407,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       background: var(--margin-wash);
       border-top: 1.5px solid var(--ink-frame);
     }
-    .sentence-counter {
+    .word-counter {
       color: var(--lichen-grey);
       font-family: var(--mono);
       font-size: 11.5px;
@@ -511,6 +520,23 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     }
     .word-bank-entry .lemma { color: var(--notebook-ink); font-weight: 600; }
     .word-bank-entry .gloss { color: var(--lichen-grey); font-family: var(--mono); font-size: 11px; margin-top: 1px; }
+    .text-type-wrap { position: relative; display: inline-flex; align-items: center; }
+    .text-type-wrap .menu-chevron { position: absolute; right: 10px; pointer-events: none; }
+    .text-type-select {
+      appearance: none;
+      -webkit-appearance: none;
+      min-height: 36px;
+      padding: 0 30px 0 11px;
+      border: 1.5px solid var(--ink-frame);
+      border-radius: var(--r-control);
+      background: var(--page-white);
+      color: var(--notebook-ink);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .text-type-select:focus-visible { outline: 2px solid var(--fir-ink); outline-offset: 2px; }
     .length-switch {
       display: inline-flex;
       padding: 2px;
@@ -885,6 +911,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     @media (max-width: 640px), (pointer: coarse) {
       .lang-btn, .cefr-btn { min-height: 44px; padding-left: 12px; padding-right: 12px; font-size: 13px; }
       .length-switch button { min-height: 44px; padding: 0 9px; font-size: 12px; }
+      .text-type-select { min-height: 48px; font-size: 13px; }
       .level-menu-btn, .task-tool-btn, .account-btn, .quiet-btn, .streak-badge, .confirm-primary { min-height: 44px; }
       .account-avatar { width: 32px; height: 32px; }
       .requirement { min-height: 44px; padding: 6px 0; }
@@ -911,6 +938,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       .examples-shelf { grid-template-columns: 1fr; gap: 8px; }
       .confirm-actions > button { flex: 1 1 auto; justify-content: center; }
       .task-controls { width: 100%; justify-content: space-between; }
+      .text-type-wrap, .text-type-select { flex: 1 1 100%; width: 100%; }
       #promptBtn { flex: 1 1 auto; justify-content: center; padding: 0 11px; }
       .draft-actions { margin-left: 0; width: 100%; flex-wrap: wrap; }
       .draft-actions #analyzeBtn { flex: 1 1 auto; justify-content: center; font-size: 14px; }
@@ -1163,13 +1191,26 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       <div class="sheet-header flex items-center justify-between gap-2.5 flex-wrap">
         <div class="flex items-baseline gap-2 flex-wrap min-w-0">
           <h2 class="sheet-band-title">Writing Task</h2>
-          <p id="lengthHint" class="length-hint" aria-live="polite"></p>
         </div>
         <div class="task-controls flex items-center gap-2 flex-wrap ml-auto">
+        <span class="text-type-wrap">
+          <select id="textTypeSelect" class="text-type-select" aria-label="Text type" onchange="selectTextType(this.value)">
+            <option value="any">Any type</option>
+            <option value="message">Message</option>
+            <option value="personal_email">Personal email</option>
+            <option value="formal_email">Formal email</option>
+            <option value="story">Story</option>
+            <option value="opinion">Opinion</option>
+            <option value="complaint">Complaint</option>
+          </select>
+          <svg class="menu-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 4.5L6 7.5L9 4.5"></path>
+          </svg>
+        </span>
         <div class="length-switch" role="group" aria-label="Task length">
-          <button type="button" data-length="short" onclick="selectTaskLength('short')" aria-describedby="lengthHint">Short</button>
-          <button type="button" data-length="medium" onclick="selectTaskLength('medium')" aria-describedby="lengthHint">Medium</button>
-          <button type="button" data-length="long" onclick="selectTaskLength('long')" aria-describedby="lengthHint">Long</button>
+          <button type="button" data-length="short" onclick="selectTaskLength('short')" title="About 30 words" aria-label="Short, about 30 words">Short</button>
+          <button type="button" data-length="medium" onclick="selectTaskLength('medium')" title="About 60 words" aria-label="Medium, about 60 words">Medium</button>
+          <button type="button" data-length="long" onclick="selectTaskLength('long')" title="About 120 words" aria-label="Long, about 120 words">Long</button>
         </div>
         <button
           id="promptBtn"
@@ -1189,7 +1230,10 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       <div id="promptBox" class="sheet-task hidden space-y-3">
         <p id="taskError" class="hidden notice-error px-3.5 py-2.5 text-sm"></p>
         <div id="taskToolbar" class="task-toolbar hidden">
-          <span id="taskSummaryMeta" class="task-summary-meta"></span>
+          <span class="inline-flex items-center gap-2 flex-wrap min-w-0">
+            <span id="taskSummaryMeta" class="task-summary-meta"></span>
+            <span id="taskExamTag" class="exam-tag hidden"></span>
+          </span>
           <div class="task-tool-actions">
             <button
               id="taskDismissBtn"
@@ -1279,7 +1323,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
                 </svg>
               </button>
             </div>
-            <span id="sentenceCounter" class="sentence-counter hidden" aria-live="polite"></span>
+            <span id="wordCounter" class="word-counter hidden" aria-live="polite"></span>
             <span id="attemptBadge" class="attempt-badge hidden"></span>
             <button
               id="analyzeBtn"
@@ -1446,8 +1490,18 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     let currentCefr = 'B1';
     let storageAvailable = true;
     const TASK_LENGTH_KEY = 'satzwerk.taskLength';
-    const TASK_LENGTH_SENTENCES = { short: '2–3', medium: '4–6', long: '8–12' };
+    const TASK_LENGTH_WORDS = { short: 30, medium: 60, long: 120 };
     let taskLength = 'short';
+    const TEXT_TYPE_KEY = 'satzwerk.textType';
+    const TEXT_TYPE_NAMES = {
+      message: 'Message',
+      personal_email: 'Personal email',
+      formal_email: 'Formal email',
+      story: 'Story',
+      opinion: 'Opinion',
+      complaint: 'Complaint'
+    };
+    let textType = 'any';
 
     const SESSION_KEY = 'satzwerk.session';
     const INVITE_KEY = 'satzwerk.invite';
@@ -1504,21 +1558,25 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       return sentences;
     }
 
-    function updateSentenceCounter() {
-      const counter = document.getElementById('sentenceCounter');
+    function countWords(text) {
+      return text.split(/\s+/).filter(token => /[\p{L}\p{N}]/u.test(token)).length;
+    }
+
+    function updateWordCounter() {
+      const counter = document.getElementById('wordCounter');
       if (!counter) return;
       const input = document.getElementById('draftInput');
-      const count = getSentenceSpans(input ? input.value : '').length;
+      const count = countWords(input ? input.value : '');
       if (count === 0) {
         counter.textContent = '';
         counter.classList.add('hidden');
         return;
       }
-      const noun = count === 1 ? 'sentence' : 'sentences';
-      const targetRange = writingTask && TASK_LENGTH_SENTENCES[writingTask.task_length]
-        ? TASK_LENGTH_SENTENCES[writingTask.task_length]
-        : null;
-      counter.textContent = targetRange ? `${count} ${noun} · target ${targetRange}` : `${count} ${noun}`;
+      const noun = count === 1 ? 'word' : 'words';
+      const target = writingTask ? TASK_LENGTH_WORDS[writingTask.task_length] : null;
+      counter.textContent = target
+        ? `${count} ${noun} · aim for about ${target}${count >= target ? ' ✓' : ''}`
+        : `${count} ${noun}`;
       counter.classList.remove('hidden');
     }
 
@@ -1899,6 +1957,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
           language: writingTask.language,
           cefr_level: writingTask.cefr_level,
           task_length: writingTask.task_length || null,
+          text_type: writingTask.text_type || null,
+          exam_task: writingTask.exam_task || null,
           scenario: writingTask.scenario,
           requirements: writingTask.requirements || [],
           word_bank: writingTask.word_bank || [],
@@ -1979,7 +2039,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       clearDraftSpotlight();
       clearCardLocateNotes();
       updateExamplesVisibility();
-      updateSentenceCounter();
+      updateWordCounter();
       saveStudioState();
     }
 
@@ -2084,7 +2144,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       setExamplesOpen(false);
       resetDraftAttempt();
       updateExamplesVisibility();
-      updateSentenceCounter();
+      updateWordCounter();
     }
 
     function restoreStudioForUser(userId) {
@@ -2103,6 +2163,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
             language: rawTask.language,
             cefr_level: rawTask.cefr_level,
             task_length: ['short', 'medium', 'long'].includes(rawTask.task_length) ? rawTask.task_length : null,
+            text_type: TEXT_TYPE_NAMES[rawTask.text_type] ? rawTask.text_type : null,
+            exam_task: typeof rawTask.exam_task === 'string' ? rawTask.exam_task : null,
             scenario: rawTask.scenario,
             requirements: Array.isArray(rawTask.requirements) ? rawTask.requirements : [],
             word_bank: Array.isArray(rawTask.word_bank) ? rawTask.word_bank : [],
@@ -2149,7 +2211,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         resetDraftAttempt();
       }
       updateExamplesVisibility();
-      updateSentenceCounter();
+      updateWordCounter();
       restoredUserId = userId;
     }
 
@@ -2368,7 +2430,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       clearWritingTask();
       resetDraftAttempt();
       updateExamplesVisibility();
-      updateSentenceCounter();
+      updateWordCounter();
       saveStudioState();
       if (account) fetchWeaknesses();
     }
@@ -2506,7 +2568,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       setExamplesOpen(false);
       resetDraftAttempt();
       updateExamplesVisibility();
-      updateSentenceCounter();
+      updateWordCounter();
       saveStudioState();
       document.getElementById('draftInput').focus();
     }
@@ -2572,23 +2634,25 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
 
     function renderTaskSummaryMeta(task) {
       const metaEl = document.getElementById('taskSummaryMeta');
+      const examEl = document.getElementById('taskExamTag');
       if (!metaEl) return;
+      if (examEl) {
+        examEl.textContent = task && task.exam_task ? `Like ${task.exam_task}` : '';
+        examEl.classList.toggle('hidden', !(task && task.exam_task));
+      }
       if (!task) {
         metaEl.textContent = '';
         return;
       }
       const reqs = Array.isArray(task.requirements) ? task.requirements : [];
-      const bank = Array.isArray(task.word_bank) ? task.word_bank : [];
       const checked = Array.isArray(task.checkedRequirements) ? task.checkedRequirements : [];
       const checkedCount = reqs.reduce((sum, _, idx) => sum + (checked[idx] ? 1 : 0), 0);
       const summaryParts = [];
+      if (TEXT_TYPE_NAMES[task.text_type]) summaryParts.push(TEXT_TYPE_NAMES[task.text_type]);
       if (reqs.length) {
         summaryParts.push(checkedCount > 0
           ? `${checkedCount} of ${reqs.length} Requirements checked`
           : `${reqs.length} ${reqs.length === 1 ? 'Requirement' : 'Requirements'}`);
-      }
-      if (bank.length) {
-        summaryParts.push(`${bank.length} Word bank ${bank.length === 1 ? 'word' : 'words'}`);
       }
       metaEl.textContent = summaryParts.join(' · ') || 'Active Writing Task';
     }
@@ -2614,7 +2678,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         if (taskBody) taskBody.classList.add('hidden');
         document.getElementById('promptLevelNote').classList.add('hidden');
         promptBox.classList.add('hidden');
-        updateSentenceCounter();
+        updateWordCounter();
         return;
       }
       if (toolbar) toolbar.classList.remove('hidden');
@@ -2624,7 +2688,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       renderTaskSummaryMeta(task);
       promptBox.classList.remove('hidden');
       updatePromptLevelNote();
-      updateSentenceCounter();
+      updateWordCounter();
     }
 
     async function generatePrompt() {
@@ -2659,7 +2723,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       try {
         const res = await api('/ai/writing-tasks', {
           method: 'POST',
-          body: { target_level: level, language: lang, length: taskLength },
+          body: { target_level: level, language: lang, length: taskLength, text_type: textType },
           timeout: LLM_TIMEOUT_MS
         });
         const data = await readJson(res);
@@ -2675,6 +2739,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
           language: data.language,
           cefr_level: data.cefr_level,
           task_length: ['short', 'medium', 'long'].includes(data.task_length) ? data.task_length : taskLength,
+          text_type: TEXT_TYPE_NAMES[data.text_type] ? data.text_type : null,
+          exam_task: typeof data.exam_task === 'string' ? data.exam_task : null,
           scenario: data.scenario,
           requirements: data.requirements || [],
           word_bank: data.word_bank || [],
@@ -2686,7 +2752,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         setExamplesOpen(false);
         resetDraftAttempt();
         updateExamplesVisibility();
-        updateSentenceCounter();
+        updateWordCounter();
         saveStudioState();
         announce(`New Writing Task: ${promptText.textContent}`);
       } catch (err) {
@@ -2780,8 +2846,12 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       document.querySelectorAll('.length-switch button').forEach(btn => {
         btn.setAttribute('aria-pressed', String(btn.dataset.length === taskLength));
       });
-      const name = taskLength[0].toUpperCase() + taskLength.slice(1);
-      document.getElementById('lengthHint').textContent = `Next task: ${name}, ${TASK_LENGTH_SENTENCES[taskLength]} sentences`;
+    }
+
+    function selectTextType(value) {
+      textType = TEXT_TYPE_NAMES[value] ? value : 'any';
+      try { localStorage.setItem(TEXT_TYPE_KEY, textType); } catch (_) {}
+      document.getElementById('textTypeSelect').value = textType;
     }
 
     async function setExample(num) {
@@ -2804,7 +2874,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       setExamplesOpen(false);
       resetDraftAttempt();
       updateExamplesVisibility();
-      updateSentenceCounter();
+      updateWordCounter();
       saveStudioState();
       input.focus();
     }
@@ -3299,6 +3369,9 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     let savedTaskLength = null;
     try { savedTaskLength = localStorage.getItem(TASK_LENGTH_KEY); } catch (_) {}
     selectTaskLength(savedTaskLength);
+    let savedTextType = null;
+    try { savedTextType = localStorage.getItem(TEXT_TYPE_KEY); } catch (_) {}
+    selectTextType(savedTextType);
     renderExamplePreviews(currentLanguage);
 
     if (session) {

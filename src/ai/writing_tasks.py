@@ -1,18 +1,20 @@
 """Writing Tasks: choosing Target patterns, generating the task, storing it.
 
-Python chooses the Target patterns; the LLM only writes the scenario, the
-Requirements and the Word bank around them (learning plan L24). Whether a
-Draft actually produces each Target pattern is not checked yet.
+Python chooses the Target patterns and, for "any", the Text type; the LLM only
+writes the scenario, the Requirements and the Word bank around them (learning
+plan L24, L32). Whether a Draft actually produces each Target pattern is not
+checked yet.
 """
 
 import random
 import re
-from collections.abc import Sequence
-from typing import cast
+from collections.abc import Mapping, Sequence
+from datetime import datetime
+from typing import Literal, cast
 
 import sentry_sdk
 import structlog
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.ai.constants import (
@@ -22,6 +24,7 @@ from src.ai.constants import (
     Language,
     PatternCode,
     TaskLength,
+    TextType,
 )
 from src.ai.exceptions import (
     WritingTaskGenerationFailedException,
@@ -66,6 +69,119 @@ _JARGON = re.compile(
     r"accusative|dative|genitive|nominative|infinitive|masculine|feminine|neuter)s?\b",
     re.IGNORECASE,
 )
+
+
+EXAM_TASKS: dict[tuple[Language, CEFRLevel, TextType, TaskLength], str] = {
+    (
+        Language.DE,
+        CEFRLevel.A1,
+        TextType.MESSAGE,
+        TaskLength.SHORT,
+    ): "Goethe A1 · Schreiben Teil 2",
+    (
+        Language.DE,
+        CEFRLevel.A1,
+        TextType.FORMAL_EMAIL,
+        TaskLength.SHORT,
+    ): "Goethe A1 · Schreiben Teil 2",
+    (
+        Language.DE,
+        CEFRLevel.A2,
+        TextType.MESSAGE,
+        TaskLength.SHORT,
+    ): "Goethe A2 · Schreiben Teil 1",
+    (
+        Language.DE,
+        CEFRLevel.A2,
+        TextType.FORMAL_EMAIL,
+        TaskLength.SHORT,
+    ): "Goethe A2 · Schreiben Teil 2",
+    (
+        Language.DE,
+        CEFRLevel.B1,
+        TextType.PERSONAL_EMAIL,
+        TaskLength.MEDIUM,
+    ): "Goethe B1 · Schreiben Teil 1",
+    (
+        Language.DE,
+        CEFRLevel.B1,
+        TextType.OPINION,
+        TaskLength.MEDIUM,
+    ): "Goethe B1 · Schreiben Teil 2",
+    (
+        Language.DE,
+        CEFRLevel.B1,
+        TextType.FORMAL_EMAIL,
+        TaskLength.SHORT,
+    ): "Goethe B1 · Schreiben Teil 3",
+    (
+        Language.DE,
+        CEFRLevel.B2,
+        TextType.OPINION,
+        TaskLength.LONG,
+    ): "Goethe B2 · Schreiben Teil 1",
+    (
+        Language.DE,
+        CEFRLevel.B2,
+        TextType.FORMAL_EMAIL,
+        TaskLength.LONG,
+    ): "Goethe B2 · Schreiben Teil 2",
+    (
+        Language.FR,
+        CEFRLevel.A1,
+        TextType.MESSAGE,
+        TaskLength.MEDIUM,
+    ): "DELF A1 · Exercice 2",
+    (
+        Language.FR,
+        CEFRLevel.A1,
+        TextType.PERSONAL_EMAIL,
+        TaskLength.MEDIUM,
+    ): "DELF A1 · Exercice 2",
+    (
+        Language.FR,
+        CEFRLevel.A2,
+        TextType.STORY,
+        TaskLength.MEDIUM,
+    ): "DELF A2 · Exercice 1",
+    (
+        Language.FR,
+        CEFRLevel.A2,
+        TextType.MESSAGE,
+        TaskLength.MEDIUM,
+    ): "DELF A2 · Exercice 2",
+    (
+        Language.FR,
+        CEFRLevel.A2,
+        TextType.PERSONAL_EMAIL,
+        TaskLength.MEDIUM,
+    ): "DELF A2 · Exercice 2",
+}
+
+
+def exam_task(
+    language: Language,
+    cefr_level: CEFRLevel,
+    text_type: TextType,
+    task_length: TaskLength,
+) -> str | None:
+    """The exam writing task this Writing Task is like, if all four match (L37).
+
+    `EXAM_TASKS` was checked against the official Goethe and DELF sample papers
+    on 2026-12-01. DELF B1 (160+ words) and B2 (250+) are longer than any Task
+    length, and DELF A1 asks for at least 40 words, so it sits on Medium.
+    """
+    return EXAM_TASKS.get((language, cefr_level, text_type, task_length))
+
+
+def pick_text_type(
+    last_used: Mapping[TextType, datetime], rng: random.Random | None = None
+) -> TextType:
+    """The Text type the learner has had least recently; unused types first (L32)."""
+    unused = [t for t in TextType if t not in last_used]
+    if unused:
+        return (rng or random).choice(unused)
+    return min(last_used, key=lambda t: last_used[t])
 
 
 def _compatible_pair(
@@ -251,6 +367,7 @@ class WritingTaskService:
         cefr_level: CEFRLevel,
         target_patterns: list[PatternCode],
         task_length: TaskLength,
+        text_type: TextType,
         language: Language,
     ) -> GeneratedWritingTask:
         """Generate a task around fixed Target patterns, regenerating on a failed check."""
@@ -260,6 +377,7 @@ class WritingTaskService:
                 cefr_level=cefr_level,
                 target_patterns=target_patterns,
                 task_length=task_length,
+                text_type=text_type,
                 language=language,
                 critique=critique,
             )
@@ -291,8 +409,13 @@ class WritingTaskService:
         cefr_level: CEFRLevel,
         language: Language,
         task_length: TaskLength = TaskLength.SHORT,
+        text_type: TextType | Literal["any"] = "any",
     ) -> WritingTaskResponse:
-        """Choose Target patterns, generate a Writing Task around them, store it."""
+        """Choose Target patterns and a Text type, generate a Writing Task, store it."""
+        if text_type == "any":
+            text_type = pick_text_type(
+                await WritingTaskService.text_types_last_used(db, user_id, language)
+            )
         selection = await WeaknessService.task_selection_inputs(
             db=db, user_id=user_id, user_cefr=cefr_level, language=language
         )
@@ -305,7 +428,7 @@ class WritingTaskService:
             task_length=task_length,
         )
         generated = await WritingTaskService.generate(
-            cefr_level, target_patterns, task_length, language
+            cefr_level, target_patterns, task_length, text_type, language
         )
         requirements = sorted(
             generated.requirements,
@@ -317,6 +440,7 @@ class WritingTaskService:
             language=language,
             cefr_level=cefr_level,
             task_length=task_length,
+            text_type=text_type,
             scenario=generated.scenario,
             target_patterns=target_patterns,
             requirements=[r.model_dump(mode="json") for r in requirements],
@@ -329,6 +453,7 @@ class WritingTaskService:
             "writing_task.created",
             target_patterns_count=len(target_patterns),
             task_length=str(task_length),
+            text_type=str(text_type),
             language=str(language),
         )
         return WritingTaskResponse(
@@ -336,11 +461,29 @@ class WritingTaskService:
             language=language,
             cefr_level=cefr_level,
             task_length=task_length,
+            text_type=text_type,
+            exam_task=exam_task(language, cefr_level, text_type, task_length),
             scenario=task.scenario,
             target_patterns=target_patterns,
             requirements=requirements,
             word_bank=generated.word_bank,
         )
+
+    @staticmethod
+    async def text_types_last_used(
+        db: AsyncSession, user_id: int, language: Language
+    ) -> dict[TextType, datetime]:
+        """When the learner last got each Text type in this language."""
+        rows = await db.execute(
+            select(WritingTask.text_type, func.max(WritingTask.created_at))
+            .where(
+                WritingTask.user_id == user_id,
+                WritingTask.language == language,
+                WritingTask.text_type.is_not(None),
+            )
+            .group_by(WritingTask.text_type)
+        )
+        return {TextType(t): last for t, last in rows.all() if t is not None}
 
     @staticmethod
     async def check_answerable(

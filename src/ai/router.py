@@ -122,4 +122,5 @@ async def create_writing_task(
         cefr_level=payload.target_level or user.cefr_level,
         language=payload.language or user.target_language,
         task_length=payload.length,
+        text_type=payload.text_type,
     )

@@ -77,17 +77,54 @@ WORD_CHOICE_CODE: dict[Language, PatternCode] = {
 
 
 class TaskLength(StrEnum):
-    """How much the learner chose to write for a Writing Task (L21)."""
+    """About how many words the learner chose to write for a Writing Task (L33)."""
 
     SHORT = "short"
     MEDIUM = "medium"
     LONG = "long"
 
 
-TASK_LENGTH_SENTENCES: dict[TaskLength, str] = {
-    TaskLength.SHORT: "2-3",
-    TaskLength.MEDIUM: "4-6",
-    TaskLength.LONG: "8-12",
+TASK_LENGTH_WORDS: dict[TaskLength, int] = {
+    TaskLength.SHORT: 30,
+    TaskLength.MEDIUM: 60,
+    TaskLength.LONG: 120,
+}
+
+
+class TextType(StrEnum):
+    """The communicative purpose and register of a Writing Task (L30)."""
+
+    MESSAGE = "message"
+    PERSONAL_EMAIL = "personal_email"
+    FORMAL_EMAIL = "formal_email"
+    STORY = "story"
+    OPINION = "opinion"
+    COMPLAINT = "complaint"
+
+
+TEXT_TYPE_NAMES: dict[TextType, str] = {
+    TextType.MESSAGE: "Message",
+    TextType.PERSONAL_EMAIL: "Personal email",
+    TextType.FORMAL_EMAIL: "Formal email",
+    TextType.STORY: "Story",
+    TextType.OPINION: "Opinion",
+    TextType.COMPLAINT: "Complaint",
+}
+
+TEXT_TYPE_BRIEFS: dict[TextType, str] = {
+    TextType.MESSAGE: "informal; a chat or text message to a friend, flatmate or family member, "
+    "e.g. to arrange, change or ask about something",
+    TextType.PERSONAL_EMAIL: "informal; an email to a friend or relative, e.g. to share news, "
+    "invite, thank or apologise",
+    TextType.FORMAL_EMAIL: "formal, polite address; an email to someone the learner doesn't know well "
+    "(a landlord, a teacher, an office, a company), e.g. to ask for information, "
+    "cancel or move an appointment, or apologise",
+    TextType.STORY: "informal; telling a friend about something that happened "
+    "(a trip, a weekend, a small mishap), mostly in the past",
+    TextType.OPINION: "neutral; a post in an online forum or comment section giving the learner's "
+    "opinion on an everyday question, with reasons",
+    TextType.COMPLAINT: "formal, polite address; a complaint to a business, a landlord or an office "
+    "about a problem, asking for a solution",
 }
 
 
