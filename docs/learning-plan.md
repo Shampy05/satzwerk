@@ -57,6 +57,21 @@ The author builds the golden set and the eval runner. Claude reviews the labels 
 | L18 | **Outside check:** label about 20 items from an expert error-annotated French learner corpus blind, and record your agreement rate. Candidates (licence and access not yet verified): TCFLE-8, the KPG Learner Corpus of French, and UCLouvain's error-tagged FRIDA. An LLM may point out disagreements for review but never decides a label. | The agreement rate says how far to trust your own labels. An LLM as the truth would check the LLM against itself. |
 | L19 | The gate is **Card precision** (the share of Cards that are real Errors with the right L3 code), then the leak rate, then recall. The set covers the French codes at A2–B1 and the Target outcome check. | At A2–B1, a false Card does more harm than a missed one: it teaches a wrong rule and corrupts the ledger. |
 
+### Writing Tasks
+
+Agreed 2026-12-01 after a German task ("your friend's talking parrot is a spy") had no length or scope, needed *Papagei*, *Spion* and *Geheimnis* before one sentence could be written, and led to a false ART-GEN Card on the English word *parrot*.
+
+| # | Decision | Why |
+| :--- | :--- | :--- |
+| L20 | Scenarios are **everyday situations the learner could really be in, with one light twist**, not "absurd" ones. Every word the scenario forces the learner to use is common at their CEFR level or is in the Word bank. | Absurd scenarios need rare words, and the vocabulary hunt crowds out the grammar the task exists to train. |
+| L21 | The learner picks a **Task length** when asking for a task: Short (2–3 sentences, the default), Medium (4–6) or Long (8–12). The scenario is sized to it. It is guidance, never enforced. The studio shows a three-way switch next to "New Writing Task", remembered in `localStorage`. Changing it affects only the next task. | Without a stated length, the learner doesn't know what's expected. A small first step makes starting easy. Carryover is per 100 words, so mixed lengths don't skew it. |
+| L22 | A task is a **scenario** (1–2 sentences, no grammar instructions) plus **one Requirement per Target pattern**. A Requirement says what to express and may name one target-language trigger word (*weil*, *dont*), but never where it goes in the sentence, an inflected form, a phrase or a sentence. The studio shows the Requirements as a checklist that replaces the Target-pattern chips. Each row is labelled with its Pattern name. Codes are not shown. | "A sentence that **starts** with *weil*" quietly added inversion (WO-V2) on top of WO-VF. One checklist instead of chips plus prose. A Missing target notice (L9) can later point at its Requirement. |
+| L23 | A task carries a visible **Word bank** of 4–6 words in dictionary form with their English meaning: nouns always with their article (also when ART-GEN or FR-GEN is a Target pattern), and verbs as infinitives. An entry never shows a Target pattern's form: *beeilen*, not *sich beeilen*, when V-REFL is a Target, and *commencer*, not *commencer à*, when FR-INF is. The task prompt enforces this, not code. | Hover doesn't work on phones (L15). Dictionary form takes away the vocabulary hunt and leaves case, endings and verb placement to the learner. Gender can't be retrieved for a noun never seen, so it is practised on familiar nouns. |
+| L24 | **Python chooses the Target patterns**, and the LLM only writes the scenario, the Requirements and the Word bank. There are two Target patterns: the top 2 Weaknesses. Any empty slot is filled at random from treatable codes of the language at or below the learner's CEFR level (a stopgap until L10). Python rejects the output if the Requirements' codes don't match the Target patterns exactly, if the Word bank doesn't have 4–6 entries, or if any field is empty. It regenerates up to 2 more times, then raises `WritingTaskGenerationFailedException` (422, reported to Sentry). | Today the stored `target_patterns` are whatever the model returns. Carryover is measured on them (L4), so they have to be chosen deterministically. Three structures don't fit in a Short task. |
+| L25 | A **Vocabulary gap** (a word written in another language) gets **one word-choice Card** (WORTW or FR-LEX, untreatable). No other Card may depend on that word's gender or form. Loanwords listed in a standard dictionary of the Draft's language (*das Handy*, *le week-end*) and proper names are never gaps. A gap blocks Completion like any Card, and its L5 Correction gives the word. This changes which Cards are produced, so `ANALYZER_VERSION` goes to 2. | It reuses the Ladder as the "show me the word" path, removes false gender Cards from the Error Ledger, and never ranks vocabulary as a Weakness. |
+| L26 | The studio uses glossary terms: "Writing Task" (not "Writing Prompt"), "New Writing Task" (not "New Topic"), and "Revision *n*" (not "Attempt #*n*"). | The code, the docs and the screen use one language. "Prompt" means only the instructions sent to an LLM. |
+| L27 | A personal list of Vocabulary gaps to practise from is **deferred** (see *Later*). The Error Ledger already counts WORTW and FR-LEX per learner. | Practising from a list is flashcards, which L2 allows only later. |
+
 ## Build order
 
 1. **Before the first deploy** (deterministic, so none of it waits on the golden set):
@@ -64,6 +79,7 @@ The author builds the golden set and the eval runner. Claude reviews the labels 
    - Sign-in and the phone layout (L15). **Done:** invite-only sign-up from an `/ai/demo?invite=` link, verification, sign-in and silent token refresh, all on the demo page.
    - `first_submission_stats` with the Analyzer version (L5, L6). **Done:** one row per First submission (clean Drafts and cache hits included), `ANALYZER_VERSION` in `src/ai/constants.py` and in the analysis cache key.
    - Practice days and the Streak (L13). **Done:** `practice_days` (one row per user, UTC day and language), `GET /ai/streak` over ISO weeks, and a badge on the demo page. Known gap, accepted for the beta: resubmitting unchanged text is still a Revision, and a cache hit makes it free, so it earns a Practice day without effort. Closing it would mean storing a hash of the previous text, too close to never storing Draft text.
+   - Writing Task quality (L20–L26). **Done:** everyday scenarios, the Task length switch, a Requirements checklist and Word bank on the task card, Target patterns chosen in Python (`fill_target_patterns`) with deterministic checks and up to 2 regenerations, the Vocabulary gap rule in the Analyzer and critic prompts plus a `gap` check in the deterministic evaluator (`ANALYZER_VERSION` 2), and glossary wording in the studio. Testing against the live model (gpt-4o-mini at temperature 1.0) showed that prompt rules alone did not hold, so two more deterministic task checks were added: `leak` (a reflexive pronoun, governed preposition or article that gives a Target pattern away) and `jargon` (grammar terms in a Requirement). The new `writing_tasks` columns are nullable. Still to do: add a golden-set case where an English word in a French Draft gives exactly one FR-LEX Card.
    - **Open item, not yet agreed:** a way to delete an account (an endpoint, or a CLI for the beta). L5 keeps carryover until the account is deleted, and no such path exists yet. Every user-owned table already uses `ON DELETE CASCADE` from `users`.
 2. **Deployment Stages 1–3.** The learners start writing on the current loop. At the same time, the author builds the golden set (L16–L19).
 3. **Once the golden set passes:**
@@ -78,7 +94,14 @@ The author builds the golden set and the eval runner. Claude reviews the labels 
    - Opening the app on the next Writing Task (L12).
 5. **Deployment Stages 4–5** can slot in between, whenever convenient.
 
+## Later
+
+- **Practising Vocabulary gaps** (L27): a learner's own list of words they wrote in another language, to practise from. It needs the flashcard decision (L2) first.
+
 ## Invariants to add to `AGENTS.md` when the code lands
+
+- Target patterns are chosen in Python, never by the LLM. *(L24, added.)*
+- A Vocabulary gap gets one word-choice Card, and no other Card depends on its gender or form. *(L25, added.)*
 
 - A Missing target notice is never a Card and never changes the Error Ledger.
 - Carryover rows (`target_outcomes`, `first_submission_stats`) contain only ids, codes, counts and the Analyzer version, never text. *(Added for `first_submission_stats`.)*

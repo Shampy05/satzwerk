@@ -1,5 +1,6 @@
-"""Stored Writing Tasks and the Draft → Writing Task link (storage only)."""
+"""Writing Tasks: Target patterns, generation checks, storage and the Draft link."""
 
+import random
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
@@ -9,11 +10,20 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.ai import schema
-from src.ai.constants import CEFRLevel, Language, PatternCode
+from src.ai.constants import (
+    CEFR_RANK,
+    TAXONOMY,
+    CEFRLevel,
+    Language,
+    PatternCode,
+    TaskLength,
+)
 from src.ai.drafts import DraftService
 from src.ai.models import Draft, WritingTask
-from src.ai.schema import Analysis
-from src.auth.models import User
+from src.ai.prompts import build_writing_task_messages, get_writing_task_system_prompt
+from src.ai.schema import Analysis, Requirement, WordBankEntry
+from src.ai.writing_tasks import fill_target_patterns, task_problems
+from src.auth.models import User, UserErrorLedger
 from src.auth.security import create_tokens, hash_password
 
 
@@ -61,9 +71,214 @@ async def draft_task_ids(db: AsyncSession) -> list[int | None]:
     return list(rows.all())
 
 
+WORD_BANK = [
+    WordBankEntry(lemma="der Nachbar", english="neighbour"),
+    WordBankEntry(lemma="das Paket", english="parcel"),
+    WordBankEntry(lemma="klingeln", english="to ring (a doorbell)"),
+    WordBankEntry(lemma="die Tür", english="door"),
+]
+
+
+def generated(
+    codes: list[PatternCode], word_bank: list[WordBankEntry] = WORD_BANK
+) -> schema.WritingTask:
+    return schema.WritingTask(
+        scenario="Your parcel went to the neighbour downstairs. Text your flatmate.",
+        requirements=[
+            Requirement(pattern_code=code, text=f"Something that needs {code}.")
+            for code in codes
+        ],
+        word_bank=word_bank,
+    )
+
+
+def echo_target_patterns(messages) -> schema.WritingTask:
+    """A fake generator that writes one requirement per Target pattern it is given."""
+    content = messages[-1].content
+    codes = [code for code in PatternCode if f"- {code} (" in content]
+    return generated(codes)
+
+
+async def add_weaknesses(
+    db: AsyncSession, user: User, counts: dict[PatternCode, int]
+) -> None:
+    db.add_all(
+        UserErrorLedger(
+            user_id=user.id,
+            pattern_code=code,
+            error_count=n,
+            last_error_at=datetime.now(UTC),
+        )
+        for code, n in counts.items()
+    )
+    await db.commit()
+
+
+class TestFillTargetPatterns:
+    def test_takes_the_top_two_weaknesses(self):
+        weaknesses = [PatternCode.WO_VF, PatternCode.KAS_DAT, PatternCode.ADJ_END]
+        assert fill_target_patterns(weaknesses, CEFRLevel.B1, Language.DE) == [
+            PatternCode.WO_VF,
+            PatternCode.KAS_DAT,
+        ]
+
+    @pytest.mark.parametrize("language", list(Language))
+    @pytest.mark.parametrize("cefr_level", list(CEFRLevel))
+    def test_fills_empty_slots_from_treatable_codes_at_or_below_the_level(
+        self, language: Language, cefr_level: CEFRLevel
+    ):
+        for seed in range(20):
+            chosen = fill_target_patterns(
+                [], cefr_level, language, rng=random.Random(seed)
+            )
+            assert len(chosen) == 2
+            assert len(set(chosen)) == 2
+            for code in chosen:
+                meta = TAXONOMY[code]
+                assert meta["language"] == language
+                assert meta["treatable"]
+                assert CEFR_RANK[meta["cefr"]] <= CEFR_RANK[cefr_level]
+
+    def test_one_weakness_keeps_its_slot_and_the_fill_differs(self):
+        for seed in range(20):
+            chosen = fill_target_patterns(
+                [PatternCode.ART_GEN],
+                CEFRLevel.A1,
+                Language.DE,
+                rng=random.Random(seed),
+            )
+            assert chosen[0] == PatternCode.ART_GEN
+            assert chosen[1] != PatternCode.ART_GEN
+
+
+class TestTaskChecks:
+    TARGETS = (PatternCode.WO_VF, PatternCode.ART_GEN)
+
+    def test_a_good_task_has_no_problems(self):
+        assert (
+            task_problems(generated(list(self.TARGETS[::-1])), list(self.TARGETS)) == {}
+        )
+
+    @pytest.mark.parametrize(
+        "codes",
+        [
+            [PatternCode.WO_VF],
+            [PatternCode.WO_VF, PatternCode.KAS_DAT],
+            [PatternCode.WO_VF, PatternCode.ART_GEN, PatternCode.ART_GEN],
+        ],
+    )
+    def test_requirements_must_match_the_target_patterns(
+        self, codes: list[PatternCode]
+    ):
+        assert set(task_problems(generated(codes), list(self.TARGETS))) == {
+            "requirements"
+        }
+
+    @pytest.mark.parametrize("size", [3, 7])
+    def test_the_word_bank_has_four_to_six_entries(self, size: int):
+        bank = [
+            WordBankEntry(lemma=f"das Wort{i}", english="word") for i in range(size)
+        ]
+        problems = task_problems(
+            generated(list(self.TARGETS), bank), list(self.TARGETS)
+        )
+        assert set(problems) == {"word_bank"}
+
+    def test_no_field_may_be_empty(self):
+        bank = [*WORD_BANK[:3], WordBankEntry(lemma="die Tür", english=" ")]
+        assert set(
+            task_problems(generated(list(self.TARGETS), bank), list(self.TARGETS))
+        ) == {"empty"}
+
+
+class TestLeakCheck:
+    @pytest.mark.parametrize(
+        ("target", "lemma"),
+        [
+            (PatternCode.V_REFL, "sich beeilen"),
+            (PatternCode.FR_REFL, "se reposer"),
+            (PatternCode.FR_REFL, "s'appeler"),
+            (PatternCode.FR_INF, "commencer à"),
+            (PatternCode.PREP_W, "warten auf"),
+        ],
+    )
+    def test_a_word_bank_entry_may_not_show_a_target_form(
+        self, target: PatternCode, lemma: str
+    ):
+        targets = [target, PatternCode.WO_VF]
+        bank = [*WORD_BANK[:3], WordBankEntry(lemma=lemma, english="x")]
+        assert set(task_problems(generated(targets, bank), targets)) == {"leak"}
+
+    def test_the_same_entry_is_fine_when_its_pattern_is_not_a_target(self):
+        targets = [PatternCode.WO_VF, PatternCode.ART_GEN]
+        bank = [*WORD_BANK[:3], WordBankEntry(lemma="sich beeilen", english="hurry")]
+        assert task_problems(generated(targets, bank), targets) == {}
+
+    def test_a_gender_trigger_may_not_carry_its_article(self):
+        targets = [PatternCode.ART_GEN, PatternCode.WO_VF]
+        task = generated(targets)
+        task.requirements[0].text = "Describe *das Duschgel* you lost."
+        assert set(task_problems(task, targets)) == {"leak"}
+
+    def test_word_bank_nouns_keep_their_article_for_gender_targets(self):
+        # L23: the article is always given; gender is retrieved on known nouns.
+        targets = [PatternCode.ART_GEN, PatternCode.FR_GEN]
+        assert "leak" not in task_problems(generated(targets), targets)
+
+    def test_a_reflexive_trigger_word_is_a_leak(self):
+        targets = [PatternCode.V_REFL, PatternCode.WO_VF]
+        task = generated(targets)
+        task.requirements[0].text = "Say what you look forward to, using *sich freuen*."
+        assert set(task_problems(task, targets)) == {"leak"}
+
+
+class TestJargonCheck:
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Mention two things, using the correct articles.",
+            "Say what you'll do, using a reflexive verb.",
+            "Use a separable verb to say when you'll call.",
+        ],
+    )
+    def test_requirements_use_no_grammar_terms(self, text: str):
+        targets = [PatternCode.WO_VF, PatternCode.ART_GEN]
+        task = generated(targets)
+        task.requirements[1].text = text
+        assert set(task_problems(task, targets)) == {"jargon"}
+
+    def test_a_trigger_word_is_not_jargon(self):
+        # Only the English around *...* is checked.
+        targets = [PatternCode.WO_VF, PatternCode.ART_GEN]
+        task = generated(targets)
+        task.requirements[0].text = "Give a reason, using *dass*."
+        assert task_problems(task, targets) == {}
+
+
+class TestWritingTaskPrompt:
+    def test_target_patterns_and_length_are_passed_in(self):
+        content = build_writing_task_messages(
+            CEFRLevel.A2,
+            [PatternCode.WO_VF, PatternCode.ART_GEN],
+            TaskLength.MEDIUM,
+            Language.DE,
+            critique="The word bank needs 4 to 6 entries, not 2.",
+        )[-1].content
+        assert "- WO-VF (" in content
+        assert "- ART-GEN (" in content
+        assert "4-6 sentences" in content
+        assert "not 2." in content
+
+    @pytest.mark.parametrize("language", list(Language))
+    def test_the_model_no_longer_sees_the_taxonomy(self, language: Language):
+        # It can't pick Target patterns it never sees (L24).
+        prompt = get_writing_task_system_prompt(language)
+        assert all(f"- {code} (" not in prompt for code in PatternCode)
+
+
 @pytest.mark.asyncio
 class TestGenerateWritingTask:
-    @patch("src.ai.service.structured_writing_task_llm")
+    @patch("src.ai.writing_tasks.structured_writing_task_llm")
     async def test_generating_a_task_stores_it(
         self,
         mock_llm: AsyncMock,
@@ -71,22 +286,28 @@ class TestGenerateWritingTask:
         db_session: AsyncSession,
         verified_user: User,
     ):
-        mock_llm.ainvoke = AsyncMock(
-            return_value=schema.WritingTask(
-                scenario="Tell a detective why you went to the station at 3 AM.",
-                target_patterns=[PatternCode.KAS_PREP],
-            )
+        await add_weaknesses(
+            db_session,
+            verified_user,
+            {PatternCode.KAS_PREP: 5, PatternCode.WO_VF: 3, PatternCode.ADJ_END: 1},
         )
+        mock_llm.ainvoke = AsyncMock(side_effect=echo_target_patterns)
 
         response = await client.post(
             "/ai/writing-tasks",
-            json={"target_level": "A2", "language": "de"},
+            json={"target_level": "A2", "language": "de", "length": "medium"},
             headers=auth(verified_user),
         )
 
         assert response.status_code == 201
         data = response.json()
-        assert data["target_patterns"] == ["KAS-PREP"]
+        assert data["target_patterns"] == ["KAS-PREP", "WO-VF"]
+        assert [r["pattern_code"] for r in data["requirements"]] == [
+            "KAS-PREP",
+            "WO-VF",
+        ]
+        assert data["word_bank"][0] == {"lemma": "der Nachbar", "english": "neighbour"}
+        assert data["task_length"] == "medium"
         assert data["language"] == "de"
         assert data["cefr_level"] == "A2"
 
@@ -98,7 +319,80 @@ class TestGenerateWritingTask:
         assert task is not None
         assert task.user_id == verified_user.id
         assert task.scenario == data["scenario"]
-        assert task.target_patterns == ["KAS-PREP"]
+        assert task.target_patterns == ["KAS-PREP", "WO-VF"]
+        assert task.task_length == "medium"
+        assert task.requirements == data["requirements"]
+        assert task.word_bank == data["word_bank"]
+
+    @patch("src.ai.writing_tasks.structured_writing_task_llm")
+    async def test_length_defaults_to_short(
+        self, mock_llm: AsyncMock, client: AsyncClient, verified_user: User
+    ):
+        mock_llm.ainvoke = AsyncMock(side_effect=echo_target_patterns)
+
+        response = await client.post(
+            "/ai/writing-tasks", json={}, headers=auth(verified_user)
+        )
+
+        assert response.status_code == 201
+        assert response.json()["task_length"] == "short"
+        assert "2-3 sentences" in mock_llm.ainvoke.call_args.args[0][-1].content
+
+    @patch("src.ai.writing_tasks.structured_writing_task_llm")
+    async def test_a_rejected_task_is_regenerated_with_the_critique(
+        self,
+        mock_llm: AsyncMock,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        await add_weaknesses(
+            db_session,
+            verified_user,
+            {PatternCode.WO_VF: 3, PatternCode.ART_GEN: 2},
+        )
+        # The model swaps in a code of its own; that is never stored.
+        mock_llm.ainvoke = AsyncMock(
+            side_effect=[
+                generated([PatternCode.WO_VF, PatternCode.KAS_GEN]),
+                generated([PatternCode.WO_VF, PatternCode.ART_GEN]),
+            ]
+        )
+
+        response = await client.post(
+            "/ai/writing-tasks",
+            json={"target_level": "B1", "language": "de"},
+            headers=auth(verified_user),
+        )
+
+        assert response.status_code == 201
+        assert response.json()["target_patterns"] == ["WO-VF", "ART-GEN"]
+        assert mock_llm.ainvoke.await_count == 2
+        retry = mock_llm.ainvoke.await_args_list[1].args[0][-1].content
+        assert "previous task was rejected" in retry
+
+    @patch("src.ai.writing_tasks.sentry_sdk.capture_message")
+    @patch("src.ai.writing_tasks.structured_writing_task_llm")
+    async def test_three_rejections_fail_and_store_nothing(
+        self,
+        mock_llm: AsyncMock,
+        mock_capture,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        mock_llm.ainvoke = AsyncMock(return_value=generated([], word_bank=[]))
+
+        response = await client.post(
+            "/ai/writing-tasks", json={}, headers=auth(verified_user)
+        )
+
+        assert response.status_code == 422
+        assert response.json()["error"] == "domain_error"
+        assert mock_llm.ainvoke.await_count == 3
+        mock_capture.assert_called_once()
+        stored = await db_session.scalars(select(WritingTask.id))
+        assert stored.all() == []
 
     async def test_generating_a_task_requires_authentication(self, client: AsyncClient):
         response = await client.post("/ai/writing-tasks", json={})

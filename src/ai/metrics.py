@@ -15,9 +15,12 @@ from opentelemetry import metrics
 
 meter = metrics.get_meter("satzwerk")
 
-DeterministicCheck = Literal["verbatim", "leak", "noop", "language", "hypothesis"]
+DeterministicCheck = Literal[
+    "verbatim", "leak", "noop", "language", "hypothesis", "gap"
+]
 RejectionCheck = DeterministicCheck | Literal["semantic"]
 CacheResult = Literal["hit", "miss", "error"]
+WritingTaskCheck = Literal["requirements", "word_bank", "empty", "leak", "jargon"]
 
 analysis_iterations = meter.create_histogram(
     "satzwerk.analysis.iterations",
@@ -39,6 +42,12 @@ analysis_failures = meter.create_counter(
     "satzwerk.analysis.failures",
     unit="{analysis}",
     description="Analyses that exhausted AI_MAX_ITERATIONS without a valid result.",
+)
+
+writing_task_rejections = meter.create_counter(
+    "satzwerk.writing_task.rejections",
+    unit="{rejection}",
+    description="Generated Writing Tasks rejected by a deterministic check, by check.",
 )
 
 cache_lookups = meter.create_counter(

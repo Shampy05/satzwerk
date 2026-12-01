@@ -323,3 +323,47 @@ def test_evaluator_accepts_a_marked_correct_hypothesis(confirmed: list[str]):
     result = deterministic_evaluator(state)
 
     assert result["is_valid"] is True
+
+
+def _card(quote: str, code: PatternCode, correction: str) -> Card:
+    return Card(
+        quote=quote,
+        pattern_code=code,
+        explanation="Look at this part again.",
+        correction=correction,
+    )
+
+
+PARROT = "Ich denke, dass deine parrot einen Spy könnte sein."
+GAP = _card("parrot", PatternCode.WORTW, "Papagei")
+
+
+def _german(cards: list[Card]) -> State:
+    state = _state(PARROT, cards, [])
+    state["language"] = Language.DE
+    return state
+
+
+def test_evaluator_rejects_a_card_that_depends_on_a_vocabulary_gap():
+    # Invariant 10: the gap has no gender, so 'deine parrot' can't be ART-GEN.
+    cards = [GAP, _card("deine parrot", PatternCode.ART_GEN, "dein Papagei")]
+    result = deterministic_evaluator(_german(cards))
+    assert result["is_valid"] is False
+    assert "already has its own `WORTW` card" in result["critique"]
+
+
+def test_evaluator_rejects_a_second_word_choice_card_for_the_same_gap():
+    draft = "Hier, j'ai vu un squirrel dans le parc."
+    cards = [
+        _card("squirrel", PatternCode.FR_LEX, "écureuil"),
+        _card("j'ai vu un squirrel", PatternCode.FR_LEX, "j'ai vu un écureuil"),
+    ]
+    assert deterministic_evaluator(_state(draft, cards, []))["is_valid"] is False
+
+
+def test_evaluator_accepts_another_error_that_keeps_the_gap_word():
+    cards = [
+        GAP,
+        _card("einen Spy könnte sein", PatternCode.WO_VF, "einen Spy sein könnte"),
+    ]
+    assert deterministic_evaluator(_german(cards))["is_valid"] is True

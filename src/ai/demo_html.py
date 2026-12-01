@@ -222,23 +222,73 @@ DEMO_HTML = r"""<!DOCTYPE html>
     }
     #draftInput::placeholder { color: #a7b1a8; }
     #draftInput:focus { outline: none; }
-    #promptTargets .target-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 5px 10px;
+    .task-section-label {
+      color: #718378;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: .02em;
+      text-transform: uppercase;
+    }
+    .requirement {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #2f3a33;
+    }
+    .requirement-box {
+      flex: none;
+      width: 14px;
+      height: 14px;
+      margin-top: 3px;
+      border: 1.5px solid #9fb5a4;
+      border-radius: 4px;
+    }
+    .requirement-pattern {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 7px;
       border: 1px solid #dce7dc;
       border-radius: 999px;
       background: #f0f5ef;
       color: #315642;
-      font-size: 11px;
-      line-height: 1.3;
+      font-size: 10.5px;
       white-space: nowrap;
     }
-    #promptTargets .target-code {
-      color: #718378;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10px;
+    .word-bank {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 6px;
+    }
+    .word-bank-entry {
+      padding: 6px 9px;
+      border: 1px solid #e4e9e4;
+      border-radius: 8px;
+      background: #fff;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .word-bank-entry .lemma { color: #1f2a23; font-weight: 500; }
+    .word-bank-entry .gloss { color: #718378; font-size: 12px; }
+    .length-switch {
+      display: inline-flex;
+      padding: 2px;
+      border: 1px solid #e4e4e7;
+      border-radius: 9px;
+      background: #fff;
+    }
+    .length-switch button {
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      color: #52525b;
+      font-size: 12px;
+    }
+    .length-switch button[aria-pressed="true"] {
+      background: #f0f5ef;
+      color: #254b3c;
+      font-weight: 500;
     }
     #analyzeBtn {
       background: var(--forest);
@@ -417,7 +467,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
           <button type="button" onclick="selectCefr('B1')" data-cefr="B1" aria-pressed="true" class="cefr-btn px-2 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm">B1</button>
           <button type="button" onclick="selectCefr('B2')" data-cefr="B2" aria-pressed="false" class="cefr-btn px-2 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900">B2</button>
         </div>
-        <span id="levelStatus" class="level-help" aria-live="polite">For feedback and new topics</span>
+        <span id="levelStatus" class="level-help" aria-live="polite">For feedback and new Writing Tasks</span>
       </div>
       <select id="cefrSelect" onchange="onLevelChange()" class="sr-only" aria-hidden="true">
         <option value="A1">A1</option>
@@ -475,9 +525,12 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
       <!-- Top Prompt Bar inside the Card -->
       <div class="px-5 py-3.5 bg-zinc-50/70 border-b border-zinc-100 flex items-center justify-between gap-3 flex-wrap">
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="text-xs font-medium text-zinc-500">Writing Prompt</span>
-          <div id="promptTargets" class="flex items-center gap-1"></div>
+        <span class="text-xs font-medium text-zinc-500">Writing Task</span>
+        <div class="flex items-center gap-2 flex-wrap ml-auto">
+        <div class="length-switch" role="group" aria-label="Task length">
+          <button type="button" data-length="short" onclick="selectTaskLength('short')" title="2–3 sentences">Short</button>
+          <button type="button" data-length="medium" onclick="selectTaskLength('medium')" title="4–6 sentences">Medium</button>
+          <button type="button" data-length="long" onclick="selectTaskLength('long')" title="8–12 sentences">Long</button>
         </div>
         <button
           id="promptBtn"
@@ -489,17 +542,26 @@ DEMO_HTML = r"""<!DOCTYPE html>
             <circle cx="12" cy="12" r="9" stroke-opacity="0.25"></circle>
             <path d="M21 12a9 9 0 0 1-9 9"></path>
           </svg>
-          <span id="promptBtnText">Generate Topic</span>
+          <span id="promptBtnText">New Writing Task</span>
         </button>
+        </div>
       </div>
 
-      <!-- Generated Prompt Text (Only shown when a topic is generated) -->
-      <div id="promptBox" class="hidden px-5 py-3.5 bg-zinc-50/40 border-b border-zinc-100">
+      <!-- The Writing Task on screen: scenario, Requirements, Word bank -->
+      <div id="promptBox" class="hidden px-5 py-3.5 bg-zinc-50/40 border-b border-zinc-100 space-y-3">
         <p id="promptText" class="text-sm text-zinc-700 leading-relaxed"></p>
-        <p id="promptLevelNote" class="hidden mt-2 text-xs text-amber-800"></p>
+        <div id="taskRequirements" class="hidden space-y-1.5">
+          <div class="task-section-label">Include</div>
+          <ul id="taskRequirementList" class="space-y-1.5"></ul>
+        </div>
+        <div id="taskWordBank" class="hidden space-y-1.5">
+          <div class="task-section-label">Word bank</div>
+          <div id="taskWordBankList" class="word-bank"></div>
+        </div>
+        <p id="promptLevelNote" class="hidden text-xs text-amber-800"></p>
       </div>
 
-      <!-- Revision Mode Banner (Only shown on Attempt 2+) -->
+      <!-- Revision Mode Banner (shown while the Draft is open after its First submission) -->
       <div id="revisionBanner" class="hidden px-5 py-2.5 bg-amber-50/80 border-b border-amber-200/60 flex items-center justify-between gap-3 text-xs text-amber-900">
         <span>
           <strong class="font-medium">Revision mode:</strong> Use the feedback below to fix your draft and check again.
@@ -604,7 +666,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
       "V-REFL": { name: "Reflexive Pronoun", cefr: "A2", summary: "Missing or incorrect reflexive pronoun (mich/dich/sich)." },
       "PREP-W": { name: "Preposition Choice", cefr: "B1", summary: "Check which preposition pairs with this verb or expression." },
       "ORTH": { name: "Spelling & Capitalization", cefr: "A1", summary: "Check noun capitalization, umlauts, or ß/ss." },
-      "WORTW": { name: "Word Choice", cefr: "B2", summary: "Grammatically valid, but another word sounds more natural." },
+      "WORTW": { name: "Word Choice", cefr: "B2", summary: "This word isn't German, or another word sounds more natural." },
       "SONST": { name: "General Grammar", cefr: "B2", summary: "General sentence structure issue." },
 
       // French (FR)
@@ -626,7 +688,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
       "FR-INF": { name: "Verb + Infinitive Preposition", cefr: "B1", summary: "Check whether the verb takes à, de, or nothing before an infinitive." },
       "FR-CEST": { name: "C'est vs. Il/Elle est", cefr: "A2", summary: "Use c'est before an article + noun, or an adjective about a situation (c'est génial). Use il/elle est before a bare profession, or an adjective describing a specific person or thing." },
       "FR-ORTH": { name: "Accents & Elision", cefr: "A1", summary: "Check accents (é/è/ê/ç) and elision before a vowel (j'/l'/qu'/n')." },
-      "FR-LEX": { name: "Word Choice", cefr: "B2", summary: "Grammatically valid, but another phrasing is more natural in French." },
+      "FR-LEX": { name: "Word Choice", cefr: "B2", summary: "This word isn't French, or another phrasing is more natural." },
       "FR-AUTRE": { name: "General Grammar", cefr: "B2", summary: "General French sentence structure issue." }
     };
 
@@ -651,6 +713,9 @@ DEMO_HTML = r"""<!DOCTYPE html>
     // The Writing Task on screen ({id, language, cefr_level}). A new Draft
     // answers it while its language and level match; restarts reuse it.
     let writingTask = null;
+    // The Task length for the next Writing Task, remembered on this device.
+    const TASK_LENGTH_KEY = 'satzwerk.taskLength';
+    let taskLength = 'short';
 
     // ---- Session ---------------------------------------------------------
     // Tokens live in localStorage so a learner stays signed in across reloads.
@@ -975,12 +1040,8 @@ DEMO_HTML = r"""<!DOCTYPE html>
     // Clears everything that belongs to one learner: their Draft, the Writing
     // Task on screen and their Weaknesses.
     function resetStudio() {
-      writingTask = null;
-      document.getElementById('promptTargets').innerHTML = '';
-      document.getElementById('promptText').textContent = '';
-      document.getElementById('promptBox').classList.add('hidden');
+      clearWritingTask();
       document.getElementById('promptLevelNote').classList.add('hidden');
-      document.getElementById('promptBtnText').textContent = 'Generate Topic';
       document.getElementById('ledgerBadges').innerHTML = '';
       setExample(1);
     }
@@ -1040,9 +1101,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
     function onLanguageChange() {
       document.getElementById('draftInput').lang = document.getElementById('languageSelect').value;
-      writingTask = null;
-      document.getElementById('promptTargets').innerHTML = '';
-      document.getElementById('promptBox').classList.add('hidden');
+      clearWritingTask();
       setExample(1);
       if (account) fetchWeaknesses();
     }
@@ -1083,7 +1142,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
       const revBanner = document.getElementById('revisionBanner');
 
       if (isRevision) {
-        badge.textContent = `Attempt #${attemptNumber}`;
+        badge.textContent = `Revision ${attemptNumber - 1}`;
         badge.classList.remove('hidden');
         btnText.textContent = "Check Revision";
         revBanner.classList.remove('hidden');
@@ -1107,10 +1166,10 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
     function onLevelChange() {
       const level = document.getElementById('cefrSelect').value;
-      document.getElementById('levelStatus').textContent = `Level ${level} · feedback & new topics`;
+      document.getElementById('levelStatus').textContent = `Level ${level} · feedback & new Writing Tasks`;
       const promptNote = document.getElementById('promptLevelNote');
       if (writingTask && writingTask.cefr_level !== level && !document.getElementById('promptBox').classList.contains('hidden')) {
-        promptNote.textContent = `This topic was created for ${writingTask.cefr_level}, so a ${level} draft won't count as answering it. Choose “New Topic” to get one for ${level}.`;
+        promptNote.textContent = `This Writing Task was created for ${writingTask.cefr_level}, so a ${level} draft won't count as answering it. Choose “New Writing Task” to get one for ${level}.`;
         promptNote.classList.remove('hidden');
       } else {
         promptNote.classList.add('hidden');
@@ -1146,7 +1205,6 @@ DEMO_HTML = r"""<!DOCTYPE html>
       const btnText = document.getElementById('promptBtnText');
       const promptBox = document.getElementById('promptBox');
       const promptText = document.getElementById('promptText');
-      const promptTargets = document.getElementById('promptTargets');
       const level = document.getElementById('cefrSelect').value;
       const lang = document.getElementById('languageSelect').value;
 
@@ -1157,32 +1215,96 @@ DEMO_HTML = r"""<!DOCTYPE html>
       try {
         const res = await api('/ai/writing-tasks', {
           method: 'POST',
-          body: { target_level: level, language: lang }
+          body: { target_level: level, language: lang, length: taskLength }
         });
         const data = await readJson(res);
         if (!res.ok) throw new Error(errorMessage(data, 'Failed to generate a writing task'));
 
         writingTask = { id: data.id, language: data.language, cefr_level: data.cefr_level };
-        promptText.textContent = data.scenario;
+        setEmphasisedText(promptText, data.scenario);
+        renderTaskDetails(data.requirements || [], data.word_bank || []);
         promptBox.classList.remove('hidden');
         document.getElementById('promptLevelNote').classList.add('hidden');
-        promptTargets.innerHTML = (data.target_patterns || []).map(code => {
-          const meta = TAXONOMY_DESCRIPTIONS[code] || { name: code };
-          return `<span class="target-chip"><span>${escapeHtml(meta.name)}</span><span class="target-code">${escapeHtml(code)}</span></span>`;
-        }).join('');
 
         resetDraftAttempt();
       } catch (err) {
         if (err instanceof SessionExpired) return;
         writingTask = null;  // the old task is no longer on screen
-        promptTargets.innerHTML = '';
+        renderTaskDetails([], []);
         promptText.innerHTML = `<span class="text-rose-600">${escapeHtml(err.message)}</span>`;
         promptBox.classList.remove('hidden');
       } finally {
         btn.disabled = false;
         spinner.classList.add('hidden');
-        btnText.textContent = "New Topic";
+        btnText.textContent = "New Writing Task";
       }
+    }
+
+    // Requirements as a checklist (one per Target pattern, labelled with its
+    // Pattern name) and the Word bank. Model text goes in via textContent only.
+    function renderTaskDetails(requirements, wordBank) {
+      const list = document.getElementById('taskRequirementList');
+      list.replaceChildren(...requirements.map(req => {
+        const item = document.createElement('li');
+        item.className = 'requirement';
+        const box = document.createElement('span');
+        box.className = 'requirement-box';
+        box.setAttribute('aria-hidden', 'true');
+        const body = document.createElement('span');
+        setEmphasisedText(body, req.text);
+        const pattern = document.createElement('span');
+        pattern.className = 'requirement-pattern';
+        pattern.textContent = (TAXONOMY_DESCRIPTIONS[req.pattern_code] || { name: req.pattern_code }).name;
+        body.appendChild(pattern);
+        item.append(box, body);
+        return item;
+      }));
+      document.getElementById('taskRequirements').classList.toggle('hidden', !requirements.length);
+
+      const bank = document.getElementById('taskWordBankList');
+      bank.replaceChildren(...wordBank.map(entry => {
+        const cell = document.createElement('div');
+        cell.className = 'word-bank-entry';
+        const lemma = document.createElement('div');
+        lemma.className = 'lemma';
+        lemma.lang = document.getElementById('languageSelect').value;
+        lemma.textContent = entry.lemma;
+        const gloss = document.createElement('div');
+        gloss.className = 'gloss';
+        gloss.textContent = entry.english;
+        cell.append(lemma, gloss);
+        return cell;
+      }));
+      document.getElementById('taskWordBank').classList.toggle('hidden', !wordBank.length);
+    }
+
+    // Model text may mark a trigger word as *weil*. Render that as italics
+    // without ever parsing the text as HTML.
+    function setEmphasisedText(el, text) {
+      el.replaceChildren(...String(text).split(/\*([^*\n]+)\*/).map((part, i) => {
+        if (i % 2 === 0) return document.createTextNode(part);
+        const em = document.createElement('em');
+        em.lang = document.getElementById('languageSelect').value;
+        em.textContent = part;
+        return em;
+      }));
+    }
+
+    function clearWritingTask() {
+      writingTask = null;
+      document.getElementById('promptText').textContent = '';
+      renderTaskDetails([], []);
+      document.getElementById('promptBox').classList.add('hidden');
+      document.getElementById('promptBtnText').textContent = 'New Writing Task';
+    }
+
+    // Only affects the next Writing Task; the one on screen stays (L21).
+    function selectTaskLength(length) {
+      taskLength = ['short', 'medium', 'long'].includes(length) ? length : 'short';
+      try { localStorage.setItem(TASK_LENGTH_KEY, taskLength); } catch (_) {}
+      document.querySelectorAll('.length-switch button').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.length === taskLength));
+      });
     }
 
     function setExample(num) {
@@ -1261,7 +1383,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
         if (data.completed || !data.cards || data.cards.length === 0) {
           notice.className = "p-4 rounded-2xl text-sm border bg-emerald-50 border-emerald-200/80 text-emerald-900 block";
           notice.innerHTML = isRevision
-            ? `<strong>All fixed on Attempt #${attemptNumber}!</strong> Great job correcting your draft.`
+            ? `<strong>All fixed in Revision ${attemptNumber - 1}!</strong> Great job correcting your draft.`
             : `<strong>Looks great!</strong> No grammar errors found.`;
           attemptNumber = 1;
           isRevision = false;
@@ -1404,6 +1526,10 @@ DEMO_HTML = r"""<!DOCTYPE html>
     }
 
     // ---- Start -----------------------------------------------------------
+    let savedTaskLength = null;
+    try { savedTaskLength = localStorage.getItem(TASK_LENGTH_KEY); } catch (_) {}
+    selectTaskLength(savedTaskLength);
+
     if (session) {
       startStudio();
     } else {

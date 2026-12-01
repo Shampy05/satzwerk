@@ -5,7 +5,8 @@ from typing import TypedDict
 # the analysis cache key. Bump it by hand whenever a prompt, a model or the
 # evaluator loop changes which Cards are produced, so a shift in Error rates
 # isn't read as learning or forgetting (learning plan L6).
-ANALYZER_VERSION = 1
+# 2: Vocabulary gaps get one word-choice Card and nothing that depends on them (L25).
+ANALYZER_VERSION = 2
 
 
 class Language(StrEnum):
@@ -95,6 +96,29 @@ class PatternCode(StrEnum):
     FR_ORTH = "FR-ORTH"  # Diacritics (é/è/ê/ç), elision (l'/qu'/j'), & homophones (a/à, ou/où)
     FR_LEX = "FR-LEX"  # Word choice / idiomaticity (untreatable lexical register)
     FR_AUTRE = "FR-AUTRE"  # Other French syntax/morphology
+
+
+# The untreatable word-choice Pattern per language. A Vocabulary gap is an
+# Error of this Pattern (learning plan L25).
+WORD_CHOICE_CODE: dict[Language, PatternCode] = {
+    Language.DE: PatternCode.WORTW,
+    Language.FR: PatternCode.FR_LEX,
+}
+
+
+class TaskLength(StrEnum):
+    """How much the learner chose to write for a Writing Task (L21)."""
+
+    SHORT = "short"
+    MEDIUM = "medium"
+    LONG = "long"
+
+
+TASK_LENGTH_SENTENCES: dict[TaskLength, str] = {
+    TaskLength.SHORT: "2-3",
+    TaskLength.MEDIUM: "4-6",
+    TaskLength.LONG: "8-12",
+}
 
 
 class CEFRLevel(StrEnum):
@@ -331,7 +355,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.B2,
         "treatable": False,
-        "summary": "grammatical but unidiomatic German phrasing",
+        "summary": "a word that is not German (a Vocabulary gap), or grammatical but unidiomatic phrasing",
     },
     PatternCode.SONST: {
         "language": Language.DE,
@@ -514,7 +538,7 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
         "stage": None,
         "cefr": CEFRLevel.B2,
         "treatable": False,
-        "summary": "grammatical but unidiomatic French phrasing",
+        "summary": "a word that is not French (a Vocabulary gap), or grammatical but unidiomatic phrasing",
     },
     PatternCode.FR_AUTRE: {
         "language": Language.FR,

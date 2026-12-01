@@ -2,10 +2,13 @@ from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
 from src.ai.constants import (
     LANGUAGE_NAMES,
+    TASK_LENGTH_SENTENCES,
     TAXONOMY,
+    WORD_CHOICE_CODE,
     CEFRLevel,
     Language,
     PatternCode,
+    TaskLength,
     taxonomy_prompt_block,
 )
 from src.ai.schema import Analysis
@@ -31,11 +34,87 @@ _LANGUAGE_HYPOTHESIS_EXAMPLES: dict[Language, tuple[str, str]] = {
 }
 
 
+# Loanwords that are standard in each language, so never Vocabulary gaps (L25).
+_LANGUAGE_LOANWORD_EXAMPLES: dict[Language, str] = {
+    Language.DE: "'das Handy', 'der Computer', 'das Team'",
+    Language.FR: "'le week-end', 'le parking', 'le sandwich'",
+}
+
+# A Vocabulary gap example: (draft, gap, word, wrong quote, wrong correction).
+_LANGUAGE_GAP_EXAMPLES: dict[Language, tuple[str, str, str, str, str]] = {
+    Language.DE: (
+        "Ich habe einen parrot.",
+        "parrot",
+        "Papagei",
+        "einen parrot",
+        "einen Papagei",
+    ),
+    Language.FR: (
+        "J'ai vu un squirrel.",
+        "squirrel",
+        "écureuil",
+        "un squirrel",
+        "un écureuil",
+    ),
+}
+
+# How Word bank nouns show their gender, and how to write a Requirement for
+# common kinds of Pattern (L22, L23).
+_LANGUAGE_TASK_EXAMPLES: dict[Language, tuple[str, str]] = {
+    Language.DE: (
+        "with der/die/das (e.g. 'der Nachbar', 'das Paket')",
+        (
+            "   - Verb-final after a conjunction: name the conjunction (*weil*, *dass*, *wenn*).\n"
+            "   - Separable verbs: name a verb that really is separable, in the infinitive (*anrufen*, *einkaufen*, *aufräumen*).\n"
+            "   - Reflexive verbs: name the verb without *sich* (*beeilen*, *freuen*).\n"
+            "   - Article/gender, plurals, adjective endings: ask them to mention or describe two or three everyday things "
+            "they already know the words for (not word bank nouns), with no trigger word.\n"
+            "   - Case and prepositions: ask who gives, helps or thanks whom, or where something is or goes.\n"
+            "   - Tense: set the time frame (what happened yesterday).\n"
+        ),
+    ),
+    Language.FR: (
+        "with le/la, or with l' plus (m.)/(f.) (e.g. 'le voisin', 'l'immeuble (m.)')",
+        (
+            "   - Negation, relative clauses, subjunctive: name the trigger (*jamais*, *rien*, *dont*, *il faut que*).\n"
+            "   - Reflexive verbs: name the verb without *se* (*reposer*, *dépêcher*).\n"
+            "   - Gender/articles, plurals, adjective agreement: ask them to mention or describe two or three everyday things "
+            "they already know the words for (not word bank nouns), with no trigger word.\n"
+            "   - Verb + infinitive, prepositions: name the verb alone (*commencer*, *oublier*), never its preposition.\n"
+            "   - Passé composé vs imparfait: ask what happened and what it was like at the time.\n"
+        ),
+    ),
+}
+
+
+def _vocabulary_gap_rule(language: Language) -> str:
+    lang_name = LANGUAGE_NAMES[language]
+    code = WORD_CHOICE_CODE[language].value
+    draft, gap, word, wrong_quote, wrong_correction = _LANGUAGE_GAP_EXAMPLES[language]
+    return (
+        f"Step 0, before anything else: find Vocabulary Gaps. A Vocabulary Gap is a word that is not {lang_name} "
+        f"(usually English), written because the learner didn't know the {lang_name} word.\n"
+        f"   - Each gap gets exactly ONE card: `quote` is the foreign word alone, `pattern_code` is `{code}`, "
+        f"and `correction` is the {lang_name} word.\n"
+        "   - Its gender, number and case are unknown, so NO other card may be about the article, adjective ending, "
+        "pronoun or agreement that goes with it.\n"
+        f"   - Example: in '{draft}' the only card for the gap is quote '{gap}' -> correction '{word}' ({code}). "
+        f"WRONG: quote '{wrong_quote}' -> '{wrong_correction}' with any other code.\n"
+        "   - Every foreign word is its own gap with its own card; never translate one inside another card. "
+        "A card for another error whose quote includes a gap word keeps that word unchanged in its correction.\n"
+        "   - Every other error in the draft still gets its own card as usual.\n"
+        f"   - Loanwords listed in a standard {lang_name} dictionary (e.g. {_LANGUAGE_LOANWORD_EXAMPLES[language]}) "
+        f"and proper names are {lang_name}, never Vocabulary Gaps.\n\n"
+    )
+
+
 def get_system_prompt(language: Language = Language.DE) -> str:
     lang_name = LANGUAGE_NAMES[language]
     err_hyp, ok_hyp = _LANGUAGE_HYPOTHESIS_EXAMPLES[language]
     return (
-        f"You are a {lang_name} SLA syntax analyser. Given a learner's draft, produce an error diagnosis with:\n"
+        f"You are a {lang_name} SLA syntax analyser. Given a learner's draft, produce error cards.\n\n"
+        f"{_vocabulary_gap_rule(language)}"
+        "Then give every other error a card with:\n"
         "1. quote (L2): The exact broken phrase/clause from the learner's draft (never quote the entire multi-clause sentence if only a phrase is wrong).\n"
         "2. pattern_code (L3): Exactly ONE pattern code chosen from the taxonomy below.\n"
         f"{_LANGUAGE_SPECIFIC_RULES[language]}"
@@ -61,6 +140,10 @@ def get_system_prompt(language: Language = Language.DE) -> str:
 def get_critic_system_prompt(language: Language = Language.DE) -> str:
     lang_name = LANGUAGE_NAMES[language]
     err_hyp, _ = _LANGUAGE_HYPOTHESIS_EXAMPLES[language]
+    code = WORD_CHOICE_CODE[language].value
+    gap_draft, gap, word, wrong_quote, wrong_correction = _LANGUAGE_GAP_EXAMPLES[
+        language
+    ]
     return (
         f"You are a Senior {lang_name} SLA Pedagogical Critic. Verify the AI-generated error cards against the learner's draft.\n\n"
         "Check ONLY these 3 rules. If there are no violations, return `critiques: []` and `is_valid: true`:\n\n"
@@ -71,7 +154,11 @@ def get_critic_system_prompt(language: Language = Language.DE) -> str:
         "2. Taxonomy Code Accuracy (L3):\n"
         "   - Verify each card's PatternCode matches the error between Quote and Correction using the taxonomy below.\n\n"
         "3. No Stylistic False Positives & No Missed Clause Errors:\n"
-        f"   - Ensure no card flags valid standard written {lang_name} merely for style, and ensure obvious clause errors were not missed.\n\n"
+        f"   - Ensure no card flags valid standard written {lang_name} merely for style, and ensure obvious clause errors were not missed.\n"
+        f"   - Vocabulary Gaps: a word that is not {lang_name} (usually English) must have exactly one `{code}` card quoting that word alone. "
+        f"A card about the article, ending or agreement that goes with it is INVALID (e.g. in '{gap_draft}', quote '{wrong_quote}' -> '{wrong_correction}' is invalid; "
+        f"quote '{gap}' -> '{word}' as `{code}` is right). "
+        f"Loanwords listed in a standard {lang_name} dictionary and proper names are not Vocabulary Gaps.\n\n"
         "Allowed Pattern Taxonomy:\n"
         f"{taxonomy_prompt_block(language)}"
     )
@@ -79,19 +166,32 @@ def get_critic_system_prompt(language: Language = Language.DE) -> str:
 
 def get_writing_task_system_prompt(language: Language = Language.DE) -> str:
     lang_name = LANGUAGE_NAMES[language]
+    article_rule, requirement_guide = _LANGUAGE_TASK_EXAMPLES[language]
     return (
-        f"You are a witty, creative {lang_name} SLA task designer. Generate a short, fun 1-2 sentence "
-        f"writing task in English for a {lang_name} learner.\n\n"
-        "Rules:\n"
-        "- Make It Fun (No Boring Textbook Prompts!): Avoid dry topics like writing to a boss or landlord. "
-        "Use playful, dramatic, gossipy, or slightly absurd everyday scenarios (e.g., a terrible restaurant date, "
-        "a suspicious excuse for being late, a dramatic complaint about a chaotic roommate, or a pet's secret life).\n"
-        "- Keep Vocabulary Accessible: Even when the scenario is funny, make sure the learner can answer using "
-        f"everyday {lang_name} words appropriate for their CEFR level.\n"
-        "- Explicit Grammar Constraints: Tell the learner which structures they MUST use to trigger the target patterns.\n"
-        f"- NEVER write the {lang_name} target sentences for the learner!\n\n"
-        "Allowed Pattern Taxonomy:\n"
-        f"{taxonomy_prompt_block(language)}"
+        f"You design short writing tasks for adult learners of {lang_name}. "
+        "You are given the learner's CEFR level, a Task length and the Target patterns the task must make them produce. "
+        f"Write everything in English, except Word bank entries and single {lang_name} trigger words.\n\n"
+        "1. scenario: 1-2 English sentences describing an everyday situation the learner could really be in, with one light twist "
+        "(e.g. a flatmate ate your leftovers again, a parcel was delivered to the wrong neighbour, your train stopped in a field). "
+        "Say who the learner writes to and in what form (a text message for short, a note or email for medium, a letter for long), "
+        "so the situation fits the requested number of sentences.\n"
+        "   - Not absurd or fantastical: no spies, talking animals, aliens, ghosts or secret identities.\n"
+        "   - No grammar instructions in the scenario; they belong in the requirements.\n"
+        f"   - Every word the scenario forces the learner to use must be common {lang_name} at their CEFR level, or be in the word bank.\n"
+        "2. requirements: exactly one per Target pattern, with that pattern's code. Each says in English what the learner must "
+        "express, as something to say in the situation, so that the pattern is needed. "
+        "The pattern's name is shown next to it, so use no grammar terms (not 'use a reflexive verb' or 'use the correct article').\n"
+        f"   - It may name ONE {lang_name} trigger word in *asterisks*, and that word must really need the pattern. "
+        f"Never say where anything goes in the sentence, and never give a {lang_name} phrase, an article with a noun, an inflected form or a sentence.\n"
+        f"{requirement_guide}"
+        f"3. word_bank: 4-6 {lang_name} words the scenario needs that a learner at this level might not know, each with its English meaning.\n"
+        f"   - Dictionary form only: nouns always {article_rule}, verbs as infinitives. "
+        "No plurals, conjugated, declined or participle forms.\n"
+        "   - Never show a Target pattern's form: no reflexive pronoun (sich, se, s') when a reflexive pattern is a Target, "
+        "and no preposition after a verb when a preposition or verb+infinitive pattern is a Target.\n"
+        "   - Only single words (a compound noun is fine). No possessives (my, mon, mein) and no phrases.\n"
+        "   - Leave out words every learner at this level knows.\n\n"
+        f"NEVER write {lang_name} sentences for the learner."
     )
 
 
@@ -160,26 +260,23 @@ def build_critic_messages(
 def build_writing_task_messages(
     cefr_level: CEFRLevel,
     target_patterns: list[PatternCode],
+    task_length: TaskLength,
     language: Language = Language.DE,
+    critique: str | None = None,
 ) -> list[BaseMessage]:
     lang_name = LANGUAGE_NAMES[language]
-    if target_patterns:
-        patterns_desc = "\n".join(
-            f"- {code} ({TAXONOMY[code]['name']}): {TAXONOMY[code]['summary']}"
-            for code in target_patterns
-        )
-        user_content = (
-            f"Target Language: {lang_name}\n"
-            f"Learner CEFR Level: {cefr_level}\n"
-            f"Target Weaknesses to Drill:\n{patterns_desc}"
-        )
-    else:
-        user_content = (
-            f"Target Language: {lang_name}\n"
-            f"Learner CEFR Level: {cefr_level}\n"
-            f"This learner has no recorded {lang_name} errors yet. Choose 1-2 foundational {lang_name} patterns "
-            f"appropriate for {cefr_level} from the taxonomy and design a writing task around them."
-        )
+    patterns_desc = "\n".join(
+        f"- {code} ({TAXONOMY[code]['name']}): {TAXONOMY[code]['summary']}"
+        for code in target_patterns
+    )
+    user_content = (
+        f"Target Language: {lang_name}\n"
+        f"Learner CEFR Level: {cefr_level}\n"
+        f"Task Length: {task_length} (the learner will write {TASK_LENGTH_SENTENCES[task_length]} sentences)\n"
+        f"Target Patterns (write one requirement for each, with its code):\n{patterns_desc}"
+    )
+    if critique:
+        user_content += f"\n\nYour previous task was rejected. Write a new one that fixes this:\n{critique}"
     return [
         SystemMessage(content=get_writing_task_system_prompt(language)),
         HumanMessage(content=user_content),

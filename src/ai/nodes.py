@@ -2,7 +2,7 @@ from typing import cast
 
 import structlog
 
-from src.ai.constants import TAXONOMY, Language
+from src.ai.constants import TAXONOMY, WORD_CHOICE_CODE, Language
 from src.ai.llm import structured_critic_llm, structured_generator_llm
 from src.ai.metrics import DeterministicCheck, evaluator_rejections
 from src.ai.prompts import build_critic_messages, build_generator_messages
@@ -115,6 +115,27 @@ def deterministic_evaluator(state: State):
                     f"'{flagged}'. A phrase with an error is not confirmed: remove it "
                     "from `confirmed_hypotheses`, or remove the card if the phrase is "
                     "correct."
+                )
+
+        # Check 6: Vocabulary gaps (invariant 10). No other Card may rewrite the
+        # words a word-choice Card quotes: it is either a second Card for the same
+        # Error or one that depends on the gap's gender or form.
+        word_choice = WORD_CHOICE_CODE[expected_language]
+        gaps = [
+            (i, card.quote.strip())
+            for i, card in enumerate(analysis.cards, start=1)
+            if card.pattern_code == word_choice and card.quote.strip()
+        ]
+        for i, card in enumerate(analysis.cards, start=1):
+            for gap_index, gap in gaps:
+                if gap_index == i or gap not in card.quote or gap in card.correction:
+                    continue
+                failed_checks.append("gap")
+                critiques.append(
+                    f"Card {i} ('{card.quote}'): it rewrites '{gap}', which already has "
+                    f"its own `{word_choice}` card (Card {gap_index}). Keep '{gap}' "
+                    "unchanged in this correction, or remove this card if that word "
+                    "was its only error."
                 )
 
         for check in failed_checks:

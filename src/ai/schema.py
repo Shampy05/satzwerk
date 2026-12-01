@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 
-from src.ai.constants import CEFRLevel, Language, PatternCode
+from src.ai.constants import CEFRLevel, Language, PatternCode, TaskLength
 
 
 class Card(BaseModel):
@@ -74,6 +74,29 @@ class SemanticEvaluation(BaseModel):
 class CreateWritingTaskRequest(BaseModel):
     target_level: CEFRLevel | None = None
     language: Language | None = None
+    length: TaskLength = Field(
+        default=TaskLength.SHORT,
+        description="Task length: short (2-3 sentences), medium (4-6) or long (8-12)",
+    )
+
+
+class Requirement(BaseModel):
+    """What the learner must express so that they produce one Target pattern."""
+
+    pattern_code: PatternCode = Field(
+        description="The Target pattern this requirement makes the learner produce"
+    )
+    text: str = Field(
+        description="In English: what to express. May name one target-language "
+        "trigger word, never where it goes, an inflected form, a phrase or a sentence"
+    )
+
+
+class WordBankEntry(BaseModel):
+    lemma: str = Field(
+        description="Dictionary form: a noun with its article, a verb as its infinitive"
+    )
+    english: str = Field(description="The English meaning")
 
 
 class WritingTaskResponse(BaseModel):
@@ -82,18 +105,29 @@ class WritingTaskResponse(BaseModel):
     id: int
     language: Language
     cefr_level: CEFRLevel
+    task_length: TaskLength
     scenario: str
     target_patterns: list[PatternCode]
+    requirements: list[Requirement]
+    word_bank: list[WordBankEntry]
 
 
 class WritingTask(BaseModel):
-    """The generator's structured output (not the stored row)."""
+    """The generator's structured output (not the stored row).
+
+    The Target patterns are chosen in Python and passed in; the model only
+    writes the text around them (learning plan L24).
+    """
 
     scenario: str = Field(
-        description="A short writing task in English with specific target-language grammar constraints for the learner"
+        description="1-2 English sentences: an everyday situation with one light "
+        "twist, who the learner writes to and in what form. No grammar instructions"
     )
-    target_patterns: list[PatternCode] = Field(
-        description="The grammar pattern codes targetted by this writing task"
+    requirements: list[Requirement] = Field(
+        description="Exactly one requirement per Target pattern"
+    )
+    word_bank: list[WordBankEntry] = Field(
+        description="4-6 target-language words the scenario needs, in dictionary form"
     )
 
 

@@ -1,11 +1,15 @@
+import pytest
+
 from src.ai.constants import (
     TAXONOMY,
+    WORD_CHOICE_CODE,
     CEFRLevel,
     Language,
     PatternCode,
     taxonomy_prompt_block,
 )
 from src.ai.demo_html import DEMO_HTML
+from src.ai.prompts import get_critic_system_prompt, get_system_prompt
 
 # AGENTS.md invariant 8: `stage` is set only on constituent-movement codes.
 MOVEMENT_STAGES = {
@@ -58,3 +62,19 @@ def test_french_plural_and_cest_codes():
 def test_demo_ui_describes_every_pattern_code():
     for code in PatternCode:
         assert f'"{code.value}":' in DEMO_HTML, code
+
+
+@pytest.mark.parametrize("language", list(Language))
+def test_word_choice_code_is_the_languages_untreatable_code(language: Language):
+    meta = TAXONOMY[WORD_CHOICE_CODE[language]]
+    assert meta["language"] == language
+    assert not meta["treatable"]
+
+
+@pytest.mark.parametrize("language", list(Language))
+def test_analyzer_and_critic_both_handle_vocabulary_gaps(language: Language):
+    # L25: one word-choice Card per gap, nothing that depends on it.
+    code = WORD_CHOICE_CODE[language].value
+    for prompt in (get_system_prompt(language), get_critic_system_prompt(language)):
+        assert "Vocabulary Gap" in prompt
+        assert f"`{code}`" in prompt

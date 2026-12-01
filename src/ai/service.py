@@ -23,15 +23,13 @@ from src.ai.constants import (
 )
 from src.ai.exceptions import CardGenerationFailedException
 from src.ai.graph import graph
-from src.ai.llm import structured_writing_task_llm
 from src.ai.metrics import (
     CacheResult,
     analysis_failures,
     analysis_iterations,
     cache_lookups,
 )
-from src.ai.prompts import build_writing_task_messages
-from src.ai.schema import Analysis, WritingTask
+from src.ai.schema import Analysis
 from src.ai.state import State
 from src.auth.models import UserErrorLedger
 from src.cache import valkey_client
@@ -238,22 +236,3 @@ class AIService:
                 scores[code] = row.error_count
 
         return sorted(scores, key=lambda code: scores[code], reverse=True)[:3]
-
-    @staticmethod
-    async def generate_writing_task(
-        db: AsyncSession,
-        user_id: int | None,
-        user_cefr: CEFRLevel,
-        language: Language = Language.DE,
-    ) -> WritingTask:
-        weaknesses = (
-            await AIService.get_top_weaknesses(
-                db=db, user_id=user_id, user_cefr=user_cefr, language=language
-            )
-            if user_id is not None
-            else []
-        )
-        messages = build_writing_task_messages(
-            cefr_level=user_cefr, target_patterns=weaknesses, language=language
-        )
-        return cast(WritingTask, await structured_writing_task_llm.ainvoke(messages))

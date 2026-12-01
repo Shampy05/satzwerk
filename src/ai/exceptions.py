@@ -12,6 +12,14 @@ class CardGenerationFailedException(AppException):
         super().__init__(message, status_code)
 
 
+class WritingTaskGenerationFailedException(AppException):
+    def __init__(self) -> None:
+        super().__init__(
+            "Couldn't generate a usable writing task. Please try again.",
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+        )
+
+
 class DraftNotFoundException(AppException):
     def __init__(self) -> None:
         super().__init__("Draft not found.", status.HTTP_404_NOT_FOUND)

@@ -94,8 +94,24 @@ One of a learner's three highest-ranked treatable Patterns in a language, derive
 _Avoid_: ledger entry, focus area
 
 **Writing Task**:
-A short scenario the learner writes a Draft in response to, requiring certain Target patterns. A Draft answers at most one Writing Task; a Draft written freely answers none. Many Drafts can answer the same Writing Task (a learner may start over).
-_Avoid_: writing prompt, prompt, exercise
+An everyday scenario the learner writes a Draft in response to, with a Task length, one Requirement per Target pattern, and a Word bank. A Draft answers at most one Writing Task; a Draft written freely answers none. Many Drafts can answer the same Writing Task (a learner may start over).
+_Avoid_: writing prompt, prompt, topic, exercise ("prompt" means the instructions sent to an LLM)
+
+**Task length**:
+How much the learner chose to write for a Writing Task: Short (2–3 sentences), Medium (4–6) or Long (8–12). It is guidance, never enforced.
+_Avoid_: word limit, size
+
+**Requirement**:
+The line of a Writing Task that tells the learner what to express so that they produce one Target pattern, without saying where in the sentence it goes.
+_Avoid_: constraint, grammar rule
+
+**Word bank**:
+The few words a Writing Task's scenario needs, given in dictionary form (nouns with their article, verbs as infinitives) with their English meaning, so that vocabulary does not block the grammar.
+_Avoid_: vocabulary list, glossary, hints
+
+**Vocabulary gap**:
+A word the learner wrote in another language because they did not know it in the Draft's language. It is an Error of the word-choice Pattern, and no other Card may depend on its gender or form. A loanword listed in a standard dictionary of the Draft's language, or a proper name, is never a Vocabulary gap.
+_Avoid_: unknown word, English word
 
 **Target pattern**:
 A Pattern that a Writing Task requires the learner to produce.
