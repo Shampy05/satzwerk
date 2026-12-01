@@ -1,5 +1,7 @@
 from fastapi import status
 
+from src.ai.analysable import UnanalysableReason
+from src.ai.constants import LANGUAGE_NAMES, Language
 from src.exceptions import AppException
 
 
@@ -62,3 +64,18 @@ class CorrectionNotAvailableException(AppException):
             "Corrections can only be revealed for cards of an open draft's latest submission.",
             status.HTTP_409_CONFLICT,
         )
+
+
+class UnanalysableSubmissionException(AppException):
+    """Learning plan L28: a Submission turned away before analysis."""
+
+    def __init__(self, reason: UnanalysableReason, language: Language) -> None:
+        name = LANGUAGE_NAMES[language]
+        message = (
+            f"This Draft is too short to check. Write at least one full sentence in {name}."
+            if reason == "too_short"
+            else f"This doesn't look like {name}. Write your Draft in {name}; "
+            "a word you don't know yet can stay in English."
+        )
+        super().__init__(message, status.HTTP_422_UNPROCESSABLE_CONTENT, field="text")
+        self.reason = reason

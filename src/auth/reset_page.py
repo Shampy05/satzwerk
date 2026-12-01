@@ -13,24 +13,74 @@ RESET_PASSWORD_HTML = r"""<!DOCTYPE html>
   <meta name="referrer" content="no-referrer">
   <title>Reset password · Satzwerk</title>
   <style>
-    :root { color-scheme: light dark; --fg: #1c1917; --muted: #57534e; --bg: #fafaf9; --card: #fff; --line: #d6d3d1; --accent: #1d4ed8; --bad: #b91c1c; --good: #15803d; }
-    @media (prefers-color-scheme: dark) {
-      :root { --fg: #f5f5f4; --muted: #a8a29e; --bg: #1c1917; --card: #292524; --line: #44403c; --accent: #60a5fa; --bad: #f87171; --good: #4ade80; }
+    :root {
+      color-scheme: light;
+      --fg: #1c1915;
+      --muted: #5d5347;
+      --bg: #e6dcc6;
+      --card: #faf5e8;
+      --wash: #efe6d3;
+      --line: #2a241e;
+      --accent: #1e425e;
+      --accent-deep: #132d42;
+      --bad: #791e13;
+      --good: #144a29;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px;
-           font: 16px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
-    main { width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--line);
-           border-radius: 12px; padding: 24px; }
-    h1 { margin: 0 0 4px; font-size: 1.25rem; }
-    p { margin: 0 0 16px; color: var(--muted); }
-    label { display: block; margin: 12px 0 4px; font-weight: 600; font-size: 0.9rem; }
-    input { width: 100%; padding: 10px 12px; font: inherit; color: inherit; background: transparent;
-            border: 1px solid var(--line); border-radius: 8px; }
-    button { width: 100%; margin-top: 20px; padding: 10px; font: inherit; font-weight: 600;
-             color: #fff; background: var(--accent); border: 0; border-radius: 8px; cursor: pointer; }
-    button:disabled { opacity: 0.6; cursor: default; }
-    #status { margin: 16px 0 0; min-height: 1.5em; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      border-top: 4px solid var(--fg);
+      font: 15px/1.55 -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      color: var(--fg);
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(28, 25, 21, 0.11) 1px, transparent 0);
+      background-size: 20px 20px;
+    }
+    main {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card);
+      border: 2px solid var(--fg);
+      border-radius: 3px;
+      box-shadow: 5px 5px 0 0 var(--wash), 5px 5px 0 2px var(--fg);
+      padding: 28px 26px 24px;
+    }
+    h1 { margin: 0 0 4px; font-family: Georgia, 'Times New Roman', serif; font-size: 1.5rem; font-weight: 700; letter-spacing: -.015em; }
+    p { margin: 0 0 18px; color: var(--muted); font-family: ui-monospace, 'Courier New', monospace; font-size: 0.8rem; letter-spacing: .06em; text-transform: uppercase; }
+    label { display: block; margin: 14px 0 6px; font-family: ui-monospace, 'Courier New', monospace; font-weight: 600; font-size: 0.75rem; letter-spacing: .05em; text-transform: uppercase; color: #3c352d; }
+    input {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      font: 16px/1.4 inherit;
+      color: inherit;
+      background: var(--wash);
+      border: 1.5px solid #3c352d;
+      border-radius: 3px;
+    }
+    input:focus { outline: none; border-color: var(--accent); background: var(--card); box-shadow: inset 3px 0 0 0 var(--accent); }
+    button {
+      width: 100%;
+      min-height: 44px;
+      margin-top: 22px;
+      padding: 10px 14px;
+      font: 500 0.85rem/1.2 ui-monospace, 'Courier New', monospace;
+      letter-spacing: .02em;
+      color: var(--card);
+      background: var(--accent);
+      border: 1.5px solid var(--fg);
+      border-radius: 3px;
+      box-shadow: 3px 3px 0 0 var(--fg);
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: var(--accent-deep); }
+    button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 0 var(--fg); }
+    button:disabled { opacity: 0.65; cursor: default; }
+    #status { margin: 16px 0 0; min-height: 1.5em; font-family: inherit; font-size: 0.9rem; letter-spacing: 0; text-transform: none; }
     #status.bad { color: var(--bad); }
     #status.good { color: var(--good); }
   </style>

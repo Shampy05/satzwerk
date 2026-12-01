@@ -128,6 +128,12 @@ def test_revision_dims_cards_and_studio_guards_state_loss():
     assert 'onclick="confirmStartOver()"' in DEMO_HTML
 
 
+def test_unanalysable_submission_shows_the_servers_message():
+    """L28: a 422 on `text` says why the Draft was turned away. Other 422s are
+    failed LLM loops and keep the generic "try again" copy."""
+    assert "response.status === 422 && data && data.field === 'text'" in DEMO_HTML
+
+
 def test_pedagogical_copy_and_terminology_follow_glossary():
     for banned in (
         "Great job",
@@ -150,14 +156,18 @@ def test_pedagogical_copy_and_terminology_follow_glossary():
 
 def test_mobile_layout_consolidates_chrome_and_scopes_quote_lookup():
     assert "nth-child" not in DEMO_HTML
+    for removed in (
+        'id="taskToggleBtn"',
+        'id="taskCompactPeek"',
+        "Compact view",
+    ):
+        assert removed not in DEMO_HTML, removed
     for expected in (
         'id="levelMenuBtn"',
         'id="levelPopover"',
         'id="streakPopover"',
         'aria-controls="streakPopover"',
         'class="writing-sheet"',
-        'id="taskToggleBtn"',
-        'id="taskCompactPeek"',
         'id="taskDismissBtn"',
         'id="draftSpotlight"',
         'id="sentenceCounter"',

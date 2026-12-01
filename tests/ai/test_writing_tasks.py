@@ -411,7 +411,7 @@ class TestDraftLink:
         )
         task = await stored_task(db_session, verified_user)
         body = {
-            "text": "Ich gehe.",
+            "text": "Ich gehe nach Hause.",
             "language": "de",
             "target_level": "B1",
             "writing_task_id": task.id,
@@ -424,7 +424,7 @@ class TestDraftLink:
             assert response.status_code == 201
         free = await client.post(
             "/ai/drafts",
-            json={"text": "Ich gehe."},
+            json={"text": "Ich gehe nach Hause."},
             headers=auth(verified_user),
         )
         assert free.status_code == 201
@@ -456,7 +456,7 @@ class TestDraftLink:
         response = await client.post(
             "/ai/drafts",
             json={
-                "text": "Ich gehe.",
+                "text": "Ich gehe nach Hause.",
                 "language": language,
                 "target_level": target_level,
                 "writing_task_id": task.id,
@@ -475,7 +475,7 @@ class TestDraftLink:
     ):
         response = await client.post(
             "/ai/drafts",
-            json={"text": "Ich gehe.", "writing_task_id": 999999},
+            json={"text": "Ich gehe nach Hause.", "writing_task_id": 999999},
             headers=auth(verified_user),
         )
         assert response.status_code == 404
@@ -510,7 +510,7 @@ class TestRetention:
             response = await client.post(
                 "/ai/drafts",
                 json={
-                    "text": "Ich gehe.",
+                    "text": "Ich gehe nach Hause.",
                     "language": "de",
                     "target_level": "B1",
                     "writing_task_id": task.id,

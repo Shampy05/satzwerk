@@ -63,7 +63,11 @@ class TestRecording:
         verified_user: User,
     ):
         mock_analyze.return_value = analysis("a")
-        await client.post("/ai/drafts", json={"text": "a"}, headers=auth(verified_user))
+        await client.post(
+            "/ai/drafts",
+            json={"text": "Ich gehe heute ins Kino."},
+            headers=auth(verified_user),
+        )
 
         assert await practice_days(db_session, verified_user) == []
 
@@ -95,10 +99,10 @@ class TestRecording:
         mock_analyze.side_effect = [analysis("a", "b"), analysis("a"), analysis()]
         created = await client.post(
             "/ai/drafts",
-            json={"text": "a b", "language": "de"},
+            json={"text": "Ich gehe heute nicht ins Kino.", "language": "de"},
             headers=auth(verified_user),
         )
-        for text in ("a", "fixed"):
+        for text in ("Ich gehe heute ins Kino.", "Ich gehe heute nicht ins Kino."):
             revised = await client.post(
                 f"/ai/drafts/{created.json()['draft_id']}/submissions",
                 json={"text": text},
@@ -117,10 +121,11 @@ class TestRecording:
         verified_user: User,
     ):
         mock_analyze.return_value = analysis()
-        for language in ("fr", "de"):
+        texts = {"fr": "Je suis à la maison.", "de": "Ich bin zu Hause."}
+        for language, text in texts.items():
             await client.post(
                 "/ai/drafts",
-                json={"text": "x", "language": language},
+                json={"text": text, "language": language},
                 headers=auth(verified_user),
             )
 
@@ -140,7 +145,9 @@ class TestRecording:
         mock_analyze.return_value = analysis("a")
         created = (
             await client.post(
-                "/ai/drafts", json={"text": "a"}, headers=auth(verified_user)
+                "/ai/drafts",
+                json={"text": "Ich gehe heute ins Kino."},
+                headers=auth(verified_user),
             )
         ).json()
         reveal = await client.post(
@@ -155,7 +162,7 @@ class TestRecording:
         await db_session.commit()
         rejected = await client.post(
             f"/ai/drafts/{created['draft_id']}/submissions",
-            json={"text": "b"},
+            json={"text": "Ich gehe morgen ins Kino."},
             headers=auth(verified_user),
         )
         assert rejected.status_code == 409
@@ -176,7 +183,9 @@ class TestRetention:
         mock_analyze.return_value = analysis()
         created = (
             await client.post(
-                "/ai/drafts", json={"text": "a"}, headers=auth(verified_user)
+                "/ai/drafts",
+                json={"text": "Ich gehe heute ins Kino."},
+                headers=auth(verified_user),
             )
         ).json()
         draft = await db_session.get(Draft, created["draft_id"])

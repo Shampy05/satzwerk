@@ -89,7 +89,7 @@ Agreed 2026-12-01 after a Revision on a German task about cleaning an apartment 
    - `first_submission_stats` with the Analyzer version (L5, L6). **Done:** one row per First submission (clean Drafts and cache hits included), `ANALYZER_VERSION` in `src/ai/constants.py` and in the analysis cache key.
    - Practice days and the Streak (L13). **Done:** `practice_days` (one row per user, UTC day and language), `GET /ai/streak` over ISO weeks, and a badge on the demo page. Known gap, accepted for the beta: resubmitting unchanged text is still a Revision, and a cache hit makes it free, so it earns a Practice day without effort. Closing it would mean storing a hash of the previous text, too close to never storing Draft text.
    - Writing Task quality (L20–L26). **Done:** everyday scenarios, the Task length switch, a Requirements checklist and Word bank on the task card, Target patterns chosen in Python (`fill_target_patterns`) with deterministic checks and up to 2 regenerations, the Vocabulary gap rule in the Analyzer and critic prompts plus a `gap` check in the deterministic evaluator (`ANALYZER_VERSION` 2), and glossary wording in the studio. Testing against the live model (gpt-4o-mini at temperature 1.0) showed that prompt rules alone did not hold, so two more deterministic task checks were added: `leak` (a reflexive pronoun, governed preposition or article that gives a Target pattern away) and `jargon` (grammar terms in a Requirement). The new `writing_tasks` columns are nullable. Still to do: add a golden-set case where an English word in a French Draft gives exactly one FR-LEX Card.
-   - The Unanalysable submission gate (L28).
+   - The Unanalysable submission gate (L28). **Done:** `src/ai/analysable.py` (`FUNCTION_WORDS`, `unanalysable_reason`), `ensure_analysable` in both submission paths, `UnanalysableSubmissionException` (422, `field: "text"`), the `satzwerk.submission.rejections` metric on the rejection panel, and the studio showing the server's message. Still to do: tune `MIN_FUNCTION_WORD_SHARE` against the golden set.
    - **Open item, not yet agreed:** a way to delete an account (an endpoint, or a CLI for the beta). L5 keeps carryover until the account is deleted, and no such path exists yet. Every user-owned table already uses `ON DELETE CASCADE` from `users`.
 2. **Deployment Stages 1–3.** The learners start writing on the current loop. At the same time, the author builds the golden set (L16–L19).
 3. **Once the golden set passes:**
@@ -114,7 +114,7 @@ Agreed 2026-12-01 after a Revision on a German task about cleaning an apartment 
 - A Vocabulary gap gets one word-choice Card, and no other Card depends on its gender or form. *(L25, added.)*
 
 - A Missing target notice is never a Card and never changes the Error Ledger.
-- An Unanalysable submission records nothing, and the gate never judges whether a Draft follows its scenario. *(L28.)*
+- An Unanalysable submission records nothing, and the gate never judges whether a Draft follows its scenario. *(L28, added.)*
 - A Repair counts only when its Pattern outcome in the latest Submission is `correct`. Only Target outcomes feed carryover. *(L29.)*
 - Carryover rows (`target_outcomes`, `first_submission_stats`) contain only ids, codes, counts and the Analyzer version, never text. *(Added for `first_submission_stats`.)*
 - Carryover is recorded from First submissions only. *(Added for `first_submission_stats`.)*

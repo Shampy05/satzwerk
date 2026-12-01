@@ -14,13 +14,16 @@ import structlog
 from sqlalchemy import delete, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.ai.analysable import unanalysable_reason
 from src.ai.constants import ANALYZER_VERSION, CEFRLevel, Language, PatternCode
 from src.ai.exceptions import (
     CardNotFoundException,
     CorrectionNotAvailableException,
     DraftCompletedException,
     DraftNotFoundException,
+    UnanalysableSubmissionException,
 )
+from src.ai.metrics import submission_rejections
 from src.ai.models import (
     Draft,
     DraftCard,
@@ -104,6 +107,24 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+def ensure_analysable(text: str, language: Language, *, revision: bool) -> None:
+    """Turn away an Unanalysable submission before any LLM call (L28).
+
+    It raises before anything is written, so nothing is recorded.
+    """
+    reason = unanalysable_reason(text, language)
+    if reason is None:
+        return
+    submission_rejections.add(1, {"check": reason, "language": str(language)})
+    log.info(
+        "submission.unanalysable",
+        check=reason,
+        language=str(language),
+        revision=revision,
+    )
+    raise UnanalysableSubmissionException(reason, language)
+
+
 class DraftService:
     @staticmethod
     async def create(
@@ -119,6 +140,7 @@ class DraftService:
             await WritingTaskService.check_answerable(
                 db, user_id, writing_task_id, language=language, cefr_level=cefr_level
             )
+        ensure_analysable(text, language, revision=False)
 
         result = await AIService.analyze_text(
             text, cefr_level=cefr_level, language=language
@@ -179,6 +201,7 @@ class DraftService:
         draft = await DraftService._get_owned(db, user_id, draft_id)
         if draft.completed_at is not None:
             raise DraftCompletedException()
+        ensure_analysable(text, draft.language, revision=True)
 
         analysis = (
             await AIService.analyze_text(

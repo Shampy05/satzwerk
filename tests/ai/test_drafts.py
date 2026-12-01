@@ -5,12 +5,18 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import String, Text, delete, select
+from sqlalchemy import String, Text, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.ai.constants import ANALYZER_VERSION, CEFRLevel, Language, PatternCode
 from src.ai.drafts import DraftService, compute_repair_credits, count_forfeits
-from src.ai.models import Draft, DraftCard, FirstSubmissionStats, WritingTask
+from src.ai.models import (
+    Draft,
+    DraftCard,
+    FirstSubmissionStats,
+    PracticeDay,
+    WritingTask,
+)
 from src.ai.schema import Analysis, Card
 from src.ai.service import AIService, AnalyzerResult
 from src.auth.models import User, UserErrorLedger
@@ -96,7 +102,9 @@ class TestCountForfeits:
 @pytest.mark.asyncio
 class TestDraftLifecycle:
     async def test_create_requires_authentication(self, client: AsyncClient):
-        response = await client.post("/ai/drafts", json={"text": "Ich gehe."})
+        response = await client.post(
+            "/ai/drafts", json={"text": "Ich gehe nach Hause."}
+        )
         assert response.status_code == 401
 
     @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
@@ -138,7 +146,9 @@ class TestDraftLifecycle:
     ):
         mock_analyze.return_value = analysis()
         created = await client.post(
-            "/ai/drafts", json={"text": "Ich gehe."}, headers=auth(verified_user)
+            "/ai/drafts",
+            json={"text": "Ich gehe nach Hause."},
+            headers=auth(verified_user),
         )
         assert created.json()["completed"] is True
 
@@ -159,12 +169,16 @@ class TestDraftLifecycle:
         mock_analyze.side_effect = [analysis(card("a")), analysis()]
         created = await client.post(
             "/ai/drafts",
-            json={"text": "a", "language": "fr", "target_level": "B1"},
+            json={
+                "text": "Je suis à la maison.",
+                "language": "fr",
+                "target_level": "B1",
+            },
             headers=auth(verified_user),
         )
         await client.post(
             f"/ai/drafts/{created.json()['draft_id']}/submissions",
-            json={"text": "b"},
+            json={"text": "Je suis dans la maison."},
             headers=auth(verified_user),
         )
         assert mock_analyze.call_args.kwargs == {
@@ -177,7 +191,7 @@ class TestDraftLifecycle:
 class TestRepairs:
     async def _create(self, client: AsyncClient, user: User) -> dict:
         response = await client.post(
-            "/ai/drafts", json={"text": "draft"}, headers=auth(user)
+            "/ai/drafts", json={"text": "Gestern ich habe gelesen."}, headers=auth(user)
         )
         assert response.status_code == 201
         return response.json()
@@ -185,7 +199,7 @@ class TestRepairs:
     async def _revise(self, client: AsyncClient, user: User, draft_id: int) -> dict:
         response = await client.post(
             f"/ai/drafts/{draft_id}/submissions",
-            json={"text": "revision"},
+            json={"text": "Gestern habe ich gelesen."},
             headers=auth(user),
         )
         assert response.status_code == 201
@@ -299,13 +313,15 @@ class TestAccess:
         mock_analyze.side_effect = [analysis(card("a")), analysis(card("a"))]
         created = (
             await client.post(
-                "/ai/drafts", json={"text": "a"}, headers=auth(verified_user)
+                "/ai/drafts",
+                json={"text": "Ich gehe heute ins Kino."},
+                headers=auth(verified_user),
             )
         ).json()
         draft_id = created["draft_id"]
         await client.post(
             f"/ai/drafts/{draft_id}/submissions",
-            json={"text": "a"},
+            json={"text": "Ich gehe heute ins Kino."},
             headers=auth(verified_user),
         )
 
@@ -332,7 +348,9 @@ class TestAccess:
         mock_analyze.return_value = analysis(card("a"))
         created = (
             await client.post(
-                "/ai/drafts", json={"text": "a"}, headers=auth(verified_user)
+                "/ai/drafts",
+                json={"text": "Ich gehe heute ins Kino."},
+                headers=auth(verified_user),
             )
         ).json()
 
@@ -349,7 +367,7 @@ class TestAccess:
         card_id = created["cards"][0]["id"]
         revise = await client.post(
             f"/ai/drafts/{draft_id}/submissions",
-            json={"text": "a"},
+            json={"text": "Ich gehe heute ins Kino."},
             headers=auth(other),
         )
         reveal = await client.post(
@@ -372,12 +390,16 @@ class TestRetention:
         mock_analyze.return_value = analysis(card("a"))
         old = (
             await client.post(
-                "/ai/drafts", json={"text": "a"}, headers=auth(verified_user)
+                "/ai/drafts",
+                json={"text": "Ich gehe heute ins Kino."},
+                headers=auth(verified_user),
             )
         ).json()
         recent = (
             await client.post(
-                "/ai/drafts", json={"text": "b"}, headers=auth(verified_user)
+                "/ai/drafts",
+                json={"text": "Ich gehe morgen ins Kino."},
+                headers=auth(verified_user),
             )
         ).json()
 
@@ -411,7 +433,9 @@ class TestRetention:
         mock_analyze.return_value = analysis(card("a"))
         created = (
             await client.post(
-                "/ai/drafts", json={"text": "a"}, headers=auth(verified_user)
+                "/ai/drafts",
+                json={"text": "Ich gehe heute ins Kino."},
+                headers=auth(verified_user),
             )
         ).json()
         expired = await db_session.get(Draft, created["draft_id"])
@@ -484,12 +508,14 @@ class TestFirstSubmissionStats:
     ):
         mock_analyze.return_value = analysis()
         await client.post(
-            "/ai/drafts", json={"text": "Ich gehe."}, headers=auth(verified_user)
+            "/ai/drafts",
+            json={"text": "Ich gehe nach Hause."},
+            headers=auth(verified_user),
         )
 
         (row,) = await stats(db_session, verified_user)
         assert row.error_counts == {}
-        assert row.word_count == 2
+        assert row.word_count == 4
 
     @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
     async def test_revisions_record_nothing(
@@ -501,11 +527,13 @@ class TestFirstSubmissionStats:
     ):
         mock_analyze.side_effect = [analysis(card("a")), analysis(card("a"))]
         created = await client.post(
-            "/ai/drafts", json={"text": "a"}, headers=auth(verified_user)
+            "/ai/drafts",
+            json={"text": "Ich gehe heute ins Kino."},
+            headers=auth(verified_user),
         )
         revised = await client.post(
             f"/ai/drafts/{created.json()['draft_id']}/submissions",
-            json={"text": "a b"},
+            json={"text": "Ich gehe heute nicht ins Kino."},
             headers=auth(verified_user),
         )
         assert revised.status_code == 201
@@ -560,7 +588,9 @@ class TestFirstSubmissionStats:
         ]
         for _ in range(2):
             await client.post(
-                "/ai/drafts", json={"text": "a"}, headers=auth(verified_user)
+                "/ai/drafts",
+                json={"text": "Ich gehe heute ins Kino."},
+                headers=auth(verified_user),
             )
 
         rows = await stats(db_session, verified_user)
@@ -603,10 +633,96 @@ class TestFirstSubmissionStats:
         verified_user: User,
     ):
         mock_analyze.return_value = analysis(card("a"))
-        await client.post("/ai/drafts", json={"text": "a"}, headers=auth(verified_user))
+        await client.post(
+            "/ai/drafts",
+            json={"text": "Ich gehe heute ins Kino."},
+            headers=auth(verified_user),
+        )
         assert len(await stats(db_session, verified_user)) == 1
 
         await db_session.execute(delete(User).where(User.id == verified_user.id))
         await db_session.commit()
 
         assert await stats(db_session, verified_user) == []
+
+
+@pytest.mark.asyncio
+class TestUnanalysableSubmissions:
+    """Learning plan L28: turned away before any LLM call, recording nothing."""
+
+    @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
+    async def test_first_submission_not_in_the_drafts_language_records_nothing(
+        self,
+        mock_analyze: AsyncMock,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        response = await client.post(
+            "/ai/drafts",
+            json={"text": "I am going to the station because I have no time."},
+            headers=auth(verified_user),
+        )
+
+        assert response.status_code == 422
+        body = response.json()
+        assert body["error"] == "domain_error"
+        assert body["field"] == "text"
+        assert "German" in body["message"]
+        mock_analyze.assert_not_called()
+        assert await db_session.scalar(select(func.count()).select_from(Draft)) == 0
+        assert await stats(db_session, verified_user) == []
+        assert await ledger(db_session, verified_user) == {}
+        assert (
+            await db_session.scalar(select(func.count()).select_from(PracticeDay)) == 0
+        )
+
+    @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
+    async def test_too_short_says_so(
+        self, mock_analyze: AsyncMock, client: AsyncClient, verified_user: User
+    ):
+        response = await client.post(
+            "/ai/drafts",
+            json={"text": "Bonjour !", "language": "fr"},
+            headers=auth(verified_user),
+        )
+
+        assert response.status_code == 422
+        assert response.json()["field"] == "text"
+        assert "too short" in response.json()["message"]
+        mock_analyze.assert_not_called()
+
+    @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
+    async def test_unanalysable_revision_leaves_the_draft_open(
+        self,
+        mock_analyze: AsyncMock,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        mock_analyze.side_effect = [analysis(card("ich habe")), analysis()]
+        created = await client.post(
+            "/ai/drafts",
+            json={"text": "Gestern ich habe gelesen.", "language": "de"},
+            headers=auth(verified_user),
+        )
+        draft_id = created.json()["draft_id"]
+
+        rejected = await client.post(
+            f"/ai/drafts/{draft_id}/submissions",
+            json={"text": "Hier je mange une pomme verte."},
+            headers=auth(verified_user),
+        )
+        assert rejected.status_code == 422
+        assert rejected.json()["field"] == "text"
+        assert mock_analyze.call_count == 1
+        assert await ledger(db_session, verified_user) == {"WO-V2": 1}
+
+        revised = await client.post(
+            f"/ai/drafts/{draft_id}/submissions",
+            json={"text": "Gestern habe ich gelesen."},
+            headers=auth(verified_user),
+        )
+        assert revised.status_code == 201
+        assert revised.json()["submission_number"] == 2
+        assert revised.json()["completed"] is True

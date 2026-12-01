@@ -69,6 +69,15 @@ writing_task_rejections = meter.create_counter(
     description="Generated Writing Tasks rejected by a deterministic check, by check.",
 )
 
+submission_rejections = meter.create_counter(
+    "satzwerk.submission.rejections",
+    unit="{submission}",
+    description=(
+        "Unanalysable submissions turned away before any LLM call, by check "
+        "(too_short, wrong_language)."
+    ),
+)
+
 cache_lookups = meter.create_counter(
     "satzwerk.cache.lookups",
     unit="{lookup}",
