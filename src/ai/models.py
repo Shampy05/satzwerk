@@ -115,7 +115,8 @@ class DraftCard(Base):
 class FirstSubmissionStats(Base):
     """Carryover data from one First submission (ADR 0002). Holds no text.
 
-    Only ids, codes, counts and the Analyzer version. There is no foreign key
+    Only ids, codes, counts, the Analyzer version and whether the analysis was
+    degraded (ADR 0008; null on rows from before the flag). There is no foreign key
     to `drafts`, so a row outlives the Draft purge, and it is kept until the
     account is deleted. Weeks are derived from `submitted_at` when reading.
     """
@@ -131,6 +132,7 @@ class FirstSubmissionStats(Base):
     error_counts: Mapped[dict[str, int]] = mapped_column(JSONB)
     analyzer_version: Mapped[int] = mapped_column(Integer)
     answers_writing_task: Mapped[bool] = mapped_column(Boolean)
+    degraded: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
     __table_args__ = (
         Index(

@@ -120,9 +120,10 @@ class DraftService:
                 db, user_id, writing_task_id, language=language, cefr_level=cefr_level
             )
 
-        analysis = await AIService.analyze_text(
+        result = await AIService.analyze_text(
             text, cefr_level=cefr_level, language=language
         )
+        analysis = result.analysis
 
         now = _now()
         draft = Draft(
@@ -153,6 +154,7 @@ class DraftService:
                 ),
                 analyzer_version=ANALYZER_VERSION,
                 answers_writing_task=writing_task_id is not None,
+                degraded=result.degraded,
             )
         )
         if draft.completed_at is not None:
@@ -178,9 +180,11 @@ class DraftService:
         if draft.completed_at is not None:
             raise DraftCompletedException()
 
-        analysis = await AIService.analyze_text(
-            text, cefr_level=draft.cefr_level, language=draft.language
-        )
+        analysis = (
+            await AIService.analyze_text(
+                text, cefr_level=draft.cefr_level, language=draft.language
+            )
+        ).analysis
 
         draft = await DraftService._get_owned(db, user_id, draft_id, lock=True)
         if draft.completed_at is not None:

@@ -12,12 +12,13 @@ from src.ai.constants import Language, PatternCode
 from src.ai.drafts import DraftService
 from src.ai.models import Draft, PracticeDay
 from src.ai.schema import Analysis, Card
+from src.ai.service import AnalyzerResult
 from src.auth.models import User
 from src.auth.security import create_tokens
 
 
-def analysis(*quotes: str) -> Analysis:
-    return Analysis(
+def analysis(*quotes: str) -> AnalyzerResult:
+    analysis = Analysis(
         cards=[
             Card(
                 quote=q,
@@ -29,6 +30,7 @@ def analysis(*quotes: str) -> Analysis:
         ],
         confirmed_hypotheses=[],
     )
+    return AnalyzerResult(analysis)
 
 
 def auth(user: User) -> dict[str, str]:

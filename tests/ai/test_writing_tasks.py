@@ -22,6 +22,7 @@ from src.ai.drafts import DraftService
 from src.ai.models import Draft, WritingTask
 from src.ai.prompts import build_writing_task_messages, get_writing_task_system_prompt
 from src.ai.schema import Analysis, Requirement, WordBankEntry
+from src.ai.service import AnalyzerResult
 from src.ai.writing_tasks import fill_target_patterns, task_problems
 from src.auth.models import User, UserErrorLedger
 from src.auth.security import create_tokens, hash_password
@@ -405,7 +406,9 @@ class TestDraftLink:
         db_session: AsyncSession,
         verified_user: User,
     ):
-        mock_analyze.return_value = Analysis(cards=[], confirmed_hypotheses=[])
+        mock_analyze.return_value = AnalyzerResult(
+            Analysis(cards=[], confirmed_hypotheses=[])
+        )
         task = await stored_task(db_session, verified_user)
         body = {
             "text": "Ich gehe.",
@@ -489,7 +492,9 @@ class TestRetention:
         db_session: AsyncSession,
         verified_user: User,
     ):
-        mock_analyze.return_value = Analysis(cards=[], confirmed_hypotheses=[])
+        mock_analyze.return_value = AnalyzerResult(
+            Analysis(cards=[], confirmed_hypotheses=[])
+        )
         long_ago = datetime.now(UTC) - timedelta(days=31)
 
         recent = await stored_task(db_session, verified_user)

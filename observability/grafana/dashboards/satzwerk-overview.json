@@ -179,8 +179,8 @@
     },
     {
       "type": "timeseries",
-      "title": "Analysis failure ratio",
-      "description": "Share of uncached analyses that exhausted AI_MAX_ITERATIONS (HTTP 422). Alert: > 10% for 15m.",
+      "title": "Analysis failure and degraded ratio",
+      "description": "Share of uncached analyses that exhausted AI_MAX_ITERATIONS: failed (HTTP 422, an exact check still failing) or degraded (served while the critic still objected, ADR 0008). Alert: their sum > 10% for 15m.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -207,6 +207,15 @@
           },
           "expr": "sum(rate(satzwerk_analysis_failures_total{job=\"satzwerk-api\"}[$__rate_interval])) / sum(rate(satzwerk_analysis_iterations_count{job=\"satzwerk-api\"}[$__rate_interval]))",
           "legendFormat": "failed / uncached"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(satzwerk_analysis_degraded_total{job=\"satzwerk-api\"}[$__rate_interval])) / sum(rate(satzwerk_analysis_iterations_count{job=\"satzwerk-api\"}[$__rate_interval]))",
+          "legendFormat": "degraded / uncached"
         }
       ]
     },

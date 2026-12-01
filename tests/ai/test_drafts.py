@@ -12,7 +12,7 @@ from src.ai.constants import ANALYZER_VERSION, CEFRLevel, Language, PatternCode
 from src.ai.drafts import DraftService, compute_repair_credits, count_forfeits
 from src.ai.models import Draft, DraftCard, FirstSubmissionStats, WritingTask
 from src.ai.schema import Analysis, Card
-from src.ai.service import AIService
+from src.ai.service import AIService, AnalyzerResult
 from src.auth.models import User, UserErrorLedger
 from src.auth.security import create_tokens, hash_password
 
@@ -29,8 +29,8 @@ def card(quote: str, code: PatternCode = V2) -> Card:
     )
 
 
-def analysis(*cards: Card) -> Analysis:
-    return Analysis(cards=list(cards), confirmed_hypotheses=[])
+def analysis(*cards: Card) -> AnalyzerResult:
+    return AnalyzerResult(Analysis(cards=list(cards), confirmed_hypotheses=[]))
 
 
 def auth(user: User) -> dict[str, str]:
@@ -546,6 +546,27 @@ class TestFirstSubmissionStats:
         (row,) = await stats(db_session, verified_user)
         assert row.answers_writing_task is True
 
+    @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
+    async def test_a_degraded_analysis_is_marked_on_its_row(
+        self,
+        mock_analyze: AsyncMock,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        mock_analyze.side_effect = [
+            AnalyzerResult(analysis(card("a")).analysis, degraded=True),
+            analysis(card("a")),
+        ]
+        for _ in range(2):
+            await client.post(
+                "/ai/drafts", json={"text": "a"}, headers=auth(verified_user)
+            )
+
+        rows = await stats(db_session, verified_user)
+        assert sorted(row.degraded for row in rows) == [False, True]
+        assert await ledger(db_session, verified_user) == {"WO-V2": 2}
+
     @patch("src.ai.service.graph")
     async def test_a_cache_hit_still_records_a_row(
         self,
@@ -556,7 +577,7 @@ class TestFirstSubmissionStats:
     ):
         mock_graph.ainvoke = AsyncMock(
             return_value={
-                "analysis": analysis(card("zu den", PREP)),
+                "analysis": analysis(card("zu den", PREP)).analysis,
                 "is_valid": True,
                 "iterations": 1,
             }

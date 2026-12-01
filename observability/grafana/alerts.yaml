@@ -82,10 +82,12 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "{{ humanizePercentage $values.A.Value }} of uncached analyses exhausted AI_MAX_ITERATIONS (HTTP 422)."
+          summary: "{{ humanizePercentage $values.A.Value }} of uncached analyses exhausted AI_MAX_ITERATIONS (failed with HTTP 422, or served degraded)."
           description: >-
-            The generator keeps breaking an invariant. "Evaluator rejections by
-            check" shows which one (leak, verbatim, noop, language, semantic).
+            The generator keeps breaking an exact check (failed) or the critic
+            keeps objecting (degraded, ADR 0008). "Evaluator rejections by
+            check" shows which one (exact: leak, verbatim, noop, language,
+            hypothesis, coverage, gap; judged: semantic.*).
         data:
           - refId: A
             relativeTimeRange: { from: 1800, to: 0 }
@@ -94,7 +96,10 @@ groups:
               refId: A
               instant: true
               expr: >-
-                sum(rate(satzwerk_analysis_failures_total{job="satzwerk-api"}[15m]))
+                (
+                  (sum(rate(satzwerk_analysis_failures_total{job="satzwerk-api"}[15m])) or vector(0))
+                  + (sum(rate(satzwerk_analysis_degraded_total{job="satzwerk-api"}[15m])) or vector(0))
+                )
                 / sum(rate(satzwerk_analysis_iterations_count{job="satzwerk-api"}[15m]))
           - refId: C
             datasourceUid: __expr__

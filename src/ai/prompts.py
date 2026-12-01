@@ -12,6 +12,7 @@ from src.ai.constants import (
     taxonomy_prompt_block,
 )
 from src.ai.schema import Analysis
+from src.ai.state import Critique
 
 _LANGUAGE_SPECIFIC_RULES: dict[Language, str] = {
     Language.DE: (
@@ -114,12 +115,12 @@ def get_system_prompt(language: Language = Language.DE) -> str:
         "1. quote (L2): The exact broken phrase/clause from the learner's draft (never quote the entire multi-clause sentence if only a phrase is wrong).\n"
         "2. pattern_code (L3): Exactly ONE pattern code chosen from the taxonomy below.\n"
         f"{_LANGUAGE_SPECIFIC_RULES[language]}"
-        f"3. explanation (L4): A concise grammatical rule hint in English that MUST NEVER contain the corrected {lang_name} words from `correction` (L5).\n"
+        f"3. explanation (L4): A concise description in English of the grammar mechanism. It MUST NEVER contain a {lang_name} word that `correction` (L5) adds to `quote`, nor the corrected phrase itself.\n"
         f"4. correction (L5): The corrected {lang_name} words replacing `quote`.\n\n"
         "Pedagogical Guidelines:\n"
         "- Clause-by-Clause Comprehensive Scan: Inspect EVERY clause in the draft (both main clauses and subordinate clauses). You MUST generate a separate card for EVERY error in the draft. Never stop after checking only a '?' marker!\n"
         "- Clean Drafts: If the learner's draft is already 100% grammatically correct, return an empty cards list (`cards: []`). Do NOT invent errors where none exist.\n"
-        "- Zero Answer Leaks in L4: Write `explanation` in English describing the grammar mechanism. Never write the exact `correction` string inside `explanation`.\n"
+        "- Zero Answer Leaks in L4: Write `explanation` in English describing the grammar mechanism the learner must apply. Never write the corrected form, its new words or its new word order inside `explanation`.\n"
         "- CEFR Scaffolding: If a Learner Target CEFR Level is specified, calibrate explanation (L4) wording to be clear and accessible to a learner at that level.\n"
         "- Inline Hypothesis Markers (?):\n"
         f"  Learners mark uncertain words with inline '?' (e.g. '{err_hyp}').\n"
@@ -135,26 +136,32 @@ def get_system_prompt(language: Language = Language.DE) -> str:
 
 def get_critic_system_prompt(language: Language = Language.DE) -> str:
     lang_name = LANGUAGE_NAMES[language]
-    err_hyp, _ = _LANGUAGE_HYPOTHESIS_EXAMPLES[language]
     code = WORD_CHOICE_CODE[language].value
     gap_draft, gap, word, wrong_quote, wrong_correction = _LANGUAGE_GAP_EXAMPLES[
         language
     ]
     return (
         f"You are a Senior {lang_name} SLA Pedagogical Critic. Verify the AI-generated error cards against the learner's draft.\n\n"
-        "Check ONLY these 3 rules. If there are no violations, return `critiques: []` and `is_valid: true`:\n\n"
-        "1. Hypothesis Marker Coverage (?):\n"
-        f"   - When the draft has an incorrect '?...?' phrase (e.g. '{err_hyp}'), having an Error Card that includes '{err_hyp}' and having `Confirmed Correct Hypotheses: (None)` is 100% VALID. Do NOT complain that Confirmed Correct Hypotheses is (None) when the '?' phrase was an error!\n"
-        "   - Only when a '?...?' phrase in the draft is grammatically CORRECT should it be in Confirmed Correct Hypotheses.\n"
-        "   - When the draft has NO '?' markers at all, this rule automatically passes.\n\n"
-        "2. Taxonomy Code Accuracy (L3):\n"
-        "   - Verify each card's PatternCode matches the error between Quote and Correction using the taxonomy below.\n\n"
-        "3. No Stylistic False Positives & No Missed Clause Errors:\n"
-        f"   - Ensure no card flags valid standard written {lang_name} merely for style, and ensure obvious clause errors were not missed.\n"
-        f"   - Vocabulary Gaps: a word that is not {lang_name} (usually English) must have exactly one `{code}` card quoting that word alone. "
-        f"A card about the article, ending or agreement that goes with it is INVALID (e.g. in '{gap_draft}', quote '{wrong_quote}' -> '{wrong_correction}' is invalid; "
+        "Check ONLY these 5 rules. Report each violation as one critique with its card number, the exact draft words it is about, "
+        "a message and its rule. If there are no violations, return `critiques: []`.\n\n"
+        "Be precise rather than thorough: only report a violation you are sure of. "
+        "A card that wrongly flags correct text teaches the learner that correct "
+        f"{lang_name} is wrong, which is worse than a missed error.\n\n"
+        "1. `code`: the card's pattern code does not match the error between its Quote and Correction. "
+        "Name the right code from the taxonomy below in the message.\n\n"
+        f"2. `false_positive`: the card's Quote is already valid standard written {lang_name}, "
+        "and the card only changes style or wording. Do not use this when the error is real but the code or explanation is wrong.\n\n"
+        "3. `missed_error`: a clear grammatical error in the draft that no card covers. "
+        "Use `card: null`, copy the words containing the error character for character into `quote`, "
+        "and name its pattern code in the message. If you cannot quote it exactly, do not report it.\n\n"
+        f"4. `gap`: a Vocabulary Gap handled wrongly. A word that is not {lang_name} (usually English) must have exactly one `{code}` card quoting that word alone. "
+        f"A card about the article, ending or agreement that goes with it is a violation (e.g. in '{gap_draft}', quote '{wrong_quote}' -> '{wrong_correction}' is a violation; "
         f"quote '{gap}' -> '{word}' as `{code}` is right). "
         f"Loanwords listed in a standard {lang_name} dictionary and proper names are not Vocabulary Gaps.\n\n"
+        "5. `explanation`: the card's Explanation describes the wrong grammar mechanism for this error, "
+        "or gives the Correction away by paraphrasing it (spelling out the corrected form, its ending or the new word order) "
+        "instead of describing the mechanism the learner must apply.\n\n"
+        "Hypothesis markers ('?...?') are checked elsewhere: do not report on them.\n\n"
         "Allowed Pattern Taxonomy:\n"
         f"{taxonomy_prompt_block(language)}"
     )
@@ -198,7 +205,7 @@ WRITING_TASK_SYSTEM_PROMPT = get_writing_task_system_prompt(Language.DE)
 
 def build_generator_messages(
     draft: str,
-    critique: str | None = None,
+    critiques: list[Critique] | None = None,
     previous_analysis: Analysis | None = None,
     cefr_level: CEFRLevel | None = None,
     language: Language = Language.DE,
@@ -208,19 +215,49 @@ def build_generator_messages(
     if cefr_level:
         user_content += f"\nLearner Target CEFR Level: {cefr_level}"
 
-    if previous_analysis and previous_analysis.cards and critique:
-        attempt_summary = "\n".join(
-            f"Card {i} (Quote='{c.quote}' -> Correction='{c.correction}'): Pattern={c.pattern_code}, Explanation='{c.explanation}'"
-            for i, c in enumerate(previous_analysis.cards, start=1)
-        )
-        user_content += (
-            f"\n\nYour previous attempt produced:\n{attempt_summary}\n\n"
-            f"Keep any valid cards from your previous attempt and fix/add what is noted in this critique:\n{critique}"
-        )
+    if previous_analysis is not None and critiques:
+        user_content += "\n\n" + _retry_instructions(previous_analysis, critiques)
     return [
         SystemMessage(content=get_system_prompt(language)),
         HumanMessage(content=user_content),
     ]
+
+
+def _retry_instructions(previous: Analysis, critiques: list[Critique]) -> str:
+    cards = previous.cards
+    attempt = (
+        "\n".join(
+            f"Card {i} (Quote='{c.quote}' -> Correction='{c.correction}'): Pattern={c.pattern_code}, Explanation='{c.explanation}'"
+            for i, c in enumerate(cards, start=1)
+        )
+        or "(no cards)"
+    )
+    confirmed = ", ".join(f"'{h}'" for h in previous.confirmed_hypotheses) or "(none)"
+    text = (
+        f"Your previous attempt produced:\n{attempt}\n"
+        f"Confirmed hypotheses: {confirmed}\n\n"
+    )
+
+    criticised = {c.card for c in critiques if c.card is not None}
+    keep = [i for i in range(1, len(cards) + 1) if i not in criticised]
+    if keep:
+        text += (
+            "Keep these cards exactly as they are: "
+            + ", ".join(f"Card {i}" for i in keep)
+            + ".\n\n"
+        )
+
+    text += "Fix these problems, then return the complete analysis:\n"
+    for i in sorted(criticised):
+        if i > len(cards):
+            continue
+        text += f"Card {i} ('{cards[i - 1].quote}'):\n"
+        text += "".join(f"  - {c.message}\n" for c in critiques if c.card == i)
+    whole = [c for c in critiques if c.card is None or c.card > len(cards)]
+    if whole:
+        text += "Whole analysis:\n"
+        text += "".join(f"  - {c.message}\n" for c in whole)
+    return text.rstrip("\n")
 
 
 def build_critic_messages(
@@ -230,20 +267,16 @@ def build_critic_messages(
 ) -> list[BaseMessage]:
     cards_summary = (
         "\n".join(
-            f"Card {i}: Quote='{c.quote}' -> Correction='{c.correction}' (Pattern={c.pattern_code})"
+            f"Card {i}: Quote='{c.quote}' -> Correction='{c.correction}' (Pattern={c.pattern_code})\n"
+            f"  Explanation: {c.explanation}"
             for i, c in enumerate(analysis.cards, start=1)
         )
     ) or "(No error cards generated)"
 
-    confirmed_summary = (
-        ", ".join(f"'{h}'" for h in analysis.confirmed_hypotheses) or "(None)"
-    )
-
     user_content = (
         f"Learner Draft: {draft}\n\n"
         f"Generated Error Cards:\n{cards_summary}\n\n"
-        f"Confirmed Correct Hypotheses: {confirmed_summary}\n\n"
-        "Evaluate the cards against the 3 rules."
+        "Evaluate the cards against the 5 rules."
     )
 
     return [

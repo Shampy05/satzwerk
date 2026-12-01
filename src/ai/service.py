@@ -1,6 +1,7 @@
 import hashlib
 import time
 from collections import Counter
+from dataclasses import dataclass
 from typing import cast
 
 import sentry_sdk
@@ -25,6 +26,7 @@ from src.ai.exceptions import CardGenerationFailedException
 from src.ai.graph import graph
 from src.ai.metrics import (
     CacheResult,
+    analysis_degraded,
     analysis_failures,
     analysis_iterations,
     cache_lookups,
@@ -48,6 +50,19 @@ def _langsmith_config() -> RunnableConfig:
     return RunnableConfig(metadata={"otel_trace_id": format(ctx.trace_id, "032x")})
 
 
+@dataclass(frozen=True)
+class AnalyzerResult:
+    """The Cards to serve for one Submission.
+
+    `degraded` marks a Degraded analysis (ADR 0008): the critic still objected
+    when the Analyzer ran out of attempts, so these Cards passed only the exact
+    Checks.
+    """
+
+    analysis: Analysis
+    degraded: bool = False
+
+
 class AIService:
     @staticmethod
     def _draft_cache_key(
@@ -63,10 +78,12 @@ class AIService:
         text: str,
         cefr_level: CEFRLevel = CEFRLevel.A1,
         language: Language = Language.DE,
-    ) -> Analysis:
+    ) -> AnalyzerResult:
         """Produce validated Cards for one Submission's text (cache, then graph).
 
         Pure analysis: nothing here touches the Error Ledger or stored Drafts.
+        Raises CardGenerationFailedException only when no result passed every
+        exact Check; a result the critic still objects to is served degraded.
         """
         with tracer.start_as_current_span("ai.analyze_draft") as span:
             started = time.perf_counter()
@@ -92,13 +109,15 @@ class AIService:
             span.set_attribute("ai.cache_hit", analysis is not None)
 
             iterations = 0
+            degraded = False
             if analysis is None:
                 initial_state: State = {
                     "draft": text,
                     "analysis": None,
                     "is_valid": False,
-                    "critique": "",
+                    "critiques": [],
                     "iterations": 0,
+                    "fallback": None,
                     "cefr_level": cefr_level,
                     "language": language,
                 }
@@ -112,7 +131,11 @@ class AIService:
                 analysis_iterations.record(iterations, labels)
                 analysis = final_state.get("analysis")
 
-                if not analysis or not final_state.get("is_valid"):
+                if not final_state.get("is_valid"):
+                    analysis = final_state.get("fallback")
+                    degraded = analysis is not None
+
+                if analysis is None:
                     analysis_failures.add(1, labels)
                     log.warning("analysis.failed", iterations=iterations, **labels)
                     sentry_sdk.capture_message(
@@ -124,24 +147,30 @@ class AIService:
                         message=f"Failed to generate a valid card after {final_state['iterations']} attempts."
                     )
 
-                try:
-                    await valkey_client.set(
-                        cache_key,
-                        analysis.model_dump_json(),
-                        ex=DRAFT_CACHE_TTL_SECONDS,
-                    )
-                except ValkeyError as exc:
-                    log.warning("cache.write_failed", error_type=type(exc).__name__)
+                if degraded:
+                    analysis_degraded.add(1, labels)
+                    log.warning("analysis.degraded", iterations=iterations, **labels)
+                else:
+                    try:
+                        await valkey_client.set(
+                            cache_key,
+                            analysis.model_dump_json(),
+                            ex=DRAFT_CACHE_TTL_SECONDS,
+                        )
+                    except ValkeyError as exc:
+                        log.warning("cache.write_failed", error_type=type(exc).__name__)
             span.set_attribute("ai.cards_count", len(analysis.cards))
+            span.set_attribute("ai.degraded", degraded)
             log.info(
                 "analysis.completed",
                 cache_hit=cache_result == "hit",
                 iterations=iterations,
                 cards_count=len(analysis.cards),
+                degraded=degraded,
                 duration_ms=round((time.perf_counter() - started) * 1000),
                 **labels,
             )
-        return analysis
+        return AnalyzerResult(analysis, degraded)
 
     @staticmethod
     async def record_user_error(

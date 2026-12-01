@@ -1,3 +1,5 @@
+from enum import StrEnum
+
 from pydantic import BaseModel, Field
 
 from src.ai.constants import CEFRLevel, Language, PatternCode, TaskLength
@@ -9,7 +11,7 @@ class Card(BaseModel):
         description="L3: Exactly one error category code from the allowed taxonomy"
     )
     explanation: str = Field(
-        description="L4: Pedagogical rule hint that MUST NOT contain any words from the correction"
+        description="L4: The grammar mechanism, in English. MUST NOT contain any word the correction adds to the quote"
     )
     correction: str = Field(description="L5: The corrected words")
 
@@ -62,12 +64,33 @@ class RevealedCorrection(BaseModel):
     correction: str = Field(description="L5")
 
 
-class SemanticEvaluation(BaseModel):
-    critiques: list[str] = Field(
-        description="List of specific rule violations found; MUST be an empty list [] if all 3 rules pass"
+class CriticRule(StrEnum):
+    """The judged Checks the critic owns."""
+
+    CODE = "code"
+    FALSE_POSITIVE = "false_positive"
+    MISSED_ERROR = "missed_error"
+    GAP = "gap"
+    EXPLANATION = "explanation"
+
+
+class SemanticCritique(BaseModel):
+    card: int | None = Field(
+        description="The number of the card this is about, or null for a missed error"
     )
-    is_valid: bool = Field(
-        description="True if critiques is empty []; False only if critiques is non-empty"
+    quote: str = Field(
+        description="The exact words of the draft this is about, copied character for "
+        "character: the card's quote, or for a missed error the words that contain it"
+    )
+    message: str = Field(
+        description="What is wrong and why; for a missed error, also the pattern code"
+    )
+    rule: CriticRule = Field(description="The rule this critique is about")
+
+
+class SemanticEvaluation(BaseModel):
+    critiques: list[SemanticCritique] = Field(
+        description="One entry per rule violation; an empty list [] when every card passes"
     )
 
 

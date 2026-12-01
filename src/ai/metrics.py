@@ -16,9 +16,16 @@ from opentelemetry import metrics
 meter = metrics.get_meter("satzwerk")
 
 DeterministicCheck = Literal[
-    "verbatim", "leak", "noop", "language", "hypothesis", "gap"
+    "verbatim", "leak", "noop", "language", "hypothesis", "coverage", "gap"
 ]
-RejectionCheck = DeterministicCheck | Literal["semantic"]
+SemanticCheck = Literal[
+    "semantic.code",
+    "semantic.false_positive",
+    "semantic.missed_error",
+    "semantic.gap",
+    "semantic.explanation",
+]
+RejectionCheck = DeterministicCheck | SemanticCheck
 CacheResult = Literal["hit", "miss", "error"]
 WritingTaskCheck = Literal["requirements", "word_bank", "empty", "leak", "jargon"]
 
@@ -33,15 +40,27 @@ evaluator_rejections = meter.create_counter(
     "satzwerk.evaluator.rejections",
     unit="{rejection}",
     description=(
-        "Generator outputs rejected by an evaluator, by check. Deterministic "
-        "checks count once per failing card; semantic counts once per verdict."
+        "Generator outputs rejected by an evaluator, by check. Each failing "
+        "card counts once per check; semantic.* checks are the critic's rules."
     ),
 )
 
 analysis_failures = meter.create_counter(
     "satzwerk.analysis.failures",
     unit="{analysis}",
-    description="Analyses that exhausted AI_MAX_ITERATIONS without a valid result.",
+    description=(
+        "Analyses that exhausted AI_MAX_ITERATIONS without one result passing "
+        "every exact check (HTTP 422)."
+    ),
+)
+
+analysis_degraded = meter.create_counter(
+    "satzwerk.analysis.degraded",
+    unit="{analysis}",
+    description=(
+        "Degraded analyses: AI_MAX_ITERATIONS exhausted while the critic still "
+        "objected, so the last result that passed every exact check was served."
+    ),
 )
 
 writing_task_rejections = meter.create_counter(

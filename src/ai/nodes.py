@@ -4,11 +4,11 @@ import structlog
 
 from src.ai.constants import TAXONOMY, WORD_CHOICE_CODE, Language
 from src.ai.llm import structured_critic_llm, structured_generator_llm
-from src.ai.metrics import DeterministicCheck, evaluator_rejections
+from src.ai.metrics import evaluator_rejections
 from src.ai.prompts import build_critic_messages, build_generator_messages
-from src.ai.schema import Analysis, SemanticEvaluation
-from src.ai.state import State
-from src.ai.utils import hypothesis_markers
+from src.ai.schema import Analysis, CriticRule, SemanticEvaluation
+from src.ai.state import Critique, State
+from src.ai.utils import hypothesis_marker_spans, leaked_words, quote_spans
 from src.observability import tracer
 
 log = structlog.get_logger(__name__)
@@ -18,12 +18,12 @@ async def generator(state: State):
     with tracer.start_as_current_span("ai.node.generator") as span:
         iteration = state["iterations"] + 1
         span.set_attribute("ai.iteration", iteration)
-        span.set_attribute("ai.has_critique", bool(state["critique"]))
+        span.set_attribute("ai.has_critique", bool(state["critiques"]))
 
         language = state.get("language", Language.DE)
         messages = build_generator_messages(
             draft=state["draft"],
-            critique=state["critique"],
+            critiques=state["critiques"],
             previous_analysis=state["analysis"],
             cefr_level=state.get("cefr_level"),
             language=language,
@@ -46,88 +46,60 @@ def deterministic_evaluator(state: State):
             raise ValueError("Evaluator called before analysis was generated.")
 
         expected_language = state.get("language", Language.DE)
-        critiques: list[str] = []
-        failed_checks: list[DeterministicCheck] = []
+        draft = state["draft"]
+        critiques: list[Critique] = []
 
         for i, card in enumerate(analysis.cards, start=1):
-            card_label = f"Card {i} ('{card.quote}')"
-
-            if card.quote not in state["draft"]:
-                failed_checks.append("verbatim")
+            if card.quote not in draft:
                 critiques.append(
-                    f"{card_label}: Quote was not found verbatim in the draft. Copy the "
-                    "exact characters from the learner's text."
+                    Critique(
+                        i,
+                        "verbatim",
+                        "The quote was not found verbatim in the draft. Copy the "
+                        "exact characters from the learner's text.",
+                    )
                 )
 
-            if card.correction.lower() in card.explanation.lower():
-                failed_checks.append("leak")
+            if leaked := leaked_words(card.quote, card.correction, card.explanation):
+                shown = ", ".join(f"'{w}'" for w in leaked)
                 critiques.append(
-                    f"{card_label}: You leaked the answer '{card.correction}' inside your explanation! "
-                    "Rewrite that explanation without using that phrase."
+                    Critique(
+                        i,
+                        "leak",
+                        f"The explanation gives the answer away: it contains {shown} "
+                        f"from the correction '{card.correction}'. Describe the "
+                        "mechanism without writing those words.",
+                    )
                 )
 
             if card.quote.strip() == card.correction.strip():
-                failed_checks.append("noop")
                 critiques.append(
-                    f"{card_label}: Correction '{card.correction}' is identical to the quote."
-                    "If there is an error, the correction must differ from the quote."
+                    Critique(
+                        i,
+                        "noop",
+                        f"The correction '{card.correction}' is identical to the "
+                        "quote. If there is an error, the correction must differ "
+                        "from the quote.",
+                    )
                 )
 
             card_lang = TAXONOMY[card.pattern_code]["language"]
             if card_lang != expected_language:
-                failed_checks.append("language")
                 critiques.append(
-                    f"{card_label}: Pattern code '{card.pattern_code}' belongs to language '{card_lang}', "
-                    f"but the draft language is '{expected_language}'. Choose a valid '{expected_language}' pattern code."
+                    Critique(
+                        i,
+                        "language",
+                        f"Pattern code '{card.pattern_code}' belongs to language "
+                        f"'{card_lang}', but the draft language is "
+                        f"'{expected_language}'. Choose a valid "
+                        f"'{expected_language}' pattern code.",
+                    )
                 )
 
-        marked = {_squash(m) for m in hypothesis_markers(state["draft"])}
-        for hypothesis in analysis.confirmed_hypotheses:
-            phrase = _squash(hypothesis)
-            if phrase not in marked:
-                failed_checks.append("hypothesis")
-                allowed = ", ".join(f"'{m}'" for m in sorted(marked)) or "none"
-                critiques.append(
-                    f"Confirmed hypothesis '{hypothesis}' is not a phrase the learner "
-                    "wrapped in '?...?' markers. Only list marked phrases (without the "
-                    f"'?'s) that are correct. Marked phrases in this draft: {allowed}."
-                )
-                continue
-            flagged = next(
-                (
-                    card.quote
-                    for card in analysis.cards
-                    if phrase in _squash(card.quote) or _squash(card.quote) in phrase
-                ),
-                None,
-            )
-            if flagged is not None:
-                failed_checks.append("hypothesis")
-                critiques.append(
-                    f"Confirmed hypothesis '{hypothesis}' overlaps the error card for "
-                    f"'{flagged}'. A phrase with an error is not confirmed: remove it "
-                    "from `confirmed_hypotheses`, or remove the card if the phrase is "
-                    "correct."
-                )
+        critiques += _hypothesis_critiques(draft, analysis)
+        critiques += _gap_critiques(analysis, expected_language)
 
-        word_choice = WORD_CHOICE_CODE[expected_language]
-        gaps = [
-            (i, card.quote.strip())
-            for i, card in enumerate(analysis.cards, start=1)
-            if card.pattern_code == word_choice and card.quote.strip()
-        ]
-        for i, card in enumerate(analysis.cards, start=1):
-            for gap_index, gap in gaps:
-                if gap_index == i or gap not in card.quote or gap in card.correction:
-                    continue
-                failed_checks.append("gap")
-                critiques.append(
-                    f"Card {i} ('{card.quote}'): it rewrites '{gap}', which already has "
-                    f"its own `{word_choice}` card (Card {gap_index}). Keep '{gap}' "
-                    "unchanged in this correction, or remove this card if that word "
-                    "was its only error."
-                )
-
+        failed_checks = [c.check for c in critiques]
         for check in failed_checks:
             evaluator_rejections.add(
                 1, {"check": check, "language": str(expected_language)}
@@ -145,9 +117,98 @@ def deterministic_evaluator(state: State):
                 iteration=state["iterations"],
                 language=str(expected_language),
             )
-            return {"is_valid": False, "critique": "\n".join(critiques)}
+            return {"is_valid": False, "critiques": critiques}
 
-        return {"is_valid": True, "critique": ""}
+        return {"is_valid": True, "critiques": []}
+
+
+def _hypothesis_critiques(draft: str, analysis: Analysis) -> list[Critique]:
+    """Invariant 9: each marker is confirmed or carded, never both or neither."""
+    critiques: list[Critique] = []
+    markers = hypothesis_marker_spans(draft)
+    marked = {_squash(inner) for _, _, inner in markers}
+    confirmed = {_squash(h) for h in analysis.confirmed_hypotheses}
+
+    for hypothesis in analysis.confirmed_hypotheses:
+        phrase = _squash(hypothesis)
+        if phrase not in marked:
+            allowed = ", ".join(f"'{m}'" for m in sorted(marked)) or "none"
+            critiques.append(
+                Critique(
+                    None,
+                    "hypothesis",
+                    f"Confirmed hypothesis '{hypothesis}' is not a phrase the "
+                    "learner wrapped in '?...?' markers. Only list marked phrases "
+                    "(without the '?'s) that are correct. Marked phrases in this "
+                    f"draft: {allowed}.",
+                )
+            )
+            continue
+        flagged = next(
+            (
+                (i, card.quote)
+                for i, card in enumerate(analysis.cards, start=1)
+                if phrase in _squash(card.quote) or _squash(card.quote) in phrase
+            ),
+            None,
+        )
+        if flagged is not None:
+            critiques.append(
+                Critique(
+                    flagged[0],
+                    "hypothesis",
+                    f"Confirmed hypothesis '{hypothesis}' overlaps the card for "
+                    f"'{flagged[1]}'. A phrase with an error is not confirmed: "
+                    "remove it from `confirmed_hypotheses`, or remove the card if "
+                    "the phrase is correct.",
+                )
+            )
+
+    card_spans = [
+        span for card in analysis.cards for span in quote_spans(draft, card.quote)
+    ]
+    for start, end, inner in markers:
+        if _squash(inner) in confirmed:
+            continue
+        if any(s < end and start < e for s, e in card_spans):
+            continue
+        critiques.append(
+            Critique(
+                None,
+                "coverage",
+                f"The learner marked '?{inner}?' as a hypothesis, but it is "
+                "neither in `confirmed_hypotheses` nor inside any card's quote. "
+                f"If it is correct, add '{inner}' to `confirmed_hypotheses`; if "
+                "it has an error, give that error a card.",
+            )
+        )
+    return critiques
+
+
+def _gap_critiques(analysis: Analysis, language: Language) -> list[Critique]:
+    """Invariant 10: no other Card may rewrite a Vocabulary gap."""
+    word_choice = WORD_CHOICE_CODE[language]
+    gaps = [
+        (i, card.quote.strip())
+        for i, card in enumerate(analysis.cards, start=1)
+        if card.pattern_code == word_choice and card.quote.strip()
+    ]
+    critiques: list[Critique] = []
+    for i, card in enumerate(analysis.cards, start=1):
+        for gap_index, gap in gaps:
+            if gap_index == i or gap not in card.quote or gap in card.correction:
+                continue
+            critiques.append(
+                Critique(
+                    i,
+                    "gap",
+                    f"It rewrites '{gap}', which already has its own "
+                    f"`{word_choice}` card (Card {gap_index}). Keep '{gap}' "
+                    "unchanged in this correction, or remove this card if that "
+                    "word was its only error.",
+                )
+            )
+    return critiques
 
 
 def _squash(text: str) -> str:
@@ -171,24 +232,73 @@ async def semantic_evaluator(state: State):
         evaluation: SemanticEvaluation = cast(
             SemanticEvaluation, await structured_critic_llm.ainvoke(messages)
         )
+        critiques = admissible_critiques(state["draft"], analysis, evaluation)
 
-        rejected = not evaluation.is_valid and bool(evaluation.critiques)
         span.set_attribute("ai.iteration", state["iterations"])
-        span.set_attribute("ai.is_valid", not rejected)
-        span.set_attribute("ai.critiques_count", len(evaluation.critiques))
+        span.set_attribute("ai.is_valid", not critiques)
+        span.set_attribute("ai.critiques_count", len(critiques))
+        span.set_attribute(
+            "ai.ignored_critiques_count", len(evaluation.critiques) - len(critiques)
+        )
 
-        if rejected:
-            evaluator_rejections.add(
-                1, {"check": "semantic", "language": str(language)}
-            )
-            log.info(
-                "evaluator.rejected",
-                evaluator="semantic",
-                checks=["semantic"],
-                critiques_count=len(evaluation.critiques),
-                iteration=state["iterations"],
-                language=str(language),
-            )
-            return {"is_valid": False, "critique": "\n".join(evaluation.critiques)}
+        if not critiques:
+            return {"is_valid": True, "critiques": [], "fallback": None}
 
-        return {"is_valid": True, "critique": ""}
+        failed_checks = [c.check for c in critiques]
+        for check in failed_checks:
+            evaluator_rejections.add(1, {"check": check, "language": str(language)})
+        log.info(
+            "evaluator.rejected",
+            evaluator="semantic",
+            checks=sorted(set(failed_checks)),
+            critiques_count=len(critiques),
+            iteration=state["iterations"],
+            language=str(language),
+        )
+        return {
+            "is_valid": False,
+            "critiques": critiques,
+            "fallback": without_false_positives(analysis, critiques),
+        }
+
+
+def admissible_critiques(
+    draft: str, analysis: Analysis, evaluation: SemanticEvaluation
+) -> list[Critique]:
+    """The critic's objections that are specific enough to act on.
+
+    Precision wins over recall: a missed Error counts only when its quote is
+    verbatim in the draft and no Card already covers it, and a Card-level
+    objection only when it names a Card that exists.
+    """
+    card_spans = [
+        span for card in analysis.cards for span in quote_spans(draft, card.quote)
+    ]
+    critiques: list[Critique] = []
+    for item in evaluation.critiques:
+        check = f"semantic.{item.rule.value}"
+        if item.rule is CriticRule.MISSED_ERROR:
+            spans = quote_spans(draft, item.quote.strip())
+            if not spans:
+                continue
+            if all(any(s < e2 and s2 < e for s2, e2 in card_spans) for s, e in spans):
+                continue
+            critiques.append(
+                Critique(None, check, f"Missed error in '{item.quote}': {item.message}")
+            )
+            continue
+        if item.card is None or not 1 <= item.card <= len(analysis.cards):
+            continue
+        critiques.append(Critique(item.card, check, item.message))
+    return critiques
+
+
+def without_false_positives(analysis: Analysis, critiques: list[Critique]) -> Analysis:
+    """The analysis a Degraded analysis serves: Cards the critic called valid text dropped."""
+    dropped = {
+        c.card for c in critiques if c.check == "semantic.false_positive" and c.card
+    }
+    return Analysis(
+        cards=[c for i, c in enumerate(analysis.cards, start=1) if i not in dropped],
+        confirmed_hypotheses=list(analysis.confirmed_hypotheses),
+    )

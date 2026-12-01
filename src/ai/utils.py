@@ -5,7 +5,69 @@ _HYPOTHESIS_MARKER = re.compile(r"(?<!\S)\?(?=[^\s.!?])[^.!?\n]*?(?<=\S)\?")
 
 def hypothesis_markers(text: str) -> list[str]:
     """The phrases a learner marked as hypotheses, without their '?'s."""
-    return [m.group(0)[1:-1] for m in _HYPOTHESIS_MARKER.finditer(text)]
+    return [inner for _, _, inner in hypothesis_marker_spans(text)]
+
+
+def hypothesis_marker_spans(text: str) -> list[tuple[int, int, str]]:
+    """Each marker's (start, end) in the text, '?'s included, and its phrase."""
+    return [
+        (m.start(), m.end(), m.group(0)[1:-1])
+        for m in _HYPOTHESIS_MARKER.finditer(text)
+    ]
+
+
+def quote_spans(text: str, quote: str) -> list[tuple[int, int]]:
+    """Every (start, end) at which the quote occurs in the text."""
+    if not quote:
+        return []
+    spans: list[tuple[int, int]] = []
+    start = text.find(quote)
+    while start != -1:
+        spans.append((start, start + len(quote)))
+        start = text.find(quote, start + 1)
+    return spans
+
+
+_WORD = re.compile(r"[^\W_]+")
+
+
+def words(text: str) -> list[str]:
+    """Lower-cased word tokens: *l'école* is 'l', 'école'; punctuation is dropped."""
+    return [w.lower() for w in _WORD.findall(text)]
+
+
+def leaked_words(quote: str, correction: str, explanation: str) -> list[str]:
+    """What an Explanation (L4) gives away of its Correction (L5).
+
+    The answer is the words the Correction adds to the quote, so those must not
+    appear in the Explanation as whole words. A Correction that only reorders
+    the quote (word order) or only changes case adds no words; for those the
+    whole Correction must not appear as a phrase, case-insensitively for a
+    reorder and case-sensitively for a change of case.
+    """
+    quote_words = words(quote)
+    correction_words = words(correction)
+    explanation_words = words(explanation)
+
+    added = [w for w in dict.fromkeys(correction_words) if w not in set(quote_words)]
+    if added:
+        return [w for w in added if w in set(explanation_words)]
+
+    if not correction_words:
+        return []
+    if correction_words == quote_words:
+        tokens = _WORD.findall(correction)
+        if _contains_phrase(_WORD.findall(explanation), tokens):
+            return [" ".join(tokens)]
+        return []
+    if _contains_phrase(explanation_words, correction_words):
+        return [" ".join(correction_words)]
+    return []
+
+
+def _contains_phrase(haystack: list[str], phrase: list[str]) -> bool:
+    n = len(phrase)
+    return any(haystack[i : i + n] == phrase for i in range(len(haystack) - n + 1))
 
 
 def split_sentences(text: str) -> list[str]:
