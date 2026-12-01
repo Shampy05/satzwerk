@@ -1,7 +1,9 @@
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
+import jwt
 import pytest
-from httpx import AsyncClient
+from httpx import AsyncClient, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -318,6 +320,108 @@ class TestRefresh:
         )
 
         assert response.status_code == 401
+
+
+def _token(payload: dict, key: str = settings.SECRET_KEY) -> str:
+    return jwt.encode(payload, key, algorithm=settings.ALGORITHM)
+
+
+def _in(minutes: int) -> datetime:
+    return datetime.now(UTC) + timedelta(minutes=minutes)
+
+
+class TestAccessToken:
+    async def _me(self, client: AsyncClient, token: str) -> Response:
+        return await client.get(
+            "/auth/me", headers={"Authorization": f"Bearer {token}"}
+        )
+
+    async def test_a_valid_access_token_is_accepted(
+        self, client: AsyncClient, verified_user: User
+    ):
+        access_token, _ = create_tokens(subject=verified_user.id)
+        assert (await self._me(client, access_token)).status_code == 200
+
+    async def test_an_expired_token_asks_to_log_in_again(
+        self, client: AsyncClient, verified_user: User
+    ):
+        token = _token({"sub": str(verified_user.id), "exp": _in(-1), "type": "access"})
+
+        response = await self._me(client, token)
+
+        assert response.status_code == 401
+        assert response.json()["message"] == "Token has expired. Please log in again."
+
+    @pytest.mark.parametrize(
+        "token",
+        [
+            "not-a-jwt",
+            _token({"sub": "1", "exp": _in(5), "type": "access"}, key="x" * 32),
+            _token({"exp": _in(5), "type": "access"}),
+        ],
+        ids=["malformed", "wrong-key", "no-subject"],
+    )
+    async def test_a_token_the_server_did_not_issue_is_rejected(
+        self, client: AsyncClient, verified_user: User, token: str
+    ):
+        assert (await self._me(client, token)).status_code == 401
+
+    async def test_a_token_for_a_deleted_user_is_rejected(
+        self, client: AsyncClient, db_session: AsyncSession, verified_user: User
+    ):
+        access_token, _ = create_tokens(subject=verified_user.id)
+        await db_session.delete(verified_user)
+        await db_session.commit()
+
+        assert (await self._me(client, access_token)).status_code == 401
+
+    async def test_a_refresh_token_is_not_an_access_token(
+        self, client: AsyncClient, verified_user: User
+    ):
+        _, refresh_token = create_tokens(subject=verified_user.id)
+        assert (await self._me(client, refresh_token)).status_code == 401
+
+
+@patch("src.auth.router.email_service.send_verification_code")
+class TestResendCode:
+    async def _resend(self, client: AsyncClient, identifier: str) -> Response:
+        return await client.post("/auth/resend-code", json={"identifier": identifier})
+
+    async def test_resending_stores_a_new_code_and_emails_it(
+        self, mock_email, client: AsyncClient, unverified_user: User
+    ):
+        response = await self._resend(client, unverified_user.email)
+
+        assert response.status_code == 200
+        code = await valkey_client.get(f"email_verification:{unverified_user.id}")
+        assert code is not None
+        mock_email.assert_called_once_with(email_to=unverified_user.email, code=code)
+
+    async def test_a_second_resend_within_the_cooldown_is_rate_limited(
+        self, mock_email, client: AsyncClient, unverified_user: User
+    ):
+        await self._resend(client, unverified_user.email)
+        response = await self._resend(client, unverified_user.username)
+
+        assert response.status_code == 429
+        assert mock_email.call_count == 1
+
+    async def test_a_verified_account_gets_no_code(
+        self, mock_email, client: AsyncClient, verified_user: User
+    ):
+        response = await self._resend(client, verified_user.email)
+
+        assert response.status_code == 400
+        assert await valkey_client.get(f"email_verification:{verified_user.id}") is None
+        mock_email.assert_not_called()
+
+    async def test_an_unknown_identifier_gets_no_code(
+        self, mock_email, client: AsyncClient, db_session: AsyncSession
+    ):
+        response = await self._resend(client, "nobody@example.com")
+
+        assert response.status_code == 400
+        mock_email.assert_not_called()
 
 
 @pytest.mark.asyncio

@@ -21,7 +21,7 @@ async def get_current_user(
         )
 
         user_id = payload.get("sub")
-        if user_id is None:
+        if user_id is None or payload.get("type") != "access":
             raise AppException(
                 "Invalid token payload", status_code=status.HTTP_401_UNAUTHORIZED
             )
