@@ -183,5 +183,15 @@ def test_mobile_layout_consolidates_chrome_and_scopes_quote_lookup():
         "renderExamplePreviews(validLang)",
         "findQuoteSpanInDraft(textarea.value, quote, sentenceIndex)",
         "Already edited in Sentence",
+        "autoResizeDraftInput",
+        "scrollResultIntoView",
+        "card-header-tool",
+        "rung3-head",
+        "rung3-summary",
+        ".writing-sheet .sheet-header",
+        "#examplesWrap.hidden ~ #analyzeBtn",
+        ".card .rung-reveal:not(.hidden)",
+        ".writing-sheet .confirmed-banner:not(.hidden)",
+        "#draftInput { resize: none;",
     ):
         assert expected in DEMO_HTML, expected

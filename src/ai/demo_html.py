@@ -162,7 +162,13 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       transition: background .12s, transform .08s, box-shadow .08s;
     }
     .account-btn:active { transform: translate(2px, 2px); box-shadow: none; }
-    .account-btn[aria-expanded="true"] { background: var(--leaf-wash); }
+    .account-btn[aria-expanded="true"] {
+      background: var(--fir-ink);
+      color: var(--page-white);
+      box-shadow: 1px 1px 0 0 var(--ink-frame);
+      transform: translate(1px, 1px);
+    }
+    .account-btn[aria-expanded="true"] .account-avatar { border-color: var(--page-white); }
     .account-avatar {
       width: 26px;
       height: 26px;
@@ -202,6 +208,9 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     .streak-dot { width: 8px; height: 8px; border-radius: 1px; border: 1.5px solid var(--fir-ink); background: transparent; opacity: .55; }
     .streak-dot.is-on { background: var(--fir-ink); opacity: 1; }
     .quiet-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       min-height: 38px;
       padding: 0 13px;
       border: 1.5px solid var(--ink-frame);
@@ -539,6 +548,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     .text-type-select:focus-visible { outline: 2px solid var(--fir-ink); outline-offset: 2px; }
     .length-switch {
       display: inline-flex;
+      gap: 2px;
       padding: 2px;
       border: 1.5px solid var(--ink-frame);
       border-radius: var(--r-control);
@@ -639,6 +649,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       font-weight: 500;
       transition: background .12s, color .12s, border-color .12s;
     }
+    .card-header-tool { margin-right: -10px; }
     .rung-reveal {
       border: 1.5px solid var(--ink-frame);
       border-radius: var(--r-tile);
@@ -651,11 +662,20 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       transition: background .12s, color .12s, transform .08s, box-shadow .08s;
     }
     .rung-reveal:active { transform: translate(1.5px, 1.5px); box-shadow: none; }
-    .rung-category { padding-top: 12px; border-top: 1px dashed var(--rule-line); }
+    .rung-category {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--rule-line);
+    }
     .weakness-badge {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 6px;
+      row-gap: 2px;
+      max-width: 100%;
       padding: 3px 9px;
       border: 1px solid var(--ink-frame);
       border-radius: var(--r-segment);
@@ -694,7 +714,15 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     .rung-label { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
     .rung-explanation .rung-label, .rung-answer-link { color: var(--hint-amber-ink); }
     .rung-correction .rung-label, .rung-correction-text { color: var(--answer-green-ink); }
-    .rung-answer-link { border-radius: var(--r-segment); font-family: var(--mono); font-size: 11.5px; font-weight: 600; text-underline-offset: 3px; }
+    .rung-answer-link {
+      border-radius: var(--r-segment);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-decoration: underline;
+      text-decoration-color: rgba(106, 66, 5, 0.45);
+      text-underline-offset: 3px;
+    }
     .rung-forfeit-note { color: var(--hint-amber-ink); font-family: var(--mono); font-size: 11.5px; line-height: 1.45; }
     .rung-forfeit-settled { color: var(--answer-green-ink); font-family: var(--mono); font-size: 11.5px; line-height: 1.45; }
     .revision-banner {
@@ -724,6 +752,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       font-family: var(--mono);
       font-size: 12px;
     }
+    .confirmed-banner.hidden, .writing-sheet .confirmed-banner.hidden { display: none; }
     .hypothesis-pill {
       display: inline-block;
       padding: 2px 8px;
@@ -877,6 +906,9 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       flex-wrap: wrap;
     }
     .confirm-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       min-height: 38px;
       padding: 0 15px;
       border: 1.5px solid var(--ink-frame);
@@ -890,12 +922,13 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       transition: background .12s, transform .08s, box-shadow .08s;
     }
     .confirm-primary:active { transform: translate(2px, 2px); box-shadow: none; }
+    #noticeBanner, #resultsSection { scroll-margin-top: 12px; }
     button:focus-visible, input:focus-visible, textarea:focus-visible, [data-rung]:focus-visible {
       outline: 3px solid var(--focus-moss);
       outline-offset: 2px;
     }
     @media (hover: hover) {
-      .account-btn:hover, .level-menu-btn:hover, .quiet-btn:hover, #promptBtn:hover, .task-tool-btn:hover { background: var(--leaf-wash); color: var(--notebook-ink); }
+      .account-btn:not([aria-expanded="true"]):hover, .level-menu-btn:hover, .quiet-btn:hover, #promptBtn:hover, .task-tool-btn:hover { background: var(--leaf-wash); color: var(--notebook-ink); }
       .lang-btn:not(.is-selected):hover, .cefr-btn:not(.is-selected):hover, .length-switch button[aria-pressed="false"]:hover { background: var(--leaf-wash); color: var(--notebook-ink); }
       .streak-badge:hover { background: var(--page-white); }
       .example-trigger:hover { background: var(--leaf-wash); }
@@ -905,53 +938,121 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       .auth-link:hover { text-decoration-color: var(--fir-ink); }
       .card-tool:hover { background: var(--margin-wash); border-color: var(--rule-line); color: var(--notebook-ink); }
       .rung-reveal:hover { background: var(--leaf-wash); color: var(--notebook-ink); }
-      .rung-answer-link:hover { text-decoration: underline; }
+      .rung-answer-link:hover { text-decoration-color: var(--hint-amber-ink); }
       .banner-link:hover { text-decoration-thickness: 2px; }
     }
     @media (max-width: 640px), (pointer: coarse) {
       .lang-btn, .cefr-btn { min-height: 44px; padding-left: 12px; padding-right: 12px; font-size: 13px; }
-      .length-switch button { min-height: 44px; padding: 0 9px; font-size: 12px; }
-      .text-type-select { min-height: 48px; font-size: 13px; }
+      .length-switch button { min-height: 44px; padding: 0 8px; font-size: 12px; }
+      .text-type-select { min-height: 51px; font-size: 13px; }
       .level-menu-btn, .task-tool-btn, .account-btn, .quiet-btn, .streak-badge, .confirm-primary { min-height: 44px; }
       .account-avatar { width: 32px; height: 32px; }
       .requirement { min-height: 44px; padding: 6px 0; }
       .shortcut-hint { display: none; }
+      #draftInput { resize: none; min-height: 142px; max-height: 50dvh; }
+      .card-tool:not(.hidden) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 10px;
+        border-color: var(--ink-frame);
+        background: var(--page-white);
+        color: var(--notebook-ink);
+        box-shadow: 1.5px 1.5px 0 0 var(--ink-frame);
+      }
+      .card-tool:active { transform: translate(1.5px, 1.5px); box-shadow: none; }
+      .card-tool.card-header-tool { margin-right: 0; }
+      .example-card { border-color: var(--bark-ink); box-shadow: 1.5px 1.5px 0 0 var(--paper-shadow); }
       #analyzeBtn, #promptBtn, #cardsContainer button, #revisionBanner button,
       .sheet-editor button, .sheet-footer button { min-height: 44px; }
     }
     @media (max-width: 640px) {
-      header.studio-header { padding-top: 14px; padding-bottom: 12px; flex-wrap: wrap; row-gap: 8px; }
+      header.studio-header { padding-top: 12px; padding-bottom: 11px; flex-wrap: nowrap; gap: 8px; }
+      header.studio-header .header-account { gap: 6px; }
+      .brand-name { font-size: 22px; }
       .level-picker, .streak-picker { position: static; }
-      .level-popover, .streak-popover { left: 16px; right: 16px; top: calc(100% + 6px); width: auto; }
-      .account-btn { padding: 4px; }
+      .level-popover, .streak-popover { left: 16px; right: 16px; top: calc(100% + 6px); width: auto; max-height: calc(100dvh - 80px); overflow-y: auto; }
+      .level-menu-btn { padding: 0 8px; gap: 4px; font-size: 11.5px; }
+      .streak-badge { padding: 0 8px; gap: 5px; font-size: 11.5px; }
+      .streak-badge .streak-dots { gap: 3px; }
+      .streak-badge .streak-dot { width: 7px; height: 7px; }
+      .account-btn { padding: 4px; min-width: 44px; justify-content: center; }
       .account-name { display: none; }
-      .auth-view { padding-top: 32px; }
-      .auth-card { padding: 24px 20px 20px; }
-      .writing-sheet { box-shadow: 4px 4px 0 0 var(--margin-wash), 4px 4px 0 2px var(--ink-frame); }
-      .sheet-header { padding: 12px 16px; }
+      main.studio-main { padding-top: 14px; padding-bottom: 48px; }
+      .ledger-drawer { padding: 14px 16px; box-shadow: 3px 3px 0 0 var(--ink-frame); }
+      .auth-view { padding-top: 28px; padding-bottom: 36px; }
+      .auth-card { padding: 22px 18px 20px; box-shadow: 3px 3px 0 0 var(--margin-wash), 3px 3px 0 1.5px var(--ink-frame); }
+      .auth-title { font-size: 24px; }
+      .writing-sheet { box-shadow: 3px 3px 0 0 var(--margin-wash), 3px 3px 0 1.5px var(--ink-frame); }
+      .writing-sheet .sheet-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px 8px;
+        padding: 12px 16px;
+      }
+      .sheet-header .task-controls { display: contents; }
+      #promptBtn { grid-column: 2; grid-row: 1; justify-self: end; flex: none; padding: 0 12px; }
+      .text-type-wrap { grid-column: 1; grid-row: 2; width: 100%; min-width: 0; }
+      .text-type-select { width: 100%; min-width: 0; padding: 0 26px 0 10px; text-overflow: ellipsis; }
+      .length-switch { grid-column: 2; grid-row: 2; justify-self: end; }
       .sheet-task { padding: 12px 16px 14px; }
-      .sheet-editor { padding: 18px 16px; }
+      .task-toolbar { align-items: flex-start; }
+      .task-tool-actions { margin-left: auto; }
+      .requirement-pattern { display: block; width: fit-content; margin-left: 0; margin-top: 5px; }
+      #revisionBanner { padding: 10px 16px; }
+      .sheet-editor { padding: 16px; }
+      .draft-spotlight { margin-bottom: 12px; padding: 10px 12px; }
+      .draft-spotlight-actions { margin-left: auto; gap: 6px; }
+      .writing-sheet .confirmed-banner:not(.hidden) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 16px 14px; }
       .sheet-footer { padding: 12px 16px; }
-      .footer-bar { flex-direction: column; align-items: stretch; }
-      .draft-examples { flex: 1 1 auto; display: flex; }
+      .editor-hint { text-wrap: balance; }
+      .footer-bar { flex-direction: column; align-items: stretch; gap: 10px; }
+      .draft-examples:not(.hidden) { flex: 1 1 0; display: flex; }
       .example-trigger { flex: 1 1 auto; }
+      .sheet-footer .draft-actions { margin-left: 0; width: 100%; flex-wrap: wrap; }
+      .draft-actions .word-counter { flex: 1 1 auto; }
+      .draft-actions #analyzeBtn { flex: 1 1 0; justify-content: center; font-size: 14px; }
+      .draft-actions #examplesWrap.hidden ~ #analyzeBtn { flex: 1 0 100%; }
       .examples-shelf { grid-template-columns: 1fr; gap: 8px; }
+      .card { padding: 16px; }
+      .rung-explanation, .rung-correction { padding: 12px; }
+      .card .rung3-head { display: contents; }
+      .card .rung3-summary { order: 1; }
+      .card .rung3-head .rung-reveal { order: 2; margin-top: 2px; }
+      .card .rung-reveal:not(.hidden) { display: inline-flex; align-items: center; justify-content: center; width: 100%; }
+      .notice-complete .completion-cta { width: 100%; }
+      .confirm-dialog { padding: 18px; max-height: calc(100dvh - 32px); overflow-y: auto; }
       .confirm-actions > button { flex: 1 1 auto; justify-content: center; }
-      .task-controls { width: 100%; justify-content: space-between; }
-      .text-type-wrap, .text-type-select { flex: 1 1 100%; width: 100%; }
-      #promptBtn { flex: 1 1 auto; justify-content: center; padding: 0 11px; }
-      .draft-actions { margin-left: 0; width: 100%; flex-wrap: wrap; }
-      .draft-actions #analyzeBtn { flex: 1 1 auto; justify-content: center; font-size: 14px; }
-      #draftInput { min-height: 160px; }
     }
-    @media (max-width: 420px) {
+    @media (max-width: 520px) {
       .lang-full { display: none; }
       .lang-short { display: inline; }
-      .level-menu-btn { padding: 0 10px; gap: 5px; }
+    }
+    @media (max-width: 480px) {
+      header.studio-header, main.studio-main { padding-left: 14px; padding-right: 14px; }
+      header.studio-header::after { left: 14px; right: 14px; }
+      .level-popover, .streak-popover { left: 14px; right: 14px; }
+      .writing-sheet .sheet-header, .sheet-task, #revisionBanner, .sheet-editor, .sheet-footer { padding-left: 14px; padding-right: 14px; }
+      .writing-sheet .confirmed-banner { margin-left: 14px; margin-right: 14px; }
+      .word-bank { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+      .exam-tag { white-space: normal; }
+      .editor-hint { font-size: 11px; }
+      .word-counter { white-space: normal; }
+    }
+    @media (max-width: 380px) {
+      .brand-name { font-size: 20.5px; }
+      .level-menu-btn { padding: 0 7px; font-size: 11px; }
+      .streak-badge { padding: 0 7px; gap: 4px; font-size: 11px; }
+      .length-switch button { padding: 0 7px; font-size: 11.5px; }
+      .text-type-select { font-size: 12px; padding: 0 24px 0 8px; }
     }
     @media (max-width: 359px) {
       .streak-badge .streak-dots { display: none; }
-      .brand-name { font-size: 21px; }
+      .brand-name { font-size: 19.5px; }
+      .text-type-wrap { grid-column: 1 / -1; grid-row: 2; }
+      .length-switch { grid-column: 1 / -1; grid-row: 3; width: 100%; justify-self: stretch; }
+      .length-switch button { flex: 1 1 0; }
     }
     .hidden-rung {
       display: none !important;
@@ -1531,6 +1632,30 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       return mediaMatches('(prefers-reduced-motion: reduce)');
     }
 
+    function autoResizeDraftInput() {
+      const input = document.getElementById('draftInput');
+      if (!input) return;
+      if (!mediaMatches('(max-width: 640px), (pointer: coarse)')) {
+        input.style.height = '';
+        return;
+      }
+      input.style.height = 'auto';
+      const nextHeight = Math.max(142, input.scrollHeight);
+      input.style.height = `${nextHeight}px`;
+    }
+
+    function scrollResultIntoView(el) {
+      if (!el || !el.getBoundingClientRect || !el.scrollIntoView) return;
+      if (!mediaMatches('(max-width: 640px), (pointer: coarse)')) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.top > window.innerHeight * 0.65) {
+        el.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'start'
+        });
+      }
+    }
+
     function getSentenceSpans(text) {
       const source = String(text || '');
       if (!source.trim()) return [];
@@ -1726,6 +1851,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     function showView(name) {
       document.getElementById('authView').classList.toggle('hidden', name !== 'auth');
       document.getElementById('studioView').classList.toggle('hidden', name !== 'studio');
+      if (name === 'studio') autoResizeDraftInput();
     }
 
     function setAuthMessage(text, kind = 'error') {
@@ -2040,7 +2166,12 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       clearCardLocateNotes();
       updateExamplesVisibility();
       updateWordCounter();
+      autoResizeDraftInput();
       saveStudioState();
+    }
+
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('resize', autoResizeDraftInput);
     }
 
     window.addEventListener('beforeunload', event => {
@@ -2145,6 +2276,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       resetDraftAttempt();
       updateExamplesVisibility();
       updateWordCounter();
+      autoResizeDraftInput();
     }
 
     function restoreStudioForUser(userId) {
@@ -2212,6 +2344,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       }
       updateExamplesVisibility();
       updateWordCounter();
+      autoResizeDraftInput();
       restoredUserId = userId;
     }
 
@@ -2431,6 +2564,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       resetDraftAttempt();
       updateExamplesVisibility();
       updateWordCounter();
+      autoResizeDraftInput();
       saveStudioState();
       if (account) fetchWeaknesses();
     }
@@ -2569,6 +2703,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       resetDraftAttempt();
       updateExamplesVisibility();
       updateWordCounter();
+      autoResizeDraftInput();
       saveStudioState();
       document.getElementById('draftInput').focus();
     }
@@ -2753,6 +2888,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         resetDraftAttempt();
         updateExamplesVisibility();
         updateWordCounter();
+        autoResizeDraftInput();
         saveStudioState();
         announce(`New Writing Task: ${promptText.textContent}`);
       } catch (err) {
@@ -2875,6 +3011,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       resetDraftAttempt();
       updateExamplesVisibility();
       updateWordCounter();
+      autoResizeDraftInput();
       saveStudioState();
       input.focus();
     }
@@ -3090,7 +3227,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
               <button
                 type="button"
                 onclick="focusCardQuote(${idx})"
-                class="card-tool shrink-0 -mr-2.5"
+                class="card-tool card-header-tool shrink-0"
               >
                 Highlight in Draft
               </button>
@@ -3101,8 +3238,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
             <p id="cardLocateNote-${idx}" class="hidden card-locate-note"></p>
           </div>
 
-          <div id="rung3-${idx}" data-rung tabindex="-1" role="group" aria-label="Pattern" class="${rung3Open ? '' : 'hidden-rung '}rung-category space-y-2">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div id="rung3-${idx}" data-rung tabindex="-1" role="group" aria-label="Pattern" class="${rung3Open ? '' : 'hidden-rung '}rung-category">
+            <div class="rung3-head flex items-center justify-between gap-2 flex-wrap">
               <div class="flex items-center gap-2 min-w-0 flex-wrap">
                 <span class="text-sm font-medium text-notebook-ink">${escapeHtml(meta.name)}</span>
               </div>
@@ -3116,11 +3253,11 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
                 Show Explanation &rarr;
               </button>
             </div>
-            <p class="text-xs text-lichen-grey">${escapeHtml(meta.summary)}</p>
+            <p class="rung3-summary text-xs text-lichen-grey">${escapeHtml(meta.summary)}</p>
           </div>
 
           <div id="rung4-${idx}" data-rung tabindex="-1" role="group" aria-label="Explanation" class="${rung4Open ? '' : 'hidden-rung '}rung-explanation space-y-2">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
               <span class="rung-label">Explanation</span>
               <button
                 type="button"
@@ -3272,6 +3409,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
           updateAttemptUI();
           updateExamplesVisibility();
           saveStudioState();
+          scrollResultIntoView(notice);
           return;
         }
 
@@ -3283,6 +3421,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         renderCards(data.cards, lang);
         updateExamplesVisibility();
         saveStudioState();
+        scrollResultIntoView(resultsSection);
 
         announce([confirmedText, `${cardCount.textContent}.`].filter(Boolean).join(' '));
       } catch (err) {
