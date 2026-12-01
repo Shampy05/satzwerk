@@ -8,6 +8,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from structlog.testing import capture_logs
 
 from src.ai import schema
 from src.ai.constants import (
@@ -517,6 +518,39 @@ class TestGenerateWritingTask:
         assert mock_llm.ainvoke.await_count == 2
         retry = mock_llm.ainvoke.await_args_list[1].args[0][-1].content
         assert "previous task was rejected" in retry
+
+    @patch("src.ai.writing_tasks.sentry_sdk.capture_message")
+    @patch("src.ai.writing_tasks.structured_writing_task_llm")
+    async def test_a_rejection_log_names_the_grammar_terms_and_the_task(
+        self,
+        mock_llm: AsyncMock,
+        mock_capture,
+        client: AsyncClient,
+        db_session: AsyncSession,
+        verified_user: User,
+    ):
+        await add_weaknesses(
+            db_session, verified_user, {PatternCode.WO_VF: 3, PatternCode.ART_GEN: 2}
+        )
+        task = generated([PatternCode.WO_VF, PatternCode.ART_GEN])
+        task.requirements[0].text = "Use a subordinate clause with *weil*."
+        mock_llm.ainvoke = AsyncMock(return_value=task)
+
+        with capture_logs() as logs:
+            await client.post(
+                "/ai/writing-tasks",
+                json={"target_level": "B1", "language": "de", "text_type": "story"},
+                headers=auth(verified_user),
+            )
+
+        rejected = [e for e in logs if e["event"] == "writing_task.rejected"]
+        failed = [e for e in logs if e["event"] == "writing_task.failed"]
+        assert len(rejected) == 3
+        assert rejected[0]["jargon"] == ["clause", "subordinate"]
+        assert sorted(rejected[0]["target_patterns"]) == ["ART-GEN", "WO-VF"]
+        assert rejected[0]["text_type"] == "story"
+        assert failed[0]["text_type"] == "story"
+        assert sorted(failed[0]["target_patterns"]) == ["ART-GEN", "WO-VF"]
 
     @patch("src.ai.writing_tasks.sentry_sdk.capture_message")
     @patch("src.ai.writing_tasks.structured_writing_task_llm")

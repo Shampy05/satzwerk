@@ -324,13 +324,7 @@ def task_problems(
             "the preposition or the article (and never name a word bank noun with "
             f"its article in a requirement): {', '.join(leaks)}."
         )
-    jargon = sorted(
-        {
-            m.lower()
-            for r in task.requirements
-            for m in _JARGON.findall(_TRIGGER.sub("", r.text))
-        }
-    )
+    jargon = jargon_terms(task)
     if jargon:
         problems["jargon"] = (
             "Requirements must say what to express in the situation, without grammar "
@@ -342,6 +336,17 @@ def task_problems(
             f"not {len(task.word_bank)}."
         )
     return problems
+
+
+def jargon_terms(task: GeneratedWritingTask) -> list[str]:
+    """The grammar terms in a task's Requirements, outside *trigger* words."""
+    return sorted(
+        {
+            m.lower()
+            for r in task.requirements
+            for m in _JARGON.findall(_TRIGGER.sub("", r.text))
+        }
+    )
 
 
 def _target_form_leaks(
@@ -372,6 +377,10 @@ class WritingTaskService:
     ) -> GeneratedWritingTask:
         """Generate a task around fixed Target patterns, regenerating on a failed check."""
         critique: str | None = None
+        task_labels = {
+            "target_patterns": [str(c) for c in target_patterns],
+            "text_type": str(text_type),
+        }
         for attempt in range(1, MAX_GENERATIONS + 1):
             messages = build_writing_task_messages(
                 cefr_level=cefr_level,
@@ -390,11 +399,19 @@ class WritingTaskService:
                 return generated
             for check in problems:
                 writing_task_rejections.add(1, {"check": check})
-            log.info("writing_task.rejected", attempt=attempt, checks=sorted(problems))
+            log.info(
+                "writing_task.rejected",
+                attempt=attempt,
+                checks=sorted(problems),
+                jargon=jargon_terms(generated),
+                **task_labels,
+            )
             critique = "\n".join(problems.values())
 
         labels = {"language": str(language), "cefr": str(cefr_level)}
-        log.warning("writing_task.failed", attempts=MAX_GENERATIONS, **labels)
+        log.warning(
+            "writing_task.failed", attempts=MAX_GENERATIONS, **labels, **task_labels
+        )
         sentry_sdk.capture_message(
             "Writing Task generation exhausted its attempts",
             level="warning",
