@@ -1,7 +1,7 @@
 .DEFAUL_GOAL := help
 MAILPIT_NAME := mailpit-scratch
 
-.PHONY: help sync lock add add-dev lint format format-check typecheck test coverage check clean build run mail-start css css-check
+.PHONY: help sync lock add add-dev lint format format-check typecheck test coverage check clean build run mail-start css css-check stamp
 
 help: ## show this help message
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -19,6 +19,11 @@ add: ## Add a runtime dependency: make add pkg=requests
 
 add-dev: ## Add a dev dependency: make add-dev pkg=requests
 	uv add --dev ${pkg}
+
+# ---- Analyzer ----
+
+stamp: ## Re-stamp ANALYZER_VERSION after a prompt, model or count_words change (see scripts/stamp_analyzer.py)
+	uv run python -m scripts.stamp_analyzer
 
 # ---- Frontend ----
 
