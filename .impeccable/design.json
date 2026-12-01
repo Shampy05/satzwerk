@@ -1,0 +1,486 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T10:27:59+00:00",
+  "title": "Design System: Satzwerk",
+  "extensions": {
+    "colorMeta": {
+      "fir-ink": {
+        "role": "primary",
+        "displayName": "Fir Ink",
+        "canonical": "oklch(38.0% 0.051 166)",
+        "tonalRamp": [
+          "oklch(15% 0.025 166)",
+          "oklch(26% 0.033 166)",
+          "oklch(38% 0.040 166)",
+          "oklch(49% 0.047 166)",
+          "oklch(61% 0.047 166)",
+          "oklch(72% 0.040 166)",
+          "oklch(84% 0.033 166)",
+          "oklch(95% 0.025 166)"
+        ]
+      },
+      "fir-ink-deep": {
+        "role": "primary",
+        "displayName": "Fir Ink Deep",
+        "canonical": "oklch(32.0% 0.043 166)",
+        "tonalRamp": [
+          "oklch(15% 0.021 166)",
+          "oklch(26% 0.028 166)",
+          "oklch(38% 0.034 166)",
+          "oklch(49% 0.040 166)",
+          "oklch(61% 0.040 166)",
+          "oklch(72% 0.034 166)",
+          "oklch(84% 0.028 166)",
+          "oklch(95% 0.021 166)"
+        ]
+      },
+      "notebook-ink": {
+        "role": "neutral",
+        "displayName": "Notebook Ink",
+        "canonical": "oklch(24.3% 0.019 161)",
+        "tonalRamp": [
+          "oklch(15% 0.009 161)",
+          "oklch(26% 0.012 161)",
+          "oklch(38% 0.015 161)",
+          "oklch(49% 0.018 161)",
+          "oklch(61% 0.018 161)",
+          "oklch(72% 0.015 161)",
+          "oklch(84% 0.012 161)",
+          "oklch(95% 0.009 161)"
+        ]
+      },
+      "lichen-grey": {
+        "role": "neutral",
+        "displayName": "Lichen Grey",
+        "canonical": "oklch(54.9% 0.020 159)",
+        "tonalRamp": [
+          "oklch(15% 0.010 159)",
+          "oklch(26% 0.013 159)",
+          "oklch(38% 0.015 159)",
+          "oklch(49% 0.018 159)",
+          "oklch(61% 0.018 159)",
+          "oklch(72% 0.015 159)",
+          "oklch(84% 0.013 159)",
+          "oklch(95% 0.010 159)"
+        ]
+      },
+      "label-grey": {
+        "role": "neutral",
+        "displayName": "Label Grey",
+        "canonical": "oklch(58.7% 0.019 157)",
+        "tonalRamp": [
+          "oklch(15% 0.009 157)",
+          "oklch(26% 0.012 157)",
+          "oklch(38% 0.015 157)",
+          "oklch(49% 0.017 157)",
+          "oklch(61% 0.017 157)",
+          "oklch(72% 0.015 157)",
+          "oklch(84% 0.012 157)",
+          "oklch(95% 0.009 157)"
+        ]
+      },
+      "page-white": {
+        "role": "neutral",
+        "displayName": "Page White",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "margin-wash": {
+        "role": "neutral",
+        "displayName": "Margin Wash",
+        "canonical": "oklch(98.9% 0.004 122)",
+        "tonalRamp": [
+          "oklch(15% 0.004 122)",
+          "oklch(26% 0.004 122)",
+          "oklch(38% 0.004 122)",
+          "oklch(49% 0.004 122)",
+          "oklch(61% 0.004 122)",
+          "oklch(72% 0.004 122)",
+          "oklch(84% 0.004 122)",
+          "oklch(95% 0.004 122)"
+        ]
+      },
+      "sage-paper": {
+        "role": "neutral",
+        "displayName": "Sage Paper",
+        "canonical": "oklch(97.0% 0.007 124)",
+        "tonalRamp": [
+          "oklch(15% 0.007 124)",
+          "oklch(26% 0.007 124)",
+          "oklch(38% 0.007 124)",
+          "oklch(49% 0.007 124)",
+          "oklch(61% 0.007 124)",
+          "oklch(72% 0.007 124)",
+          "oklch(84% 0.007 124)",
+          "oklch(95% 0.007 124)"
+        ]
+      },
+      "leaf-wash": {
+        "role": "neutral",
+        "displayName": "Leaf Wash",
+        "canonical": "oklch(94.9% 0.014 149)",
+        "tonalRamp": [
+          "oklch(15% 0.007 149)",
+          "oklch(26% 0.009 149)",
+          "oklch(38% 0.011 149)",
+          "oklch(49% 0.013 149)",
+          "oklch(61% 0.013 149)",
+          "oklch(72% 0.011 149)",
+          "oklch(84% 0.009 149)",
+          "oklch(95% 0.007 149)"
+        ]
+      },
+      "rule-line": {
+        "role": "neutral",
+        "displayName": "Rule Line",
+        "canonical": "oklch(92.8% 0.010 145)",
+        "tonalRamp": [
+          "oklch(15% 0.005 145)",
+          "oklch(26% 0.007 145)",
+          "oklch(38% 0.008 145)",
+          "oklch(49% 0.010 145)",
+          "oklch(61% 0.010 145)",
+          "oklch(72% 0.008 145)",
+          "oklch(84% 0.007 145)",
+          "oklch(95% 0.005 145)"
+        ]
+      },
+      "stem-border": {
+        "role": "neutral",
+        "displayName": "Stem Border",
+        "canonical": "oklch(91.3% 0.015 145)",
+        "tonalRamp": [
+          "oklch(15% 0.008 145)",
+          "oklch(26% 0.010 145)",
+          "oklch(38% 0.012 145)",
+          "oklch(49% 0.014 145)",
+          "oklch(61% 0.014 145)",
+          "oklch(72% 0.012 145)",
+          "oklch(84% 0.010 145)",
+          "oklch(95% 0.008 145)"
+        ]
+      },
+      "focus-moss": {
+        "role": "neutral",
+        "displayName": "Focus Moss",
+        "canonical": "oklch(68.7% 0.065 157)",
+        "tonalRamp": [
+          "oklch(15% 0.032 157)",
+          "oklch(26% 0.042 157)",
+          "oklch(38% 0.051 157)",
+          "oklch(49% 0.061 157)",
+          "oklch(61% 0.061 157)",
+          "oklch(72% 0.051 157)",
+          "oklch(84% 0.042 157)",
+          "oklch(95% 0.032 157)"
+        ]
+      },
+      "error-rose": {
+        "role": "tertiary",
+        "displayName": "Error Rose",
+        "canonical": "oklch(58.6% 0.222 18)",
+        "tonalRamp": [
+          "oklch(15% 0.109 18)",
+          "oklch(26% 0.141 18)",
+          "oklch(38% 0.174 18)",
+          "oklch(49% 0.206 18)",
+          "oklch(61% 0.206 18)",
+          "oklch(72% 0.174 18)",
+          "oklch(84% 0.141 18)",
+          "oklch(95% 0.109 18)"
+        ]
+      },
+      "hint-amber-wash": {
+        "role": "secondary",
+        "displayName": "Hint Amber Wash",
+        "canonical": "oklch(98.7% 0.021 95)",
+        "tonalRamp": [
+          "oklch(15% 0.011 95)",
+          "oklch(26% 0.014 95)",
+          "oklch(38% 0.017 95)",
+          "oklch(49% 0.020 95)",
+          "oklch(61% 0.020 95)",
+          "oklch(72% 0.017 95)",
+          "oklch(84% 0.014 95)",
+          "oklch(95% 0.011 95)"
+        ]
+      },
+      "hint-amber-ink": {
+        "role": "secondary",
+        "displayName": "Hint Amber Ink",
+        "canonical": "oklch(47.3% 0.125 46)",
+        "tonalRamp": [
+          "oklch(15% 0.061 46)",
+          "oklch(26% 0.079 46)",
+          "oklch(38% 0.097 46)",
+          "oklch(49% 0.116 46)",
+          "oklch(61% 0.116 46)",
+          "oklch(72% 0.097 46)",
+          "oklch(84% 0.079 46)",
+          "oklch(95% 0.061 46)"
+        ]
+      },
+      "answer-green-wash": {
+        "role": "secondary",
+        "displayName": "Answer Green Wash",
+        "canonical": "oklch(97.9% 0.021 166)",
+        "tonalRamp": [
+          "oklch(15% 0.010 166)",
+          "oklch(26% 0.013 166)",
+          "oklch(38% 0.016 166)",
+          "oklch(49% 0.019 166)",
+          "oklch(61% 0.019 166)",
+          "oklch(72% 0.016 166)",
+          "oklch(84% 0.013 166)",
+          "oklch(95% 0.010 166)"
+        ]
+      },
+      "answer-green-ink": {
+        "role": "secondary",
+        "displayName": "Answer Green Ink",
+        "canonical": "oklch(43.2% 0.086 167)",
+        "tonalRamp": [
+          "oklch(15% 0.042 167)",
+          "oklch(26% 0.055 167)",
+          "oklch(38% 0.068 167)",
+          "oklch(49% 0.080 167)",
+          "oklch(61% 0.080 167)",
+          "oklch(72% 0.068 167)",
+          "oklch(84% 0.055 167)",
+          "oklch(95% 0.042 167)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Auth screen headings only."
+      },
+      "draft": {
+        "displayName": "Draft",
+        "purpose": "The learner's Draft textarea; the largest text in the studio."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The quoted Error on a feedback Card."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Writing Task scenario, Explanations, ledes and messages."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase section labels (Include, Word bank, Writing level)."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Pattern-code badges, the L5 Correction and the verification code."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sheet-lift",
+        "value": "0 18px 55px #213b2c0d, 0 2px 8px #213b2c05",
+        "purpose": "Writing sheet and auth card."
+      },
+      {
+        "name": "drawer-lift",
+        "value": "0 12px 32px #213b2c0a",
+        "purpose": "Error Ledger drawer."
+      },
+      {
+        "name": "card-rest",
+        "value": "0 8px 22px #213b2c08",
+        "purpose": "Feedback Cards."
+      },
+      {
+        "name": "action-glow",
+        "value": "0 4px 10px #254b3c1c",
+        "purpose": "Fir Ink primary buttons."
+      },
+      {
+        "name": "mark-glow",
+        "value": "0 5px 14px #254b3c24",
+        "purpose": "Brand mark."
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 3px #254b3c1f",
+        "purpose": "Text-field focus halo."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-fade",
+        "value": "0.15s ease",
+        "purpose": "Background, border and shadow changes on hover and focus."
+      },
+      {
+        "name": "spinner",
+        "value": "animate-spin (1s linear infinite)",
+        "purpose": "Busy state inside Check Writing and New Writing Task."
+      },
+      {
+        "name": "status-pulse",
+        "value": "animate-pulse",
+        "purpose": "'Checking grammar…' status line while analysis runs."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "640px",
+        "purpose": "Header wraps, sheet padding tightens, controls grow to 44px."
+      }
+    ],
+    "knownGaps": [
+      "focus-moss #79a78a is 2.7:1 on white (needs 3:1 for non-text focus indicators).",
+      "label-grey #748078 is 4.1:1 on white (needs 4.5:1 for 10–11px text).",
+      "lichen-grey #68756d is 4.4:1 on sage-paper (passes only on white / margin-wash).",
+      "Feedback Cards, banners and the language/level tracks still use Tailwind zinc/amber/emerald utilities instead of the tokens.",
+      ".error-underline is declared twice in demo_html.py; the later rose wavy rule wins."
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Fir Ink action for the learner's own moves: Check Writing, Sign in.",
+      "html": "<button class=\"ds-btn-primary\">Check Writing</button>",
+      "css": ".ds-btn-primary { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: var(--forest, #254b3c); color: #fff; min-height: 44px; padding: 11px 17px; border: 0; border-radius: 10px; font-size: 13px; font-weight: 500; box-shadow: 0 4px 10px #254b3c1c; cursor: pointer; transition: background .15s; } .ds-btn-primary:hover { background: var(--forest-dark, #1b3a2e); } .ds-btn-primary:focus-visible { outline: 3px solid #79a78a; outline-offset: 3px; } .ds-btn-primary:disabled { opacity: .7; cursor: progress; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Secondary tool on the notebook's edge: New Writing Task, Log out.",
+      "html": "<button class=\"ds-btn-quiet\">New Writing Task</button>",
+      "css": ".ds-btn-quiet { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: #fff; color: var(--forest, #254b3c); min-height: 40px; padding: 0 14px; border: 1px solid #d5e2d6; border-radius: 10px; font-size: 13px; font-weight: 500; cursor: pointer; transition: background .15s; } .ds-btn-quiet:hover { background: var(--mint, #e8f1e9); } .ds-btn-quiet:focus-visible { outline: 3px solid #79a78a; outline-offset: 3px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Auth form field: 48px, 16px text so iOS never zooms.",
+      "html": "<label class=\"ds-field\"><span>Email or username</span><input class=\"ds-input\" placeholder=\"you@example.com\"></label>",
+      "css": ".ds-field { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; display: block; } .ds-field > span { display: block; margin-bottom: 6px; color: #3d4a42; font-size: 13px; font-weight: 500; } .ds-input { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #d5ded5; border-radius: 12px; background: #fbfcf9; color: var(--ink, #18231d); font-size: 16px; transition: border-color .15s, box-shadow .15s, background .15s; } .ds-input::placeholder { color: #a7b1a8; } .ds-input:focus { outline: none; border-color: var(--forest, #254b3c); background: #fff; box-shadow: 0 0 0 3px #254b3c1f; }"
+    },
+    {
+      "name": "Segmented Switch",
+      "kind": "nav",
+      "refersTo": "segment-selected",
+      "description": "Task length / language / level switch; selected segment carries aria-pressed.",
+      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Task length\"><button aria-pressed=\"true\">Short</button><button aria-pressed=\"false\">Medium</button><button aria-pressed=\"false\">Long</button></div>",
+      "css": ".ds-seg { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; display: inline-flex; padding: 2px; border: 1px solid #e3e9e3; border-radius: 9px; background: #fff; } .ds-seg button { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; min-height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--muted, #68756d); font-size: 12px; cursor: pointer; } .ds-seg button[aria-pressed=\"true\"] { background: #f0f5ef; color: var(--forest, #254b3c); font-weight: 500; } .ds-seg button:focus-visible { outline: 3px solid #79a78a; outline-offset: 3px; }"
+    },
+    {
+      "name": "Requirement Row",
+      "kind": "chip",
+      "refersTo": "chip-pattern",
+      "description": "Writing Task checklist row with its Pattern-name pill (never the code).",
+      "html": "<div class=\"ds-req\"><span class=\"ds-req-box\"></span><span>Say which bus you missed, using <em>que</em>.<span class=\"ds-chip\">Relative Pronoun (qui/que/dont/où)</span></span></div>",
+      "css": ".ds-req { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; display: flex; align-items: flex-start; gap: 9px; font-size: 13px; line-height: 1.5; color: #2f3a33; } .ds-req-box { flex: none; width: 14px; height: 14px; margin-top: 3px; border: 1.5px solid #9fb5a4; border-radius: 4px; } .ds-chip { display: inline-block; margin-left: 6px; padding: 1px 7px; border: 1px solid #dce7dc; border-radius: 999px; background: #f0f5ef; color: #315642; font-size: 10.5px; white-space: nowrap; }"
+    },
+    {
+      "name": "Word Bank Tile",
+      "kind": "card",
+      "refersTo": "word-bank-entry",
+      "description": "Dictionary-form word with its English gloss.",
+      "html": "<div class=\"ds-word\"><div class=\"ds-lemma\">le retard</div><div class=\"ds-gloss\">delay</div></div>",
+      "css": ".ds-word { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; padding: 6px 9px; border: 1px solid #e4e9e4; border-radius: 8px; background: #fff; font-size: 13px; line-height: 1.35; } .ds-lemma { color: #1f2a23; font-weight: 500; } .ds-gloss { color: #718378; font-size: 12px; }"
+    },
+    {
+      "name": "Streak Badge",
+      "kind": "chip",
+      "refersTo": "badge-streak",
+      "description": "Weekly Streak pill; dots fill for this week's Practice days.",
+      "html": "<span class=\"ds-streak\">3 wk <span class=\"ds-dots\"><i class=\"on\"></i><i class=\"on\"></i><i></i></span></span>",
+      "css": ".ds-streak { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border: 1px solid #d5e2d6; border-radius: 999px; background: var(--mint, #e8f1e9); color: var(--forest, #254b3c); font-size: 13px; font-weight: 600; } .ds-dots { display: inline-flex; gap: 3px; } .ds-dots i { width: 7px; height: 7px; border-radius: 999px; border: 1.5px solid var(--forest, #254b3c); opacity: .4; } .ds-dots i.on { background: var(--forest, #254b3c); opacity: 1; }"
+    },
+    {
+      "name": "Card Ladder",
+      "kind": "custom",
+      "refersTo": "card-feedback",
+      "description": "Signature feedback Card, shown fully revealed: L1/L2 quote, L3 code, L4 amber Explanation, L5 green Correction.",
+      "html": "<article class=\"ds-card\"><span class=\"ds-sent\">Sentence 1</span><p class=\"ds-quote\">&ldquo;<span class=\"ds-err\">zu den</span>&rdquo;</p><div class=\"ds-l3\"><span class=\"ds-code\">KAS-PREP</span><strong>Preposition Case</strong></div><div class=\"ds-l4\"><div class=\"ds-l4-head\"><span>Explanation</span><button>Show Answer &rarr;</button></div><p>Some prepositions always take one case, whatever the verb does.</p></div><div class=\"ds-l5\"><span>Correction</span><code>zum</code></div></article>",
+      "css": ".ds-card { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: #fff; border: 1px solid #e3e9e3; border-radius: 16px; padding: 22px; box-shadow: 0 8px 22px #213b2c08; display: grid; gap: 14px; color: var(--ink, #18231d); } .ds-sent { font-size: 11px; font-weight: 500; color: #748078; } .ds-quote { margin: 4px 0 0; font-size: 16px; font-weight: 500; } .ds-err { text-decoration: underline wavy #e11d48; text-decoration-thickness: 1.5px; text-underline-offset: 4px; } .ds-l3 { display: flex; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid #e3e9e3; font-size: 14px; } .ds-code { font-family: 'JetBrains Mono', monospace; padding: 2px 8px; border-radius: 6px; background: #f0f5ef; font-size: 12px; font-weight: 500; } .ds-l4 { padding: 14px; border-radius: 12px; background: #fffbeb; border: 1px solid #fde68a; font-size: 14px; line-height: 1.6; } .ds-l4 p { margin: 8px 0 0; } .ds-l4-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 500; color: #92400e; } .ds-l4-head button { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; border: 0; background: none; color: #78350f; font-size: 12px; font-weight: 500; cursor: pointer; } .ds-l4-head button:hover { text-decoration: underline; } .ds-l4-head button:focus-visible { outline: 3px solid #79a78a; outline-offset: 3px; } .ds-l5 { display: flex; justify-content: space-between; align-items: center; padding: 14px; border-radius: 12px; background: #ecfdf5; border: 1px solid #a7f3d0; font-size: 12px; font-weight: 500; color: #065f46; } .ds-l5 code { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #064e3b; }"
+    },
+    {
+      "name": "Draft Sheet",
+      "kind": "card",
+      "refersTo": "sheet-writing",
+      "description": "The lifted writing sheet with the serif Draft and a Margin Wash footer band.",
+      "html": "<section class=\"ds-sheet\"><textarea class=\"ds-draft\" rows=\"3\">Je suis en retard parce que le bus est parti.</textarea><footer class=\"ds-band\"><button class=\"ds-check\">Check Writing</button></footer></section>",
+      "css": ".ds-sheet { background: #fff; border: 1px solid #dce5dc; border-radius: 22px; overflow: hidden; box-shadow: 0 18px 55px #213b2c0d, 0 2px 8px #213b2c05; } .ds-draft { font-family: Georgia, 'Times New Roman', serif; display: block; width: 100%; box-sizing: border-box; padding: 27px 30px; border: 0; resize: vertical; background: transparent; color: var(--ink, #18231d); font-size: clamp(20px, 2.5vw, 25px); line-height: 1.7; letter-spacing: -.015em; caret-color: var(--forest, #254b3c); } .ds-draft:focus { outline: none; } .ds-band { display: flex; justify-content: flex-end; padding: 16px 26px; background: #fbfcf9; border-top: 1px solid #e3e9e3; } .ds-check { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: var(--forest, #254b3c); color: #fff; min-height: 44px; padding: 11px 17px; border: 0; border-radius: 10px; font-size: 13px; font-weight: 500; box-shadow: 0 4px 10px #254b3c1c; cursor: pointer; } .ds-check:hover { background: var(--forest-dark, #1b3a2e); } .ds-check:focus-visible { outline: 3px solid #79a78a; outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Field Notebook",
+    "overview": "Satzwerk looks like a naturalist's notebook. A sage-tinted canvas (`sage-paper`) holds one lifted white sheet where the learner writes in a serif hand. Everything else around the sheet is a field tool: language and level switches, the Task length switch, and the button that asks for a New Writing Task. Those tools are small, quiet sans-serif pieces tinted with the same forest family. The notebook stays calm while the learner writes. Feedback appears only after the learner submits, as annotations underneath the sheet, and each one opens a little further only when the learner asks.\n\nThe palette is botanical and low in chroma. One deep conifer green, Fir Ink, marks the learner's own actions. Every neutral leans slightly green (grey-green ink, lichen greys, leaf and stem washes), so the page never reads as clinical zinc. Strong color is held back for the Card ladder: a rose underline marks where an Error is, an amber wash marks help, and green appears only once the answer is shown. Density is moderate. The sheet gets generous padding and a large serif. The controls are compact but keep phone-sized tap targets.\n\nDepth is real but soft: paper lifted off a desk, never glass or neon. Shadows are wide, faint and tinted green.",
+    "keyCharacteristics": [
+      "A serif Draft (Georgia, 20–25px, line-height 1.7) on a white sheet over a sage canvas.",
+      "Fir Ink is the only action color. Neutrals are green-tinted, never pure grey.",
+      "The ladder carries its own color code: rose for the Error, amber for help, green for the answer.",
+      "Soft, wide, green-tinted shadows layer the canvas, the sheet and the Cards.",
+      "Pill-shaped status chips. Field controls have rounded-rectangle corners."
+    ],
+    "rules": [
+      {
+        "name": "The One Ink Rule",
+        "body": "Fir Ink is the only color for things the learner does. Nothing the system says (a verdict, a notice or a Card) is ever Fir Ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ladder Color Rule",
+        "body": "Rose marks *where*, amber marks *help* and green marks *the answer*. Green never appears on a Card before L5 is revealed, so color never gives away whether the learner's guess is right.",
+        "section": "colors"
+      },
+      {
+        "name": "The Green Neutral Rule",
+        "body": "Neutrals are tinted toward green (hue around 150). Don't add Tailwind `zinc`/`gray` values in new work. The ones in the current markup are drift.",
+        "section": "colors"
+      },
+      {
+        "name": "The Handwriting Rule",
+        "body": "Only the learner's own Draft (and auth headings, which welcome them) is set in the serif. Feedback, controls and model text are always set in Inter.",
+        "section": "typography"
+      },
+      {
+        "name": "The 16px Input Rule",
+        "body": "Every text input is at least 16px so iOS never zooms on focus.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tinted Shadow Rule",
+        "body": "A shadow is always forest-tinted and below 15% alpha. Never use neutral black, and never use a hard offset.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** set the Draft in Georgia at clamp(20px, 2.5vw, 25px) with line-height 1.7, on a white sheet over Sage Paper.",
+      "**Do** use Fir Ink (#254b3c) only for the learner's own actions and selected states (One Ink Rule).",
+      "**Do** follow the ladder colors exactly: Error Rose underline for L2, Hint Amber panel for L4, Answer Green panel for L5.",
+      "**Do** tint every shadow with forest ink below 15% alpha (Tinted Shadow Rule).",
+      "**Do** give every tappable control at least 44px of height at 640px and below, and keep text inputs at 16px or larger.",
+      "**Do** render pattern codes and Corrections in JetBrains Mono, and everything else the system says in Inter."
+    ],
+    "donts": [
+      "**Don't** show green on a Card before its L5 is revealed, or use green as decoration (Ladder Color Rule).",
+      "**Don't** add Tailwind `zinc`/`gray` neutrals or neutral-black shadows in new work. Use the green-tinted neutral tokens.",
+      "**Don't** set feedback, controls or model-written text in the serif. The serif belongs to the learner's Draft (Handwriting Rule).",
+      "**Don't** use filled primary buttons for rung reveals.",
+      "**Don't** rely on hover for any affordance. Every hover state must also have a focus-visible and a tap equivalent.",
+      "**Don't** use Label Grey for text that must pass AA, or Focus Moss as the only focus indicator on white, until those values are fixed."
+    ]
+  }
+}

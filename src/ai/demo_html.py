@@ -252,7 +252,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
       background: #f0f5ef;
       color: #315642;
       font-size: 10.5px;
-      white-space: nowrap;
+      max-width: 100%;
     }
     .word-bank {
       display: grid;
@@ -319,7 +319,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
     }
     #noticeBanner, #confirmedBanner { border-radius: 14px; }
     button { -webkit-tap-highlight-color: transparent; }
-    button:focus-visible, input:focus-visible, textarea:focus-visible {
+    button:focus-visible, input:focus-visible, textarea:focus-visible, [data-rung]:focus-visible {
       outline: 3px solid #79a78a;
       outline-offset: 3px;
     }
@@ -342,6 +342,13 @@ DEMO_HTML = r"""<!DOCTYPE html>
     .hidden-rung {
       display: none !important;
     }
+    .learner-text, .requirement, .word-bank-entry, #promptText, #noticeBanner, #taskError {
+      overflow-wrap: anywhere;
+    }
+    [data-rung]:focus:not(:focus-visible) { outline: none; }
+    .studio-error { background: #fdf1ef; border: 1px solid #f2cdc6; color: #8a2c1f; }
+    .studio-info { background: #fbfcf9; border: 1px solid #dce5dc; color: #18231d; }
+    .rung-error { color: #8a2c1f; font-size: 12.5px; line-height: 1.45; }
     .error-underline {
       text-decoration: underline;
       text-decoration-color: #E11D48;
@@ -353,7 +360,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
 </head>
 <body class="min-h-screen font-sans">
 
-  <div id="authView" class="auth-view hidden">
+  <main id="authView" class="auth-view hidden">
     <div class="auth-shell">
       <div class="auth-brand">
         <div class="brand-mark" aria-hidden="true"></div>
@@ -433,21 +440,22 @@ DEMO_HTML = r"""<!DOCTYPE html>
         </form>
       </div>
     </div>
-  </div>
+  </main>
 
   <div id="studioView" class="hidden">
+  <div id="studioAnnouncer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
   <header class="max-w-2xl mx-auto px-4 pt-8 pb-4 flex items-center justify-between gap-3">
     <div class="flex items-center gap-2.5">
       <div class="brand-mark" aria-hidden="true"></div>
-      <span class="brand-name">Satzwerk</span>
+      <h1 class="brand-name">Satzwerk</h1>
     </div>
 
     <div class="studio-controls flex items-center gap-2 ml-auto">
-      <div class="inline-flex bg-zinc-200/70 p-0.5 rounded-lg text-xs font-medium">
-        <button type="button" onclick="selectLanguage('de')" data-lang="de" class="lang-btn px-2.5 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm">German</button>
-        <button type="button" onclick="selectLanguage('fr')" data-lang="fr" class="lang-btn px-2.5 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900">French</button>
+      <div class="inline-flex bg-zinc-200/70 p-0.5 rounded-lg text-xs font-medium" role="group" aria-label="Writing language">
+        <button type="button" onclick="selectLanguage('de')" data-lang="de" aria-pressed="true" class="lang-btn px-2.5 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm">German</button>
+        <button type="button" onclick="selectLanguage('fr')" data-lang="fr" aria-pressed="false" class="lang-btn px-2.5 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900">French</button>
       </div>
-      <select id="languageSelect" onchange="onLanguageChange()" class="sr-only" aria-hidden="true">
+      <select id="languageSelect" onchange="onLanguageChange()" class="sr-only" aria-hidden="true" tabindex="-1">
         <option value="de" selected>de</option>
         <option value="fr">fr</option>
       </select>
@@ -462,7 +470,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
         </div>
         <span id="levelStatus" class="level-help" aria-live="polite">For feedback and new Writing Tasks</span>
       </div>
-      <select id="cefrSelect" onchange="onLevelChange()" class="sr-only" aria-hidden="true">
+      <select id="cefrSelect" onchange="onLevelChange()" class="sr-only" aria-hidden="true" tabindex="-1">
         <option value="A1">A1</option>
         <option value="A2">A2</option>
         <option value="B1" selected>B1</option>
@@ -513,7 +521,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
     <div class="bg-white rounded-2xl border border-zinc-200/90 shadow-sm overflow-hidden">
 
       <div class="px-5 py-3.5 bg-zinc-50/70 border-b border-zinc-100 flex items-center justify-between gap-3 flex-wrap">
-        <span class="text-xs font-medium text-zinc-500">Writing Task</span>
+        <h2 class="text-xs font-medium text-zinc-500">Writing Task</h2>
         <div class="flex items-center gap-2 flex-wrap ml-auto">
         <div class="length-switch" role="group" aria-label="Task length">
           <button type="button" data-length="short" onclick="selectTaskLength('short')" title="2–3 sentences">Short</button>
@@ -536,6 +544,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
       </div>
 
       <div id="promptBox" class="hidden px-5 py-3.5 bg-zinc-50/40 border-b border-zinc-100 space-y-3">
+        <p id="taskError" class="hidden studio-error px-3.5 py-2.5 rounded-xl text-sm"></p>
         <p id="promptText" class="text-sm text-zinc-700 leading-relaxed"></p>
         <div id="taskRequirements" class="hidden space-y-1.5">
           <div class="task-section-label">Include</div>
@@ -610,7 +619,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
     <div id="resultsSection" class="hidden space-y-3">
       <div class="flex items-center justify-between px-1">
-        <span class="text-xs font-medium text-zinc-500">Feedback</span>
+        <h2 class="text-xs font-medium text-zinc-500">Feedback</h2>
         <span id="cardCount" class="text-xs text-zinc-400"></span>
       </div>
       <div id="cardsContainer" class="space-y-3"></div>
@@ -682,6 +691,9 @@ DEMO_HTML = r"""<!DOCTYPE html>
     };
 
     let attemptNumber = 1;
+    let analyzing = false;
+    let draftEpoch = 0;
+    const revealing = new Set();
     let isRevision = false;
     let draftId = null;
     let writingTask = null;
@@ -769,11 +781,48 @@ DEMO_HTML = r"""<!DOCTYPE html>
       return refreshing;
     }
 
-    async function api(path, { method = 'GET', body } = {}) {
-      const send = () => {
+    const LLM_TIMEOUT_MS = 120000;
+    const REQUEST_TIMEOUT_MS = 30000;
+    const NETWORK_MESSAGE = "Couldn't reach Satzwerk. Check your connection and try again.";
+    const TIMEOUT_MESSAGE = 'This is taking longer than usual. Your text is still here, so try again in a moment.';
+    const SERVER_MESSAGE = 'Something went wrong on our side. Your text is still here, so try again in a moment.';
+    const BUSY_MESSAGE = 'Too many requests in a short time. Wait a minute, then try again.';
+
+    function friendlyError(err) {
+      if (err instanceof TypeError) return NETWORK_MESSAGE;
+      if (err && err.name === 'TimeoutError') return TIMEOUT_MESSAGE;
+      return (err && err.message) || SERVER_MESSAGE;
+    }
+
+    function statusMessage(status, data, fallback) {
+      if (status === 429) return BUSY_MESSAGE;
+      if (status >= 500) return SERVER_MESSAGE;
+      return errorMessage(data, fallback);
+    }
+
+    async function api(path, { method = 'GET', body, timeout } = {}) {
+      const send = async () => {
         const headers = { 'Content-Type': 'application/json' };
         if (session) headers['Authorization'] = `Bearer ${session.access}`;
-        return fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+        const controller = timeout ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), timeout) : null;
+        try {
+          return await fetch(path, {
+            method,
+            headers,
+            body: body === undefined ? undefined : JSON.stringify(body),
+            signal: controller ? controller.signal : undefined
+          });
+        } catch (err) {
+          if (controller && controller.signal.aborted) {
+            const timedOut = new Error(TIMEOUT_MESSAGE);
+            timedOut.name = 'TimeoutError';
+            throw timedOut;
+          }
+          throw err;
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
       };
       let res = await send();
       if (res.status === 401) {
@@ -981,7 +1030,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
     function renderAccount() {
       const name = account ? account.username : '';
-      document.getElementById('accountInitial').textContent = name.slice(0, 1);
+      document.getElementById('accountInitial').textContent = Array.from(name)[0] || '';
       document.getElementById('accountName').textContent = name || 'Account';
       document.getElementById('drawerName').textContent = name;
       document.getElementById('drawerEmail').textContent = account ? account.email : '';
@@ -1035,11 +1084,11 @@ DEMO_HTML = r"""<!DOCTYPE html>
     function selectLanguage(lang) {
       document.getElementById('languageSelect').value = lang;
       document.querySelectorAll('.lang-btn').forEach(btn => {
-        if (btn.getAttribute('data-lang') === lang) {
-          btn.className = "lang-btn px-2.5 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm";
-        } else {
-          btn.className = "lang-btn px-2.5 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900";
-        }
+        const selected = btn.getAttribute('data-lang') === lang;
+        btn.className = selected
+          ? "lang-btn px-2.5 py-1 rounded-md transition bg-white text-zinc-900 shadow-sm"
+          : "lang-btn px-2.5 py-1 rounded-md transition text-zinc-600 hover:text-zinc-900";
+        btn.setAttribute('aria-pressed', String(selected));
       });
       onLanguageChange();
     }
@@ -1098,7 +1147,21 @@ DEMO_HTML = r"""<!DOCTYPE html>
       }
     }
 
+    function announce(message) {
+      const region = document.getElementById('studioAnnouncer');
+      region.textContent = '';
+      setTimeout(() => { region.textContent = message; }, 50);
+    }
+
+    function showNotice(message, kind) {
+      const notice = document.getElementById('noticeBanner');
+      notice.className = `p-4 rounded-2xl text-sm border block studio-${kind}`;
+      notice.textContent = message;
+      announce(message);
+    }
+
     function resetDraftAttempt() {
+      draftEpoch += 1;
       attemptNumber = 1;
       isRevision = false;
       draftId = null;
@@ -1153,31 +1216,42 @@ DEMO_HTML = r"""<!DOCTYPE html>
       const level = document.getElementById('cefrSelect').value;
       const lang = document.getElementById('languageSelect').value;
 
+      const taskError = document.getElementById('taskError');
+
       btn.disabled = true;
       spinner.classList.remove('hidden');
       btnText.textContent = "Generating...";
+      taskError.classList.add('hidden');
+      announce('Generating a new Writing Task…');
 
       try {
         const res = await api('/ai/writing-tasks', {
           method: 'POST',
-          body: { target_level: level, language: lang, length: taskLength }
+          body: { target_level: level, language: lang, length: taskLength },
+          timeout: LLM_TIMEOUT_MS
         });
         const data = await readJson(res);
-        if (!res.ok) throw new Error(errorMessage(data, 'Failed to generate a writing task'));
+        if (!res.ok) {
+          throw new Error(res.status === 422
+            ? "Satzwerk couldn't write a usable Writing Task just now. Try again in a moment."
+            : statusMessage(res.status, data, SERVER_MESSAGE));
+        }
+        if (data.language !== document.getElementById('languageSelect').value) return;
 
         writingTask = { id: data.id, language: data.language, cefr_level: data.cefr_level };
-        setEmphasisedText(promptText, data.scenario);
-        renderTaskDetails(data.requirements || [], data.word_bank || []);
+        setEmphasisedText(promptText, data.scenario, data.language);
+        renderTaskDetails(data.requirements || [], data.word_bank || [], data.language);
         promptBox.classList.remove('hidden');
         document.getElementById('promptLevelNote').classList.add('hidden');
 
         resetDraftAttempt();
+        announce(`New Writing Task: ${promptText.textContent}`);
       } catch (err) {
         if (err instanceof SessionExpired) return;
-        writingTask = null;
-        renderTaskDetails([], []);
-        promptText.innerHTML = `<span class="text-rose-600">${escapeHtml(err.message)}</span>`;
+        taskError.textContent = friendlyError(err);
+        taskError.classList.remove('hidden');
         promptBox.classList.remove('hidden');
+        announce(taskError.textContent);
       } finally {
         btn.disabled = false;
         spinner.classList.add('hidden');
@@ -1185,7 +1259,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
       }
     }
 
-    function renderTaskDetails(requirements, wordBank) {
+    function renderTaskDetails(requirements, wordBank, lang) {
       const list = document.getElementById('taskRequirementList');
       list.replaceChildren(...requirements.map(req => {
         const item = document.createElement('li');
@@ -1194,7 +1268,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
         box.className = 'requirement-box';
         box.setAttribute('aria-hidden', 'true');
         const body = document.createElement('span');
-        setEmphasisedText(body, req.text);
+        setEmphasisedText(body, req.text, lang);
         const pattern = document.createElement('span');
         pattern.className = 'requirement-pattern';
         pattern.textContent = (TAXONOMY_DESCRIPTIONS[req.pattern_code] || { name: req.pattern_code }).name;
@@ -1210,7 +1284,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
         cell.className = 'word-bank-entry';
         const lemma = document.createElement('div');
         lemma.className = 'lemma';
-        lemma.lang = document.getElementById('languageSelect').value;
+        lemma.lang = lang || document.getElementById('languageSelect').value;
         lemma.textContent = entry.lemma;
         const gloss = document.createElement('div');
         gloss.className = 'gloss';
@@ -1221,11 +1295,11 @@ DEMO_HTML = r"""<!DOCTYPE html>
       document.getElementById('taskWordBank').classList.toggle('hidden', !wordBank.length);
     }
 
-    function setEmphasisedText(el, text) {
+    function setEmphasisedText(el, text, lang) {
       el.replaceChildren(...String(text).split(/\*([^*\n]+)\*/).map((part, i) => {
         if (i % 2 === 0) return document.createTextNode(part);
         const em = document.createElement('em');
-        em.lang = document.getElementById('languageSelect').value;
+        em.lang = lang || document.getElementById('languageSelect').value;
         em.textContent = part;
         return em;
       }));
@@ -1235,6 +1309,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
       writingTask = null;
       document.getElementById('promptText').textContent = '';
       renderTaskDetails([], []);
+      document.getElementById('taskError').classList.add('hidden');
       document.getElementById('promptBox').classList.add('hidden');
       document.getElementById('promptBtnText').textContent = 'New Writing Task';
     }
@@ -1270,8 +1345,14 @@ DEMO_HTML = r"""<!DOCTYPE html>
     }
 
     async function analyzeDraft() {
-      const text = document.getElementById('draftInput').value.trim();
-      if (!text) return;
+      if (analyzing) return;
+      const input = document.getElementById('draftInput');
+      const text = input.value.trim();
+      if (!text) {
+        showNotice('Write something in the box first, then check it.', 'info');
+        input.focus();
+        return;
+      }
 
       const level = document.getElementById('cefrSelect').value;
       const lang = document.getElementById('languageSelect').value;
@@ -1284,7 +1365,10 @@ DEMO_HTML = r"""<!DOCTYPE html>
       const cardsContainer = document.getElementById('cardsContainer');
       const cardCount = document.getElementById('cardCount');
       const statusIndicator = document.getElementById('statusIndicator');
+      const epoch = draftEpoch;
+      const wasRevision = draftId !== null;
 
+      analyzing = true;
       btn.disabled = true;
       btnText.textContent = "Checking...";
       spinner.classList.remove('hidden');
@@ -1293,6 +1377,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
       confirmedBanner.classList.add('hidden');
       resultsSection.classList.add('hidden');
       cardsContainer.innerHTML = '';
+      announce(document.getElementById('statusText').textContent);
 
       try {
         const url = draftId === null ? '/ai/drafts' : `/ai/drafts/${draftId}/submissions`;
@@ -1301,11 +1386,26 @@ DEMO_HTML = r"""<!DOCTYPE html>
           ? { text: text, target_level: level, language: lang, writing_task_id: answersTask ? writingTask.id : null }
           : { text: text };
 
-        const response = await api(url, { method: 'POST', body });
+        const response = await api(url, { method: 'POST', body, timeout: LLM_TIMEOUT_MS });
 
         const data = await readJson(response);
+        if (epoch !== draftEpoch) return;
         if (!response.ok) {
-          throw new Error(errorMessage(data, 'Analysis failed.'));
+          if (wasRevision && (response.status === 409 || response.status === 404)) {
+            attemptNumber = 1;
+            isRevision = false;
+            draftId = null;
+            window._lastCards = [];
+            throw new Error('This Draft is already Completed or has expired, so your next check starts a new Draft.');
+          }
+          if (!wasRevision && data && data.field === 'writing_task_id') {
+            clearWritingTask();
+            throw new Error('That Writing Task is no longer available. Check your text again to submit it on its own, or choose New Writing Task.');
+          }
+          if (response.status === 422) {
+            throw new Error("Satzwerk couldn't check this Draft just now. Your text is still here, so try again in a moment.");
+          }
+          throw new Error(statusMessage(response.status, data, SERVER_MESSAGE));
         }
 
         fetchWeaknesses();
@@ -1313,17 +1413,19 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
         if (data.confirmed_hypotheses && data.confirmed_hypotheses.length > 0) {
           const pills = data.confirmed_hypotheses.map(
-            h => `<code class="inline-block whitespace-nowrap px-1.5 py-0.5 rounded bg-white border border-emerald-200 text-emerald-800 font-mono text-xs">&#10003; ${escapeHtml(h)}</code>`
+            h => `<code lang="${escapeHtml(lang)}" class="inline-block learner-text px-1.5 py-0.5 rounded bg-white border border-emerald-200 text-emerald-800 font-mono text-xs">&#10003; ${escapeHtml(h)}</code>`
           ).join(' ');
           confirmedBanner.innerHTML = `Confirmed correct: ${pills}`;
           confirmedBanner.classList.remove('hidden');
         }
+        const confirmedText = confirmedBanner.classList.contains('hidden') ? '' : confirmedBanner.textContent;
 
         if (data.completed || !data.cards || data.cards.length === 0) {
           notice.className = "p-4 rounded-2xl text-sm border bg-emerald-50 border-emerald-200/80 text-emerald-900 block";
           notice.innerHTML = isRevision
             ? `<strong>All fixed in Revision ${attemptNumber - 1}!</strong> Great job correcting your draft.`
             : `<strong>Looks great!</strong> No grammar errors found.`;
+          announce([notice.textContent, confirmedText].filter(Boolean).join(' '));
           attemptNumber = 1;
           isRevision = false;
           draftId = null;
@@ -1341,6 +1443,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
         resultsSection.classList.remove('hidden');
 
         window._lastCards = data.cards;
+        const draftLang = escapeHtml(lang);
 
         data.cards.forEach((card, idx) => {
           const meta = TAXONOMY_DESCRIPTIONS[card.pattern_code] || { name: card.pattern_code, cefr: "?", summary: "" };
@@ -1349,10 +1452,10 @@ DEMO_HTML = r"""<!DOCTYPE html>
 
           cardEl.innerHTML = `
             <div class="flex items-start justify-between gap-3">
-              <div class="space-y-1">
+              <div class="space-y-1 min-w-0">
                 <span class="text-[11px] font-medium text-zinc-400">Sentence ${card.sentence_index + 1}</span>
                 <div class="text-base font-medium text-zinc-900">
-                  &ldquo;<span class="error-underline">${escapeHtml(card.quote)}</span>&rdquo;
+                  &ldquo;<span class="error-underline learner-text" lang="${draftLang}">${escapeHtml(card.quote)}</span>&rdquo;
                 </div>
               </div>
               <button
@@ -1364,9 +1467,9 @@ DEMO_HTML = r"""<!DOCTYPE html>
               </button>
             </div>
 
-            <div id="rung3-${idx}" class="hidden-rung pt-3 border-t border-zinc-100 space-y-2">
+            <div id="rung3-${idx}" data-rung tabindex="-1" role="group" aria-label="Grammar category" class="hidden-rung pt-3 border-t border-zinc-100 space-y-2">
               <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 min-w-0 flex-wrap">
                   <span class="px-2 py-0.5 rounded-md font-mono text-xs font-medium bg-zinc-100 text-zinc-800">${escapeHtml(card.pattern_code)}</span>
                   <span class="text-sm font-medium text-zinc-900">${escapeHtml(meta.name)}</span>
                 </div>
@@ -1374,6 +1477,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
                   type="button"
                   id="btnRung4-${idx}"
                   onclick="revealRung(${idx}, 4)"
+                  aria-controls="rung4-${idx}"
                   class="text-xs font-medium text-zinc-600 hover:text-zinc-900 px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200/70 transition"
                 >
                   Show Explanation &rarr;
@@ -1382,30 +1486,33 @@ DEMO_HTML = r"""<!DOCTYPE html>
               <p class="text-xs text-zinc-500">${escapeHtml(meta.summary)}</p>
             </div>
 
-            <div id="rung4-${idx}" class="hidden-rung p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/60 space-y-2">
+            <div id="rung4-${idx}" data-rung tabindex="-1" role="group" aria-label="Explanation" class="hidden-rung p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/60 space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-medium text-amber-800">Explanation</span>
                 <button
                   type="button"
                   id="btnRung5-${idx}"
                   onclick="revealRung(${idx}, 5)"
-                  class="text-xs font-medium text-amber-900 hover:underline"
+                  aria-controls="rung5-${idx}"
+                  class="text-xs font-medium text-amber-900 hover:underline aria-busy:opacity-60 aria-busy:cursor-progress"
                 >
                   Show Answer &rarr;
                 </button>
               </div>
               <p class="text-sm text-zinc-800 leading-relaxed">${escapeHtml(card.explanation)}</p>
+              <p id="rung5Error-${idx}" class="hidden rung-error"></p>
             </div>
 
-            <div id="rung5-${idx}" class="hidden-rung p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/60 flex items-center justify-between gap-2">
-              <span class="text-xs font-medium text-emerald-800">Correction</span>
-              <span id="correction-${idx}" class="font-mono text-sm font-medium text-emerald-900"></span>
+            <div id="rung5-${idx}" data-rung tabindex="-1" role="group" aria-label="Correction" class="hidden-rung p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/60 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-medium text-emerald-800 shrink-0">Correction</span>
+              <span id="correction-${idx}" lang="${draftLang}" class="learner-text min-w-0 font-mono text-sm font-medium text-emerald-900"></span>
             </div>
 
             <div id="initialBtnBox-${idx}" class="pt-1">
               <button
                 type="button"
                 onclick="revealRung(${idx}, 3)"
+                aria-controls="rung3-${idx}"
                 class="text-xs font-medium text-zinc-600 hover:text-zinc-900 px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200/70 transition"
               >
                 Show Grammar Category &rarr;
@@ -1416,11 +1523,12 @@ DEMO_HTML = r"""<!DOCTYPE html>
           cardsContainer.appendChild(cardEl);
         });
 
+        announce([confirmedText, `${cardCount.textContent}.`].filter(Boolean).join(' '));
       } catch (err) {
-        if (err instanceof SessionExpired) return;
-        notice.className = "p-4 rounded-2xl text-sm border bg-rose-50 border-rose-200 text-rose-800 block";
-        notice.textContent = err.message;
+        if (err instanceof SessionExpired || epoch !== draftEpoch) return;
+        showNotice(friendlyError(err), 'error');
       } finally {
+        analyzing = false;
         btn.disabled = false;
         updateAttemptUI();
         spinner.classList.add('hidden');
@@ -1429,22 +1537,42 @@ DEMO_HTML = r"""<!DOCTYPE html>
     }
 
     async function revealRung(cardIdx, rungNumber) {
+      const rungEl = document.getElementById(`rung${rungNumber}-${cardIdx}`);
+      if (!rungEl || !rungEl.classList.contains('hidden-rung')) return;
       if (rungNumber === 5) {
         const card = window._lastCards && window._lastCards[cardIdx];
         const target = document.getElementById(`correction-${cardIdx}`);
-        if (!card || draftId === null || !target) return;
+        const button = document.getElementById(`btnRung5-${cardIdx}`);
+        const errorEl = document.getElementById(`rung5Error-${cardIdx}`);
+        if (!card || draftId === null || !target || !button || !errorEl) return;
+        const key = `${draftEpoch}:${cardIdx}`;
+        if (revealing.has(key)) return;
+        const epoch = draftEpoch;
+        revealing.add(key);
+        button.setAttribute('aria-busy', 'true');
+        errorEl.classList.add('hidden');
         try {
-          const res = await api(`/ai/drafts/${draftId}/cards/${card.id}/correction`, { method: 'POST' });
+          const res = await api(`/ai/drafts/${draftId}/cards/${card.id}/correction`, { method: 'POST', timeout: REQUEST_TIMEOUT_MS });
           const data = await readJson(res);
-          if (!res.ok) throw new Error(errorMessage(data, 'Could not load the correction.'));
+          if (!res.ok) {
+            throw new Error(res.status === 409 || res.status === 404
+              ? "This Card belongs to an earlier Submission, so its Correction can't be shown. Check your text again for current Cards."
+              : statusMessage(res.status, data, SERVER_MESSAGE));
+          }
+          if (epoch !== draftEpoch) return;
           target.textContent = data.correction;
         } catch (err) {
-          if (err instanceof SessionExpired) return;
-          target.textContent = err.message;
+          if (err instanceof SessionExpired || epoch !== draftEpoch) return;
+          errorEl.textContent = friendlyError(err);
+          errorEl.classList.remove('hidden');
+          announce(errorEl.textContent);
+          return;
+        } finally {
+          revealing.delete(key);
+          button.removeAttribute('aria-busy');
         }
       }
-      const rungEl = document.getElementById(`rung${rungNumber}-${cardIdx}`);
-      if (rungEl) rungEl.classList.remove('hidden-rung');
+      rungEl.classList.remove('hidden-rung');
       if (rungNumber === 3) {
         const initBox = document.getElementById(`initialBtnBox-${cardIdx}`);
         if (initBox) initBox.classList.add('hidden');
@@ -1455,6 +1583,7 @@ DEMO_HTML = r"""<!DOCTYPE html>
         const btn5 = document.getElementById(`btnRung5-${cardIdx}`);
         if (btn5) btn5.classList.add('hidden');
       }
+      rungEl.focus();
     }
 
     let savedTaskLength = null;
