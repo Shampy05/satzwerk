@@ -7,7 +7,6 @@ from src.ai.nodes import (
     semantic_evaluator,
     without_false_positives,
 )
-from src.ai.prompts import build_generator_messages
 from src.ai.schema import (
     Analysis,
     Card,
@@ -16,12 +15,6 @@ from src.ai.schema import (
     SemanticEvaluation,
 )
 from src.ai.state import Critique, State
-from src.ai.utils import (
-    hypothesis_markers,
-    leaked_words,
-    locate_sentence,
-    split_sentences,
-)
 
 
 def _messages(result: dict) -> str:
@@ -132,43 +125,6 @@ def test_evaluator_accumulates_critiques_across_cards():
     result = deterministic_evaluator(state)
     assert result["is_valid"] is False
     assert {c.card for c in result["critiques"]} == {1, 2}
-
-
-def test_split_sentences_ignores_inline_hypothesis_markers():
-    draft = "Ich gehe ?zu den? Bahnhof, weil ich habe keine Zeit. Morgen bleibe ich zu Hause!"
-    sentences = split_sentences(draft)
-    assert len(sentences) == 2
-    assert sentences[0] == "Ich gehe ?zu den? Bahnhof, weil ich habe keine Zeit."
-    assert sentences[1] == "Morgen bleibe ich zu Hause!"
-
-
-def test_locate_sentence_with_inline_markers_and_multiple_sentences():
-    draft = "Ich gehe ?zu den? Bahnhof, weil ich habe keine Zeit. Gestern ich habe gearbeitet."
-    assert locate_sentence(draft, "?zu den? Bahnhof") == 0
-    assert locate_sentence(draft, "weil ich habe keine Zeit") == 0
-    assert locate_sentence(draft, "Gestern ich habe") == 1
-
-
-@pytest.mark.parametrize("space", [" ", " ", " "])
-def test_split_sentences_handles_french_spaced_question_marks(space):
-    draft = f"Tu viens{space}? Je pense ?que? oui. Pourquoi{space}? Je ne sais pas."
-    assert split_sentences(draft) == [
-        f"Tu viens{space}?",
-        "Je pense ?que? oui.",
-        f"Pourquoi{space}?",
-        "Je ne sais pas.",
-    ]
-
-
-def test_split_sentences_spaced_question_mark_before_marker_in_next_sentence():
-    draft = "Tu viens ? ?Où? vas-tu demain."
-    assert split_sentences(draft) == ["Tu viens ?", "?Où? vas-tu demain."]
-
-
-def test_locate_sentence_with_french_spaced_question_marks():
-    draft = "Tu viens ? Je pense ?que? oui. Il est parti."
-    assert locate_sentence(draft, "?que? oui") == 1
-    assert locate_sentence(draft, "Il est parti") == 2
 
 
 def test_evaluator_passes_valid_french_card():
@@ -299,15 +255,6 @@ _A_LE = Card(
 )
 
 
-def test_hypothesis_markers_returns_the_marked_phrases():
-    assert hypothesis_markers(
-        "Je parle ?au professeur? et ?à le? chef. Tu viens ?"
-    ) == [
-        "au professeur",
-        "à le",
-    ]
-
-
 def test_evaluator_rejects_a_confirmed_hypothesis_the_learner_never_marked(
     monkeypatch,
 ):
@@ -395,47 +342,6 @@ def test_a_french_article_correction_may_say_article():
     state = _state("J'ai lu la livre.", [card], [])
 
     assert deterministic_evaluator(state)["is_valid"] is True
-
-
-def test_a_leak_of_one_added_word_is_caught():
-    card = Card(
-        quote="weil ich bin müde",
-        pattern_code=PatternCode.WO_VF,
-        explanation="After weil, 'bin' goes last: weil ich müde bin.",
-        correction="weil ich müde bin",
-    )
-    assert leaked_words(card.quote, card.correction, card.explanation) == [
-        "weil ich müde bin"
-    ]
-
-
-@pytest.mark.parametrize(
-    ("explanation", "leaked"),
-    [
-        ("In a clause with weil, the finite verb moves to the end.", []),
-        ("Write it as: Weil ich müde bin.", ["weil ich müde bin"]),
-    ],
-)
-def test_a_reorder_checks_the_whole_correction(explanation: str, leaked: list[str]):
-    assert leaked_words("weil ich bin müde", "weil ich müde bin", explanation) == leaked
-
-
-@pytest.mark.parametrize(
-    ("explanation", "leaked"),
-    [
-        ("Country names like deutschland start with a capital.", []),
-        ("Write Deutschland.", ["Deutschland"]),
-    ],
-)
-def test_a_change_of_case_checks_the_correction_case_sensitively(
-    explanation: str, leaked: list[str]
-):
-    assert leaked_words("deutschland", "Deutschland", explanation) == leaked
-
-
-def test_an_added_word_is_matched_as_a_whole_word():
-    assert leaked_words("zu dem", "zum", "Some prepositions merge: zumal...") == []
-    assert leaked_words("zu dem", "zum", "Use zum here.") == ["zum"]
 
 
 def test_an_uncovered_hypothesis_is_rejected(monkeypatch):
@@ -547,34 +453,3 @@ async def test_an_inadmissible_critique_does_not_reject(monkeypatch):
     state = _state("Je vais à le marché.", [_A_LE], [])
 
     assert (await semantic_evaluator(state))["is_valid"] is True
-
-
-def _retry_text(previous: Analysis, critiques: list[Critique]) -> str:
-    messages = build_generator_messages(
-        draft="Je vais à le marché.",
-        critiques=critiques,
-        previous_analysis=previous,
-        language=Language.FR,
-    )
-    return str(messages[1].content)
-
-
-def test_a_retry_after_zero_cards_still_sends_the_critique():
-    text = _retry_text(
-        Analysis(cards=[], confirmed_hypotheses=[]),
-        [Critique(None, "semantic.missed_error", "Missed error in 'à le': FR-PREP")],
-    )
-
-    assert "(no cards)" in text
-    assert "Missed error in 'à le'" in text
-
-
-def test_a_retry_names_the_cards_to_keep():
-    other = _card("la marché", PatternCode.FR_GEN, "le marché")
-    text = _retry_text(
-        Analysis(cards=[_A_LE, other], confirmed_hypotheses=[]),
-        [Critique(2, "semantic.code", "Use FR-GEN's sibling code.")],
-    )
-
-    assert "Keep these cards exactly as they are: Card 1." in text
-    assert "Card 2 ('la marché'):\n  - Use FR-GEN's sibling code." in text

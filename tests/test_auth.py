@@ -5,6 +5,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.auth.dependencies import get_optional_current_user
 from src.auth.models import User
 from src.auth.security import create_tokens
 from src.cache import valkey_client
@@ -317,3 +318,10 @@ class TestRefresh:
         )
 
         assert response.status_code == 401
+
+
+@pytest.mark.asyncio
+class TestGetOptionalCurrentUserDirect:
+    async def test_none_token_returns_none(self, db_session: AsyncSession):
+        result = await get_optional_current_user(token=None, db=db_session)
+        assert result is None

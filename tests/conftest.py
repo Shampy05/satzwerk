@@ -39,6 +39,12 @@ TestingSessionLocal = async_sessionmaker(
 _DB_FIXTURES = {"db_session", "client", "verified_user", "unverified_user"}
 
 
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    for item in items:
+        if _DB_FIXTURES & set(getattr(item, "fixturenames", ())):
+            item.add_marker(pytest.mark.service)
+
+
 @pytest.fixture(autouse=True)
 async def setup_database(request: pytest.FixtureRequest):
     if not (_DB_FIXTURES & set(request.fixturenames)):
