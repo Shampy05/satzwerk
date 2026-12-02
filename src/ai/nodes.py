@@ -8,7 +8,12 @@ from src.ai.metrics import evaluator_rejections
 from src.ai.prompts import build_critic_messages, build_generator_messages
 from src.ai.schema import Analysis, CriticRule, SemanticEvaluation
 from src.ai.state import Critique, State
-from src.ai.utils import hypothesis_marker_spans, leaked_words, quote_spans
+from src.ai.utils import (
+    hypothesis_marker_spans,
+    inside_quotation,
+    leaked_words,
+    quote_spans,
+)
 from src.observability import tracer
 
 log = structlog.get_logger(__name__)
@@ -29,8 +34,10 @@ async def generator(state: State):
             language=language,
         )
 
-        result: Analysis = cast(
-            Analysis, await structured_generator_llm.ainvoke(messages)
+        result = without_quoted_gaps(
+            state["draft"],
+            cast(Analysis, await structured_generator_llm.ainvoke(messages)),
+            language,
         )
         span.set_attribute("ai.cards_count", len(result.cards))
         log.debug(
@@ -268,8 +275,9 @@ def admissible_critiques(
     """The critic's objections that are specific enough to act on.
 
     Precision wins over recall: a missed Error counts only when its quote is
-    verbatim in the draft and no Card already covers it, and a Card-level
-    objection only when it names a Card that exists.
+    verbatim in the draft, no Card already covers it and it isn't inside a
+    quotation (L39), and a Card-level objection only when it names a Card
+    that exists.
     """
     card_spans = [
         span for card in analysis.cards for span in quote_spans(draft, card.quote)
@@ -283,6 +291,8 @@ def admissible_critiques(
                 continue
             if all(any(s < e2 and s2 < e for s2, e2 in card_spans) for s, e in spans):
                 continue
+            if inside_quotation(draft, item.quote):
+                continue
             critiques.append(
                 Critique(None, check, f"Missed error in '{item.quote}': {item.message}")
             )
@@ -291,6 +301,24 @@ def admissible_critiques(
             continue
         critiques.append(Critique(item.card, check, item.message))
     return critiques
+
+
+def without_quoted_gaps(draft: str, analysis: Analysis, language: Language) -> Analysis:
+    """Drop word-choice Cards on words the learner put in quotation marks (L39).
+
+    A foreign word in quotation marks is a deliberate quotation, not a
+    Vocabulary gap, so it gets no Card however the model handles it.
+    """
+    word_choice = WORD_CHOICE_CODE[language]
+    return Analysis(
+        cards=[
+            card
+            for card in analysis.cards
+            if card.pattern_code != word_choice
+            or not inside_quotation(draft, card.quote)
+        ],
+        confirmed_hypotheses=list(analysis.confirmed_hypotheses),
+    )
 
 
 def without_false_positives(analysis: Analysis, critiques: list[Critique]) -> Analysis:

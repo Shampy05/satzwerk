@@ -4,8 +4,10 @@ from src.ai.constants import Language, PatternCode
 from src.ai.nodes import (
     admissible_critiques,
     deterministic_evaluator,
+    generator,
     semantic_evaluator,
     without_false_positives,
+    without_quoted_gaps,
 )
 from src.ai.schema import (
     Analysis,
@@ -463,3 +465,66 @@ async def test_an_inadmissible_critique_does_not_reject(monkeypatch):
     state = _state("Je vais à le marché.", [_A_LE], [])
 
     assert (await semantic_evaluator(state))["is_valid"] is True
+
+
+COMMUTE = 'Comme les bourgeois avec leurs "flat whites", je prends le bus au boulot.'
+QUOTED_GAP = _card("flat whites", PatternCode.FR_LEX, "cafés")
+
+
+@pytest.mark.invariant(10)
+def test_a_quoted_foreign_word_gets_no_word_choice_card():
+    other = _card("au boulot", PatternCode.FR_PREP, "pour aller au boulot")
+    analysis = Analysis(cards=[QUOTED_GAP, other], confirmed_hypotheses=["x"])
+
+    kept = without_quoted_gaps(COMMUTE, analysis, Language.FR)
+
+    assert kept.cards == [other]
+    assert kept.confirmed_hypotheses == ["x"]
+
+
+def test_an_unquoted_foreign_word_keeps_its_card():
+    draft = "Comme les bourgeois avec leurs flat whites, je prends le bus."
+    analysis = Analysis(cards=[QUOTED_GAP], confirmed_hypotheses=[])
+
+    assert without_quoted_gaps(draft, analysis, Language.FR).cards == [QUOTED_GAP]
+
+
+def test_a_grammar_card_inside_a_quotation_is_kept():
+    draft = "Il m'a dit « je suis allé à le marché »."
+    analysis = Analysis(cards=[_A_LE], confirmed_hypotheses=[])
+
+    assert without_quoted_gaps(draft, analysis, Language.FR).cards == [_A_LE]
+
+
+def test_a_missed_error_inside_a_quotation_is_ignored():
+    analysis = Analysis(cards=[], confirmed_hypotheses=[])
+    evaluation = SemanticEvaluation(
+        critiques=[_critique(CriticRule.MISSED_ERROR, None, "flat whites")]
+    )
+
+    assert admissible_critiques(COMMUTE, analysis, evaluation) == []
+
+
+class _FakeGenerator:
+    def __init__(self, analysis: Analysis) -> None:
+        self.analysis = analysis
+
+    async def ainvoke(self, messages):
+        return self.analysis
+
+
+@pytest.mark.invariant(10)
+@pytest.mark.asyncio
+async def test_the_generator_drops_quoted_gap_cards(monkeypatch):
+    monkeypatch.setattr(
+        "src.ai.nodes.structured_generator_llm",
+        _FakeGenerator(Analysis(cards=[QUOTED_GAP], confirmed_hypotheses=[])),
+    )
+    state = _state(COMMUTE, [], [])
+    state["analysis"] = None
+    state["iterations"] = 0
+
+    result = await generator(state)
+
+    assert result["analysis"].cards == []
+    assert result["iterations"] == 1

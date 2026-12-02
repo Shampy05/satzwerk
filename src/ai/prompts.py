@@ -106,7 +106,9 @@ def _vocabulary_gap_rule(language: Language) -> str:
         "A card for another error whose quote includes a gap word keeps that word unchanged in its correction.\n"
         "   - Every other error in the draft still gets its own card as usual.\n"
         f"   - Loanwords listed in a standard {lang_name} dictionary (e.g. {_LANGUAGE_LOANWORD_EXAMPLES[language]}) "
-        f"and proper names are {lang_name}, never Vocabulary Gaps.\n\n"
+        f"and proper names are {lang_name}, never Vocabulary Gaps.\n"
+        "   - A foreign word or phrase inside quotation marks (\"...\", « ... », „...“) is a deliberate quotation, "
+        "never a Vocabulary Gap: give it no card, and no card may correct it.\n\n"
     )
 
 
@@ -162,7 +164,8 @@ def get_critic_system_prompt(language: Language = Language.DE) -> str:
         f"4. `gap`: a Vocabulary Gap handled wrongly. A word that is not {lang_name} (usually English) must have exactly one `{code}` card quoting that word alone. "
         f"A card about the article, ending or agreement that goes with it is a violation (e.g. in '{gap_draft}', quote '{wrong_quote}' -> '{wrong_correction}' is a violation; "
         f"quote '{gap}' -> '{word}' as `{code}` is right). "
-        f"Loanwords listed in a standard {lang_name} dictionary and proper names are not Vocabulary Gaps.\n\n"
+        f"Loanwords listed in a standard {lang_name} dictionary, proper names and foreign words the learner put inside quotation marks are not Vocabulary Gaps; "
+        "a missing card for a quoted foreign word is never a violation.\n\n"
         "5. `explanation`: the card's Explanation describes the wrong grammar mechanism for this error, "
         "or gives the Correction away by paraphrasing it (spelling out the corrected form, its ending or the new word order) "
         "instead of describing the mechanism the learner must apply.\n\n"

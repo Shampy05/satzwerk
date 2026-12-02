@@ -157,9 +157,9 @@ make dev           # http://localhost:8000 (docs at /docs, demo at /ai/demo)
 | `SECRET_KEY` | — | JWT signing key |
 | `VALKEY_URL` | `valkey://localhost:6379` | OTP, rate limits, reset tokens, draft cache |
 | `OPENAI_API_KEY` (or other provider keys) | — | Read directly by LiteLLM |
-| `OPENAI_LLM_MODEL` | `openai/gpt-4o-mini` | Generator model. Any LiteLLM model id; a bare name gets `openai/` |
-| `CRITIC_LLM_MODEL` | `openai/gpt-4o-mini` | Semantic critic. A model from a different family works best |
-| `LLM_TEMPERATURE` | `1.0` | Generator temperature |
+| `OPENAI_LLM_MODEL` | `openai/gpt-6.1-terra` | Generator model. Any LiteLLM model id; a bare name gets `openai/` |
+| `CRITIC_LLM_MODEL` | `openai/gpt-6.1-terra` | Semantic critic |
+| `LLM_REASONING_EFFORT` | `low` | `none`, `low`, `medium` or `high`, for both deployments |
 | `AI_MAX_ITERATIONS` | `3` | Most generator passes per analysis |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` / `REFRESH_TOKEN_EXPIRE_DAYS` | `30` / `7` | Token lifetimes |
 | `SMTP_HOST` / `SMTP_PORT` | `localhost` / `1026` | Mailpit from Compose. Read mail at http://localhost:8025 |

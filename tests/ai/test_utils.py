@@ -13,6 +13,7 @@ from src.ai.schema import Card
 from src.ai.utils import (
     count_words,
     hypothesis_markers,
+    inside_quotation,
     leaked_words,
     locate_sentence,
     split_sentences,
@@ -70,6 +71,35 @@ def test_hypothesis_markers_returns_the_marked_phrases():
 
 
 @pytest.mark.invariant(2)
+@pytest.mark.parametrize(
+    ("text", "quote"),
+    [
+        ('avec leurs "flat whites" le matin', "flat whites"),
+        ("avec leurs « flat whites » le matin", "flat whites"),
+        ("mit ihren „flat whites“ am Morgen", "flat whites"),
+        ("with “flat whites” today", "flat whites"),
+        ('avec leurs "flat whites" le matin', '"flat whites"'),
+    ],
+)
+def test_a_quote_inside_quotation_marks_is_inside_a_quotation(text: str, quote: str):
+    assert inside_quotation(text, quote)
+
+
+@pytest.mark.parametrize(
+    ("text", "quote"),
+    [
+        ("avec leurs flat whites le matin", "flat whites"),
+        ('leurs "flat whites" et mes flat whites', "flat whites"),
+        ('avec leurs "flat whites" le matin', 'leurs "flat whites"'),
+        ("l'école et l'opportunité", "opportunité"),
+        ('un "café" et un squirrel', "squirrel"),
+        ("avec leurs flat whites", "absent"),
+    ],
+)
+def test_a_quote_outside_quotation_marks_is_not(text: str, quote: str):
+    assert not inside_quotation(text, quote)
+
+
 def test_a_leak_of_one_added_word_is_caught():
     card = Card(
         quote="weil ich bin müde",

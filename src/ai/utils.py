@@ -16,6 +16,27 @@ def hypothesis_marker_spans(text: str) -> list[tuple[int, int, str]]:
     ]
 
 
+_QUOTATION = re.compile(r'"[^"\n]+"|«[^»\n]+»|“[^”\n]+”|„[^“”\n]+[“”]|»[^«\n]+«')
+
+
+def quotation_spans(text: str) -> list[tuple[int, int]]:
+    """Each quotation's (start, end) in the text, its quotation marks included.
+
+    Straight double quotes, guillemets (« … », » … «) and curly quotes („ … “,
+    “ … ”). Single quotes are left out: they are apostrophes in *l'école*.
+    """
+    return [(m.start(), m.end()) for m in _QUOTATION.finditer(text)]
+
+
+def inside_quotation(text: str, quote: str) -> bool:
+    """Whether every occurrence of the quote sits inside a quotation (L39)."""
+    spans = quote_spans(text, quote.strip())
+    quotations = quotation_spans(text)
+    return bool(spans) and all(
+        any(qs <= s and e <= qe for qs, qe in quotations) for s, e in spans
+    )
+
+
 def quote_spans(text: str, quote: str) -> list[tuple[int, int]]:
     """Every (start, end) at which the quote occurs in the text."""
     if not quote:

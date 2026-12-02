@@ -135,7 +135,7 @@ The few words a Writing Task's scenario needs, given in dictionary form (nouns w
 _Avoid_: vocabulary list, glossary, hints
 
 **Vocabulary gap**:
-A word the learner wrote in another language because they did not know it in the Draft's language. It is an Error of the word-choice Pattern, and no other Card may depend on its gender or form. A loanword listed in a standard dictionary of the Draft's language, or a proper name, is never a Vocabulary gap.
+A word the learner wrote in another language because they did not know it in the Draft's language. It is an Error of the word-choice Pattern, and no other Card may depend on its gender or form. A loanword listed in a standard dictionary of the Draft's language, a proper name, or a foreign word the learner put in quotation marks (a deliberate quotation) is never a Vocabulary gap.
 _Avoid_: unknown word, English word
 
 **Target pattern**:

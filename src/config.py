@@ -30,8 +30,8 @@ class Settings(BaseSettings):
     SMTP_SECURITY: Literal["none", "starttls", "tls"] = "none"
     EMAILS_FROM_EMAIL: str = "noreply@satzwerk.local"
 
-    OPENAI_LLM_MODEL: str = "openai/gpt-6-luna"
-    CRITIC_LLM_MODEL: str = "openai/gpt-6-luna"
+    OPENAI_LLM_MODEL: str = "openai/gpt-6.1-terra"
+    CRITIC_LLM_MODEL: str = "openai/gpt-6.1-terra"
     LLM_REASONING_EFFORT: Literal["none", "low", "medium", "high"] = "low"
     AI_MAX_ITERATIONS: int = 3
     DRAFT_RETENTION_DAYS: int = 30

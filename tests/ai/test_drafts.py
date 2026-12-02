@@ -294,6 +294,30 @@ class TestRepairs:
         assert await ledger(db_session, verified_user) == {"KAS-PREP": 1}
 
     @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
+    async def test_a_revision_marks_the_cards_its_previous_submission_lacked(
+        self,
+        mock_analyze: AsyncMock,
+        client: AsyncClient,
+        verified_user: User,
+    ):
+        mock_analyze.side_effect = [
+            analysis(card("weil ich habe keine Zeit")),
+            analysis(card("ich habe keine Zeit"), card("x", PREP)),
+            analysis(card("x", PREP)),
+        ]
+        first = await self._create(client, verified_user)
+        assert [c["new_in_revision"] for c in first["cards"]] == [False]
+
+        revision = await self._revise(client, verified_user, first["draft_id"])
+        assert [(c["quote"], c["new_in_revision"]) for c in revision["cards"]] == [
+            ("ich habe keine Zeit", False),
+            ("x", True),
+        ]
+
+        again = await self._revise(client, verified_user, first["draft_id"])
+        assert [c["new_in_revision"] for c in again["cards"]] == [False]
+
+    @patch("src.ai.drafts.AIService.analyze_text", new_callable=AsyncMock)
     async def test_revealing_a_still_present_error_forfeits_nothing_until_fixed(
         self,
         mock_analyze: AsyncMock,

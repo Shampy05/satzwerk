@@ -214,6 +214,7 @@ class DraftService:
             raise DraftCompletedException()
 
         number = (await DraftService._latest_number(db, draft.id)) + 1
+        previous = await DraftService._submission_cards(db, draft.id, number - 1)
         cards = await DraftService._store_submission(db, draft, number, text, analysis)
 
         new_credits = await DraftService._compute_credits(db, draft.id, cards)
@@ -238,7 +239,7 @@ class DraftService:
             repairs_lost=sum(lost.values()),
             language=str(draft.language),
         )
-        return DraftService._result(draft, number, cards, analysis)
+        return DraftService._result(draft, number, cards, analysis, previous)
 
     @staticmethod
     async def reveal_correction(
@@ -362,6 +363,22 @@ class DraftService:
         return latest or 0
 
     @staticmethod
+    async def _submission_cards(
+        db: AsyncSession, draft_id: int, number: int
+    ) -> list[DraftCard]:
+        return list(
+            (
+                await db.scalars(
+                    select(DraftCard)
+                    .join(Submission, DraftCard.submission_id == Submission.id)
+                    .where(
+                        Submission.draft_id == draft_id, Submission.number == number
+                    )
+                )
+            ).all()
+        )
+
+    @staticmethod
     async def _store_submission(
         db: AsyncSession, draft: Draft, number: int, text: str, analysis: Analysis
     ) -> list[DraftCard]:
@@ -433,8 +450,14 @@ class DraftService:
 
     @staticmethod
     def _result(
-        draft: Draft, number: int, cards: list[DraftCard], analysis: Analysis
+        draft: Draft,
+        number: int,
+        cards: list[DraftCard],
+        analysis: Analysis,
+        previous: list[DraftCard] | None = None,
     ) -> SubmissionResult:
+        """`previous` is the prior Submission's Cards; None on a First submission."""
+        before = [(str(c.pattern_code), c.quote) for c in previous or []]
         return SubmissionResult(
             draft_id=draft.id,
             submission_number=number,
@@ -446,6 +469,11 @@ class DraftService:
                     quote=card.quote,
                     pattern_code=card.pattern_code,
                     explanation=card.explanation,
+                    new_in_revision=previous is not None
+                    and not any(
+                        same_error((str(card.pattern_code), card.quote), other)
+                        for other in before
+                    ),
                 )
                 for card in cards
             ],

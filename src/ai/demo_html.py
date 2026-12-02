@@ -654,6 +654,25 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       letter-spacing: .07em;
       text-transform: uppercase;
     }
+    .card-new-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border: 1px solid var(--ink-frame);
+      border-radius: var(--r-segment);
+      background: var(--margin-wash);
+      color: var(--bark-ink);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: .03em;
+      white-space: nowrap;
+    }
+    .card-new-note {
+      color: var(--lichen-grey);
+      font-size: 12px;
+      line-height: 1.5;
+    }
     .card-quote { color: var(--notebook-ink); font-family: var(--serif); font-size: 18px; font-weight: 400; line-height: 1.5; }
     .card-tool {
       padding: 4px 9px;
@@ -1606,6 +1625,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
     const revealing = new Set();
     let isRevision = false;
     let draftId = null;
+    let submittedText = '';
     let draftCompleted = false;
     let currentConfirmedHypotheses = [];
     let writingTask = null;
@@ -2116,6 +2136,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         revision: isRevision && draftId !== null ? {
           draftId,
           attemptNumber,
+          submittedText,
           cards: window._lastCards || [],
           confirmedHypotheses: currentConfirmedHypotheses
         } : null
@@ -2358,6 +2379,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         draftEpoch += 1;
         draftId = validRev.draftId;
         attemptNumber = validRev.attemptNumber;
+        submittedText = typeof validRev.submittedText === 'string' ? validRev.submittedText : '';
         isRevision = true;
         updateAttemptUI();
         const confirmed = Array.isArray(validRev.confirmedHypotheses) ? validRev.confirmedHypotheses : [];
@@ -2692,6 +2714,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       attemptNumber = 1;
       isRevision = false;
       draftId = null;
+      submittedText = '';
       currentConfirmedHypotheses = [];
       window._lastCards = [];
       clearDraftSpotlight();
@@ -3243,6 +3266,17 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       return confirmedBanner.classList.contains('hidden') ? '' : confirmedBanner.textContent;
     }
 
+    function markNewCards(cards, previousText) {
+      return cards.map(card => card.new_in_revision
+        ? { ...card, newKind: previousText && previousText.includes(card.quote) ? 'missed' : 'new' }
+        : card);
+    }
+
+    const NEW_CARD_LABELS = {
+      missed: ['Missed earlier', 'This was in your last Submission too. The last check missed it.'],
+      new: ['New in this Revision', "This wasn't in your last Submission. It may have come in with your edit."]
+    };
+
     function renderCards(cards, lang) {
       const resultsSection = document.getElementById('resultsSection');
       const cardsContainer = document.getElementById('cardsContainer');
@@ -3265,7 +3299,10 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         cardEl.innerHTML = `
           <div class="space-y-1">
             <div class="flex items-center justify-between gap-3">
-              <span class="card-sentence">Sentence ${card.sentence_index + 1}</span>
+              <div class="flex items-center gap-2 min-w-0 flex-wrap">
+                <span class="card-sentence">Sentence ${card.sentence_index + 1}</span>
+                ${NEW_CARD_LABELS[card.newKind] ? `<span class="card-new-badge">${NEW_CARD_LABELS[card.newKind][0]}</span>` : ''}
+              </div>
               <button
                 type="button"
                 onclick="focusCardQuote(${idx})"
@@ -3278,6 +3315,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
               &ldquo;<span class="error-underline learner-text" lang="${draftLang}">${escapeHtml(card.quote)}</span>&rdquo;
             </div>
             <p id="cardLocateNote-${idx}" class="hidden card-locate-note"></p>
+            ${NEW_CARD_LABELS[card.newKind] ? `<p class="card-new-note">${NEW_CARD_LABELS[card.newKind][1]}</p>` : ''}
           </div>
 
           <div id="rung3-${idx}" data-rung tabindex="-1" role="group" aria-label="Pattern" class="${rung3Open ? '' : 'hidden-rung '}rung-category">
@@ -3403,6 +3441,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
             attemptNumber = 1;
             isRevision = false;
             draftId = null;
+            submittedText = '';
             currentConfirmedHypotheses = [];
             window._lastCards = [];
             resultsSection.classList.add('hidden');
@@ -3446,6 +3485,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
           attemptNumber = 1;
           isRevision = false;
           draftId = null;
+          submittedText = '';
           draftCompleted = true;
           window._lastCards = [];
           updateAttemptUI();
@@ -3460,7 +3500,8 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
         isRevision = true;
         draftCompleted = false;
         updateAttemptUI();
-        renderCards(data.cards, lang);
+        renderCards(markNewCards(data.cards, submittedText), lang);
+        submittedText = text;
         updateExamplesVisibility();
         saveStudioState();
         scrollResultIntoView(resultsSection);

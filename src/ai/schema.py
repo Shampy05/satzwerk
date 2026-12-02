@@ -50,6 +50,10 @@ class CardFeedback(BaseModel):
     quote: str = Field(description="L2")
     pattern_code: PatternCode = Field(description="L3")
     explanation: str = Field(description="L4")
+    new_in_revision: bool = Field(
+        default=False,
+        description="No Card of the previous Submission points at this Error",
+    )
 
 
 class SubmissionResult(BaseModel):
