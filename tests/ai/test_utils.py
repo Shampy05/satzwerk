@@ -16,6 +16,7 @@ from src.ai.utils import (
     inside_quotation,
     leaked_words,
     locate_sentence,
+    moves_a_word,
     split_sentences,
     words,
 )
@@ -135,6 +136,49 @@ def test_a_change_of_case_checks_the_correction_case_sensitively(
     explanation: str, leaked: list[str]
 ):
     assert leaked_words("deutschland", "Deutschland", explanation) == leaked
+
+
+@pytest.mark.parametrize(
+    ("quote", "correction", "moved"),
+    [
+        ("geht ich zu ein Café", "gehe ich zu ein Café", False),
+        ("Dann ich nach Hause", "Dann gehe ich nach Hause", False),
+        ("Gestern ich habe gegessen", "Gestern habe ich gegessen", True),
+        ("weil ich bin müde", "weil ich müde bin", True),
+        ("weil ich gehen nach Haus", "weil ich nach Hause gehe", True),
+        ("ich habe gegesst Pizza", "ich habe Pizza gegessen", True),
+        ("geht ich zu ein Café", "ging ich zu einem Café", True),
+    ],
+)
+def test_moves_a_word(quote: str, correction: str, moved: bool):
+    assert moves_a_word(quote, correction) is moved
+
+
+_tokens = st.lists(st.sampled_from("abcdefgh"), max_size=4)
+
+
+@given(_tokens, _tokens, _tokens, st.lists(st.sampled_from("uvwxyz"), max_size=3))
+def test_rewriting_one_stretch_in_place_moves_nothing(
+    before: list[str], old: list[str], after: list[str], new: list[str]
+):
+    quote = " ".join(before + old + after)
+    correction = " ".join(before + new + after)
+    assert not moves_a_word(quote, correction)
+
+
+@given(
+    _tokens,
+    st.lists(st.sampled_from("abcdefgh"), min_size=1, max_size=4),
+    _tokens,
+)
+def test_moving_a_word_across_others_is_a_move(
+    before: list[str], crossed: list[str], after: list[str]
+):
+    mover = "z"
+    quote = " ".join(before + [mover] + crossed + after)
+    correction = " ".join(before + crossed + [mover] + after)
+    assert moves_a_word(quote, correction)
+    assert moves_a_word(correction, quote)
 
 
 def test_an_added_word_is_matched_as_a_whole_word():

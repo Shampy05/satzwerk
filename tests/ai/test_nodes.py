@@ -6,8 +6,8 @@ from src.ai.nodes import (
     deterministic_evaluator,
     generator,
     semantic_evaluator,
-    without_false_positives,
     without_quoted_gaps,
+    without_rejected_cards,
 )
 from src.ai.schema import (
     Analysis,
@@ -343,6 +343,41 @@ def test_evaluator_accepts_another_error_that_keeps_the_gap_word():
     assert deterministic_evaluator(_german(cards))["is_valid"] is True
 
 
+CAFE = "Letztes Wochenende geht ich zu ein Café in Berlin."
+
+
+def test_a_word_order_card_that_moves_nothing_is_rejected(monkeypatch):
+    counter = _RecordingCounter()
+    monkeypatch.setattr("src.ai.nodes.evaluator_rejections", counter)
+    card = _card("geht ich zu ein Café", PatternCode.WO_V2, "gehe ich zu ein Café")
+    state = _state(CAFE, [card], [])
+    state["language"] = Language.DE
+
+    result = deterministic_evaluator(state)
+
+    assert result["is_valid"] is False
+    assert [(c.card, c.check) for c in result["critiques"]] == [(1, "order")]
+    assert "moves no word" in _messages(result)
+    assert [attrs["check"] for _, attrs in counter.calls] == ["order"]
+
+
+@pytest.mark.parametrize(
+    ("quote", "code", "correction"),
+    [
+        ("geht ich", PatternCode.V_KONJ, "gehe ich"),
+        ("Wochenende geht ich", PatternCode.WO_V2, "Wochenende ich geht"),
+        ("ich zu", PatternCode.WO_SEP, "ich zu an"),
+    ],
+)
+def test_the_order_check_passes_moves_and_other_codes(
+    quote: str, code: PatternCode, correction: str
+):
+    state = _state(CAFE, [_card(quote, code, correction)], [])
+    state["language"] = Language.DE
+
+    assert deterministic_evaluator(state)["is_valid"] is True
+
+
 def test_a_french_article_correction_may_say_article():
     card = Card(
         quote="la livre",
@@ -409,17 +444,25 @@ def test_only_specific_critic_objections_are_kept():
     assert "'un pomme'" in kept[1].message
 
 
-def test_a_degraded_analysis_drops_only_false_positives():
-    other = _card("la marché", PatternCode.FR_GEN, "le marché")
-    analysis = Analysis(cards=[_A_LE, other], confirmed_hypotheses=["x"])
+def test_a_degraded_analysis_drops_false_positives_and_wrong_codes():
+    cards = [
+        _card("la marché", PatternCode.FR_GEN, "le marché"),
+        _card("je mange", PatternCode.FR_CONJ, "je mangeais"),
+        _card("un pomme", PatternCode.FR_GEN, "une pomme"),
+        _card("il a allé", PatternCode.FR_AUX, "il est allé"),
+        _A_LE,
+    ]
+    analysis = Analysis(cards=cards, confirmed_hypotheses=["x"])
     critiques = [
-        Critique(1, "semantic.code", "wrong code"),
-        Critique(2, "semantic.false_positive", "this is correct"),
+        Critique(1, "semantic.false_positive", "this is correct"),
+        Critique(2, "semantic.code", "this is tense, not conjugation"),
+        Critique(3, "semantic.explanation", "the mechanism is wrong"),
+        Critique(4, "semantic.gap", "depends on a gap"),
     ]
 
-    served = without_false_positives(analysis, critiques)
+    served = without_rejected_cards(analysis, critiques)
 
-    assert served.cards == [_A_LE]
+    assert served.cards == cards[2:]
     assert served.confirmed_hypotheses == ["x"]
 
 

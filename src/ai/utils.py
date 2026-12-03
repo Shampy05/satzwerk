@@ -86,6 +86,34 @@ def leaked_words(quote: str, correction: str, explanation: str) -> list[str]:
     return []
 
 
+def moves_a_word(quote: str, correction: str) -> bool:
+    """Whether the Correction moves a word of the quote to another place.
+
+    The words both share at either end are set aside, and what is left of each
+    is the stretch that changed. A word in both stretches has moved, even if it
+    also changed form nearby (*weil ich gehen nach Hause* → *weil ich nach
+    Hause gehe*). A Correction that only rewrites words where they stand
+    (*geht ich* → *gehe ich*), or only adds or drops words, moves nothing. Two
+    separate rewrites with an unchanged word between them also count as a
+    move, so the `order` Check errs toward letting a Card through.
+    """
+    quote_words = words(quote)
+    correction_words = words(correction)
+    shortest = min(len(quote_words), len(correction_words))
+    prefix = 0
+    while prefix < shortest and quote_words[prefix] == correction_words[prefix]:
+        prefix += 1
+    suffix = 0
+    while (
+        suffix < shortest - prefix
+        and quote_words[-1 - suffix] == correction_words[-1 - suffix]
+    ):
+        suffix += 1
+    removed = quote_words[prefix : len(quote_words) - suffix]
+    added = correction_words[prefix : len(correction_words) - suffix]
+    return not set(removed).isdisjoint(added)
+
+
 def _contains_phrase(haystack: list[str], phrase: list[str]) -> bool:
     n = len(phrase)
     return any(haystack[i : i + n] == phrase for i in range(len(haystack) - n + 1))

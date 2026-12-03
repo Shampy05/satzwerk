@@ -16,7 +16,7 @@ from opentelemetry import metrics
 meter = metrics.get_meter("satzwerk")
 
 DeterministicCheck = Literal[
-    "verbatim", "leak", "noop", "language", "hypothesis", "coverage", "gap"
+    "verbatim", "leak", "noop", "language", "order", "hypothesis", "coverage", "gap"
 ]
 SemanticCheck = Literal[
     "semantic.code",

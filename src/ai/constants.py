@@ -1,7 +1,7 @@
 from enum import StrEnum
 from typing import TypedDict
 
-ANALYZER_VERSION = 5
+ANALYZER_VERSION = 6
 
 
 class Language(StrEnum):
@@ -74,6 +74,15 @@ WORD_CHOICE_CODE: dict[Language, PatternCode] = {
     Language.DE: PatternCode.WORTW,
     Language.FR: PatternCode.FR_LEX,
 }
+
+PLACEMENT_CODES: frozenset[PatternCode] = frozenset(
+    {
+        PatternCode.WO_V2,
+        PatternCode.WO_VF,
+        PatternCode.WO_KLAM,
+        PatternCode.WO_TMP,
+    }
+)
 
 
 class TaskLength(StrEnum):

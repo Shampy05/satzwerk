@@ -2,7 +2,7 @@ from typing import cast
 
 import structlog
 
-from src.ai.constants import TAXONOMY, WORD_CHOICE_CODE, Language
+from src.ai.constants import PLACEMENT_CODES, TAXONOMY, WORD_CHOICE_CODE, Language
 from src.ai.llm import structured_critic_llm, structured_generator_llm
 from src.ai.metrics import evaluator_rejections
 from src.ai.prompts import build_critic_messages, build_generator_messages
@@ -12,6 +12,7 @@ from src.ai.utils import (
     hypothesis_marker_spans,
     inside_quotation,
     leaked_words,
+    moves_a_word,
     quote_spans,
 )
 from src.observability import tracer
@@ -87,6 +88,24 @@ def deterministic_evaluator(state: State):
                         f"The correction '{card.correction}' is identical to the "
                         "quote. If there is an error, the correction must differ "
                         "from the quote.",
+                    )
+                )
+
+            if card.pattern_code in PLACEMENT_CODES and not moves_a_word(
+                card.quote, card.correction
+            ):
+                critiques.append(
+                    Critique(
+                        i,
+                        "order",
+                        f"Pattern code '{card.pattern_code}' is for a word in the "
+                        f"wrong place, but the correction '{card.correction}' "
+                        f"moves no word of the quote '{card.quote}': it only "
+                        "changes or adds words where they stand. Choose the code "
+                        "for what the correction changes (a verb ending that "
+                        "doesn't match its subject is `V-KONJ`). If a word "
+                        "really is out of place, quote enough of the clause to "
+                        "show it moving.",
                     )
                 )
 
@@ -265,7 +284,7 @@ async def semantic_evaluator(state: State):
         return {
             "is_valid": False,
             "critiques": critiques,
-            "fallback": without_false_positives(analysis, critiques),
+            "fallback": without_rejected_cards(analysis, critiques),
         }
 
 
@@ -321,11 +340,18 @@ def without_quoted_gaps(draft: str, analysis: Analysis, language: Language) -> A
     )
 
 
-def without_false_positives(analysis: Analysis, critiques: list[Critique]) -> Analysis:
-    """The analysis a Degraded analysis serves: Cards the critic called valid text dropped."""
-    dropped = {
-        c.card for c in critiques if c.check == "semantic.false_positive" and c.card
-    }
+_UNSERVABLE_CHECKS = frozenset({"semantic.false_positive", "semantic.code"})
+
+
+def without_rejected_cards(analysis: Analysis, critiques: list[Critique]) -> Analysis:
+    """The analysis a Degraded analysis serves (ADR 0008).
+
+    Cards the critic called valid text, or filed under the wrong code, are
+    dropped: served, they would teach that correct text is wrong, or the wrong
+    mechanism, and count in the Error Ledger under a code the learner didn't
+    get wrong.
+    """
+    dropped = {c.card for c in critiques if c.check in _UNSERVABLE_CHECKS and c.card}
     return Analysis(
         cards=[c for i, c in enumerate(analysis.cards, start=1) if i not in dropped],
         confirmed_hypotheses=list(analysis.confirmed_hypotheses),
