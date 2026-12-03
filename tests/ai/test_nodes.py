@@ -416,9 +416,15 @@ def test_a_card_that_overlaps_a_hypothesis_covers_it():
 
 
 def _critique(
-    rule: CriticRule, card: int | None, quote: str = "", message: str = "m"
+    rule: CriticRule,
+    card: int | None,
+    quote: str = "",
+    message: str = "m",
+    pattern_code: PatternCode | None = None,
 ) -> SemanticCritique:
-    return SemanticCritique(card=card, quote=quote, message=message, rule=rule)
+    return SemanticCritique(
+        card=card, quote=quote, message=message, rule=rule, pattern_code=pattern_code
+    )
 
 
 def test_only_specific_critic_objections_are_kept():
@@ -426,7 +432,7 @@ def test_only_specific_critic_objections_are_kept():
     analysis = Analysis(cards=[_A_LE], confirmed_hypotheses=[])
     evaluation = SemanticEvaluation(
         critiques=[
-            _critique(CriticRule.CODE, 1),
+            _critique(CriticRule.CODE, 1, pattern_code=PatternCode.FR_ART),
             _critique(CriticRule.EXPLANATION, 2),
             _critique(CriticRule.FALSE_POSITIVE, None),
             _critique(CriticRule.MISSED_ERROR, None, "un  pomme"),
@@ -435,13 +441,45 @@ def test_only_specific_critic_objections_are_kept():
         ]
     )
 
-    kept = admissible_critiques(draft, analysis, evaluation)
+    kept = admissible_critiques(draft, analysis, evaluation, Language.FR)
 
     assert [(c.card, c.check) for c in kept] == [
         (1, "semantic.code"),
         (None, "semantic.missed_error"),
     ]
+    assert "The right code is `FR-ART`." in kept[0].message
     assert "'un pomme'" in kept[1].message
+
+
+REPAIRS = "Ich hat deine Email über den Repariern bekommt."
+
+
+@pytest.mark.parametrize(
+    "right",
+    [None, PatternCode.V_TEMP, PatternCode.FR_CONJ],
+    ids=["no code", "the card's own code", "the other language's code"],
+)
+def test_a_code_objection_must_name_another_code_of_the_draft_language(
+    right: PatternCode | None,
+):
+    card = _card(
+        "hat deine Email über den Repariern bekommt",
+        PatternCode.V_TEMP,
+        "habe deine E-Mail über die Reparaturen bekommen",
+    )
+    analysis = Analysis(cards=[card], confirmed_hypotheses=[])
+    evaluation = SemanticEvaluation(
+        critiques=[
+            _critique(
+                CriticRule.CODE,
+                1,
+                message="It should be V-TEMP, which matches the error.",
+                pattern_code=right,
+            )
+        ]
+    )
+
+    assert admissible_critiques(REPAIRS, analysis, evaluation, Language.DE) == []
 
 
 def test_a_degraded_analysis_drops_false_positives_and_wrong_codes():
@@ -545,7 +583,7 @@ def test_a_missed_error_inside_a_quotation_is_ignored():
         critiques=[_critique(CriticRule.MISSED_ERROR, None, "flat whites")]
     )
 
-    assert admissible_critiques(COMMUTE, analysis, evaluation) == []
+    assert admissible_critiques(COMMUTE, analysis, evaluation, Language.FR) == []
 
 
 class _FakeGenerator:

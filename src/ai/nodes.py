@@ -258,7 +258,9 @@ async def semantic_evaluator(state: State):
         evaluation: SemanticEvaluation = cast(
             SemanticEvaluation, await structured_critic_llm.ainvoke(messages)
         )
-        critiques = admissible_critiques(state["draft"], analysis, evaluation)
+        critiques = admissible_critiques(
+            state["draft"], analysis, evaluation, language
+        )
 
         span.set_attribute("ai.iteration", state["iterations"])
         span.set_attribute("ai.is_valid", not critiques)
@@ -289,14 +291,20 @@ async def semantic_evaluator(state: State):
 
 
 def admissible_critiques(
-    draft: str, analysis: Analysis, evaluation: SemanticEvaluation
+    draft: str,
+    analysis: Analysis,
+    evaluation: SemanticEvaluation,
+    language: Language,
 ) -> list[Critique]:
     """The critic's objections that are specific enough to act on.
 
     Precision wins over recall: a missed Error counts only when its quote is
     verbatim in the draft, no Card already covers it and it isn't inside a
     quotation (L39), and a Card-level objection only when it names a Card
-    that exists.
+    that exists. A `code` objection also has to name a different code of the
+    draft's language: the critic often says a code is wrong while naming the
+    one the Card already has, and a `code` objection drops the Card from a
+    Degraded analysis.
     """
     card_spans = [
         span for card in analysis.cards for span in quote_spans(draft, card.quote)
@@ -318,7 +326,17 @@ def admissible_critiques(
             continue
         if item.card is None or not 1 <= item.card <= len(analysis.cards):
             continue
-        critiques.append(Critique(item.card, check, item.message))
+        message = item.message
+        if item.rule is CriticRule.CODE:
+            right = item.pattern_code
+            if (
+                right is None
+                or right == analysis.cards[item.card - 1].pattern_code
+                or TAXONOMY[right]["language"] != language
+            ):
+                continue
+            message = f"{message} The right code is `{right}`."
+        critiques.append(Critique(item.card, check, message))
     return critiques
 
 

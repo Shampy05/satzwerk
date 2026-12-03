@@ -55,6 +55,7 @@ def _false_positive(card: int) -> SemanticEvaluation:
                 quote="la marché",
                 message="Correct as written.",
                 rule=CriticRule.FALSE_POSITIVE,
+                pattern_code=None,
             )
         ]
     )

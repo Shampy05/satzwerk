@@ -91,6 +91,10 @@ class SemanticCritique(BaseModel):
         description="What is wrong and why; for a missed error, also the pattern code"
     )
     rule: CriticRule = Field(description="The rule this critique is about")
+    pattern_code: PatternCode | None = Field(
+        description="For a `code` critique, the right code from the taxonomy, which "
+        "must differ from the card's code; null for every other rule"
+    )
 
 
 class SemanticEvaluation(BaseModel):
