@@ -4,9 +4,11 @@ description: A tactile retro writing workbook for German and French, where feedb
 colors:
   fir-ink: "#1e425e"
   fir-ink-deep: "#132d42"
+  on-fir-ink: "#faf5e8"
   notebook-ink: "#1c1915"
   bark-ink: "#3c352d"
   lichen-grey: "#5d5347"
+  placeholder-ink: "#8c806f"
   page-white: "#faf5e8"
   margin-wash: "#efe6d3"
   sage-paper: "#e6dcc6"
@@ -14,7 +16,10 @@ colors:
   rule-line: "#cec0a5"
   stem-border: "#2a241e"
   ink-frame: "#1c1915"
+  key-shadow: "#1c1915"
   paper-shadow: "#c2b396"
+  brand-bg: "#1c1915"
+  brand-fg: "#faf5e8"
   focus-moss: "#2b6ea3"
   error-rose: "#c4272c"
   hint-amber-wash: "#fcf1cc"
@@ -26,6 +31,36 @@ colors:
   alert-wash: "#f8e3de"
   alert-edge: "#b34637"
   alert-ink: "#791e13"
+colorsDark:
+  fir-ink: "#7bb3db"
+  fir-ink-deep: "#98c7e8"
+  on-fir-ink: "#13110e"
+  notebook-ink: "#efe7d6"
+  bark-ink: "#cdc2ae"
+  lichen-grey: "#a69a85"
+  placeholder-ink: "#7c7160"
+  page-white: "#1e1b17"
+  margin-wash: "#27231d"
+  sage-paper: "#141210"
+  leaf-wash: "#322c24"
+  rule-line: "#433b31"
+  stem-border: "#6b5f4e"
+  ink-frame: "#6b5f4e"
+  key-shadow: "#090807"
+  paper-shadow: "#0b0a08"
+  brand-bg: "#efe7d6"
+  brand-fg: "#1b1814"
+  focus-moss: "#9ed0f2"
+  error-rose: "#ef6b68"
+  hint-amber-wash: "#2b2313"
+  hint-amber-edge: "#9a7324"
+  hint-amber-ink: "#f0c46c"
+  answer-green-wash: "#16281d"
+  answer-green-edge: "#4a8f62"
+  answer-green-ink: "#88d4a0"
+  alert-wash: "#301815"
+  alert-edge: "#b85344"
+  alert-ink: "#f4a397"
 typography:
   display:
     fontFamily: "Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif"
@@ -77,7 +112,7 @@ spacing:
 components:
   button-primary:
     backgroundColor: "{colors.fir-ink}"
-    textColor: "{colors.page-white}"
+    textColor: "{colors.on-fir-ink}"
     typography: "{typography.code}"
     rounded: "{rounded.control}"
     padding: "0 16px"
@@ -102,7 +137,7 @@ components:
     backgroundColor: "{colors.page-white}"
   segment-selected:
     backgroundColor: "{colors.fir-ink}"
-    textColor: "{colors.page-white}"
+    textColor: "{colors.on-fir-ink}"
     rounded: "{rounded.segment}"
   sheet-writing:
     backgroundColor: "{colors.page-white}"
@@ -162,24 +197,27 @@ Depth is mechanical and crisp: stacked paper sheets and solid offset ink shadows
 Every color below is a CSS custom property on `:root` in `src/ai/demo_html.py` (`--fir-ink`, `--lichen-grey`, …), and `web/tailwind.config.js` exposes the same names as Tailwind colors (`text-lichen-grey`, `border-rule-line`).
 
 ### Primary
-- **Prussian Ink** (`fir-ink`, `#1e425e`): the learner's own actions and selected states. Used for Check Writing, sign-in submit, selected segment fills, the text caret, links, word-bank spine accents, and Streak counter squares. Its hover state is **Prussian Ink Deep** (`fir-ink-deep`, `#132d42`).
+- **Prussian Ink** (`fir-ink`, `#1e425e` light / `#7bb3db` dark): the learner's own actions and selected states. Used for Check Writing, sign-in submit, selected segment fills, the text caret, links, word-bank spine accents, and Streak counter squares. Its hover state is **Prussian Ink Deep** (`fir-ink-deep`, `#132d42` light / `#98c7e8` dark), and text drawn on top of it uses **On Fir Ink** (`on-fir-ink`, `#faf5e8` light / `#13110e` dark).
 
 ### Neutral
-- **Carbon Ink** (`notebook-ink` / `ink-frame`, `#1c1915`): primary text, Draft ink, structural borders, and crisp button shadows.
-- **Walnut Ink** (`bark-ink`, `#3c352d`): strong secondary text, form labels, and unselected control text.
-- **Aged Graphite** (`lichen-grey`, `#5d5347`): secondary text, metadata, glosses, and uppercase section labels. Passes WCAG AA on every surface (6.9:1 on cream paper, 6.1:1 on ledger wash, 5.4:1 on desk paper).
-- **Archival Cream** (`page-white`, `#faf5e8`): the writing sheet, auth card, feedback Cards, popovers, and Word bank index slips.
-- **Ledger Wash** (`margin-wash`, `#efe6d3`): header, task, and footer bands of the sheet, and resting form fields.
-- **Manila Desk** (`sage-paper`, `#e6dcc6`): page canvas behind everything, paired with a faint 20px dot grid and a 4px carbon-ink top rule.
-- **Parchment Hover** (`leaf-wash`, `#e1d4ba`): hover and active fill for quiet controls.
-- **Rule Line** (`rule-line`, `#cec0a5`) and **Paper Shadow** (`paper-shadow`, `#c2b396`): interior dashed/hairline dividers and resting slip shadows.
-- **Focus Cobalt** (`focus-moss`, `#2b6ea3`): 3px focus outline offset by 2px, meeting contrast on every surface including amber and green ladder panels.
+- **Carbon / Cream Ink** (`notebook-ink`, `#1c1915` light / `#efe7d6` dark): primary text and Draft ink.
+- **Walnut Ink** (`bark-ink`, `#3c352d` light / `#cdc2ae` dark): strong secondary text, form labels, and unselected control text.
+- **Aged Graphite** (`lichen-grey`, `#5d5347` light / `#a69a85` dark): secondary text, metadata, glosses, and uppercase section labels. Passes WCAG AA on every surface in both themes (light: 6.9:1 on cream paper, 6.1:1 on ledger wash, 5.4:1 on desk paper; dark: 6.1:1 on charcoal paper, 5.3:1 on umber wash, 6.9:1 on espresso desk).
+- **Archival Cream / Charcoal Stock** (`page-white`, `#faf5e8` light / `#1e1b17` dark): the writing sheet, auth card, feedback Cards, popovers, and Word bank index slips.
+- **Ledger Wash** (`margin-wash`, `#efe6d3` light / `#27231d` dark): header, task, and footer bands of the sheet, and resting form fields.
+- **Manila / Night Desk** (`sage-paper`, `#e6dcc6` light / `#141210` dark): page canvas behind everything, paired with a faint 20px dot grid (`--desk-dot`) and a 4px top rule.
+- **Parchment Hover** (`leaf-wash`, `#e1d4ba` light / `#322c24` dark): hover and active fill for quiet controls.
+- **Structural Frame & Shadows** (`ink-frame` `#1c1915` / `#6b5f4e`, `key-shadow` `#1c1915` / `#090807`, `rule-line` `#cec0a5` / `#433b31`, `paper-shadow` `#c2b396` / `#0b0a08`): crisp outer ink borders, interior dashed dividers, and zero-blur offset shadows.
+- **Focus Cobalt** (`focus-moss`, `#2b6ea3` light / `#9ed0f2` dark): 3px focus outline offset by 2px, meeting contrast on every surface including amber and green ladder panels.
 
 ### Ladder (feedback semantics)
-- **Proofreader Red** (`error-rose`, `#c4272c`): only the wavy underline under an L2 quote.
+- **Proofreader Red** (`error-rose`, `#c4272c` light / `#ef6b68` dark): only the wavy underline under an L2 quote.
 - **Ochre Highlight** (`hint-amber-wash`, `hint-amber-edge`, `hint-amber-ink`): L4 Explanation panel, Revision banner, and Revision *n* badge.
-- **Stamp Green** (`answer-green-wash`, `answer-green-edge`, `answer-green-ink`): L5 Correction panel, Confirmed hypothesis tags, and Completed-Draft notice.
+- **Stamp Green** (`answer-green-wash`, `answer-green-edge`, `answer-green-ink`): L5 Correction panel, Confirmed hypothesis tags, Stabilizing ledger badges, and Completed-Draft notice.
 - **Brick Rust** (`alert-wash`, `alert-edge`, `alert-ink`): form and request errors, kept distinct from Proofreader Red.
+
+### Theme Toggle ("Press Desk" / "Night Desk")
+Dark mode is toggled via `:root[data-theme="dark"]` (`color-scheme: dark`), persisted in `localStorage` under `satzwerk.theme` (falling back to `prefers-color-scheme: dark` when unset), and applied by a small pre-paint script in `<head>` to avoid flashes. The tactile square toggle button (`#themeToggleBtn` in the studio masthead, `#authThemeToggleBtn` on auth screens) swaps between moon and sun icons in pure CSS. The password-reset page (`src/auth/reset_page.py`) reads the same `satzwerk.theme` preference.
 
 ### Named Rules
 **The One Ink Rule.** Prussian Ink is the only color for things the learner does. Nothing the system says (a verdict, a notice, or a Card) is ever Prussian Ink.
@@ -214,9 +252,9 @@ At `640px` and below, or on any coarse pointer, interactive studio controls grow
 
 Depth comes from stacked archival paper and mechanical offset shadows with zero blur:
 - **Stacked folio** (`box-shadow: 5px 5px 0 0 var(--margin-wash), 5px 5px 0 2px var(--ink-frame)`): writing sheet and auth card.
-- **Popover / Drawer / Dialog** (`box-shadow: 4px 4px 0 0 var(--ink-frame)` or `5px 5px 0 0 var(--ink-frame)`): popovers, Error Ledger drawer, confirm dialog.
+- **Popover / Drawer / Dialog** (`box-shadow: 4px 4px 0 0 var(--key-shadow)` or `5px 5px 0 0 var(--key-shadow)`): popovers, Error Ledger drawer, confirm dialog.
 - **Feedback slip / Notice** (`box-shadow: 3px 3px 0 0 var(--paper-shadow)`): feedback Cards and notices, paired with a 4px solid left spine.
-- **Mechanical key** (`box-shadow: 2px 2px 0 0 var(--ink-frame)`, `3px 3px 0 0 var(--ink-frame)` on primaries): buttons depress cleanly on `:active` by translating `(2px, 2px)`.
+- **Mechanical key** (`box-shadow: 2px 2px 0 0 var(--key-shadow)`, `3px 3px 0 0 var(--key-shadow)` on primaries): buttons depress cleanly on `:active` by translating `(2px, 2px)`.
 
 ## Components
 

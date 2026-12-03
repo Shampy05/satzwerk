@@ -198,3 +198,81 @@ def test_mobile_layout_consolidates_chrome_and_scopes_quote_lookup():
         "#draftInput { resize: none;",
     ):
         assert expected in DEMO_HTML, expected
+
+
+def test_dark_mode_toggle_and_tokens():
+    for expected in (
+        ':root[data-theme="dark"]',
+        "color-scheme: dark;",
+        "--on-fir-ink:",
+        "--key-shadow:",
+        'id="themeToggleBtn"',
+        'id="authThemeToggleBtn"',
+        'onclick="toggleTheme()"',
+        "THEME_KEY = 'satzwerk.theme'",
+        "document.documentElement.dataset.theme",
+    ):
+        assert expected in DEMO_HTML, expected
+
+
+def test_writing_and_revision_ergonomics_controls():
+    for expected in (
+        'id="editorTools"',
+        'id="diacriticShiftBtn"',
+        'id="diacriticKeys"',
+        'id="hypothesisBtn"',
+        'onclick="toggleDiacriticShift()"',
+        'onclick="wrapHypothesisSelection()"',
+        "renderDiacriticKeys(",
+        "syncCardEditedStates()",
+        "Edited · check Revision",
+        "formatCardCountSummary(",
+        "resolved since First submission",
+    ):
+        assert expected in DEMO_HTML, expected
+
+
+def test_retro_craft_favicon_margin_rule_and_password_toggles():
+    for expected in (
+        'rel="icon" type="image/svg+xml" href="data:image/svg+xml,',
+        "--margin-rule:",
+        ".sheet-editor::before",
+        'class="password-toggle"',
+        "togglePasswordVisibility('signinPassword', this)",
+        "togglePasswordVisibility('registerPassword', this)",
+        "resetPasswordVisibility()",
+    ):
+        assert expected in DEMO_HTML, expected
+
+
+def test_pedagogical_clarity_ladder_empty_state_and_ledger_popover():
+    for expected in (
+        "const LADDER_STEPS =",
+        "renderCardLadderHtml(idx, effectiveRung)",
+        "updateCardLadder(cardIdx, rungNumber)",
+        'aria-label="Feedback Ladder"',
+        'id="emptyStateGuide"',
+        "Generate a targeted Writing Task above, or write freely here.",
+        "updateEmptyStateGuide()",
+        'id="accountPicker"',
+        'onkeydown="handleLedgerDrawerKeydown(event)"',
+        'id="ledgerWindowMeta"',
+        "Active Weaknesses",
+        "ledger-pattern",
+        "ledger-cefr",
+    ):
+        assert expected in DEMO_HTML, expected
+
+
+def test_accessibility_focus_rings_reduced_motion_and_popover_dismissal():
+    assert "outline: 2px solid var(--fir-ink)" not in DEMO_HTML
+    for expected in (
+        "select:focus-visible",
+        "outline: 3px solid var(--focus-moss);",
+        "@media (prefers-reduced-motion: reduce)",
+        ".animate-spin, .animate-pulse { animation: none !important; }",
+        'id="levelPicker" class="level-picker" onkeydown="handleLevelPopoverKeydown(event)"',
+        'id="streakPicker" class="streak-picker hidden" onkeydown="handleStreakPopoverKeydown(event)"',
+        'id="accountPicker" class="account-picker" onkeydown="handleLedgerDrawerKeydown(event)"',
+    ):
+        assert expected in DEMO_HTML, expected
