@@ -152,3 +152,16 @@ def count_words(text: str) -> int:
     depends on this definition: changing it needs an Analyzer version bump.
     """
     return sum(1 for token in text.split() if _HAS_LETTER_OR_DIGIT.search(token))
+
+
+def same_error(a: tuple[str, str], b: tuple[str, str]) -> bool:
+    """Whether two (pattern code, quote) Cards point at the same Error.
+
+    The LLM often quotes one Error with a different span in consecutive
+    Submissions ("weil ich habe keine Zeit", then "ich habe keine Zeit"), so
+    one quote containing the other counts as the same Error. It is still an
+    exact substring check, with no fuzzy matching.
+    """
+    (code_a, quote_a), (code_b, quote_b) = a, b
+    quote_a, quote_b = quote_a.strip(), quote_b.strip()
+    return code_a == code_b and (quote_a in quote_b or quote_b in quote_a)

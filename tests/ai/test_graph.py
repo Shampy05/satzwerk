@@ -28,10 +28,10 @@ LA_MARCHE = Card(
     correction="le marché",
 )
 LEAKY = Card(
-    quote="à le",
-    pattern_code=PatternCode.FR_PREP,
-    explanation="Write au here.",
-    correction="au",
+    quote="grand",
+    pattern_code=PatternCode.FR_ADJ,
+    explanation="Write grande here.",
+    correction="grande",
 )
 
 
@@ -114,3 +114,30 @@ async def test_the_last_exact_valid_result_survives_a_later_exact_failure(fakes)
     assert final["is_valid"] is False
     assert final["iterations"] == 3
     assert final["fallback"] == Analysis(cards=[A_LE], confirmed_hypotheses=[])
+
+
+@pytest.mark.asyncio
+async def test_a_retry_that_returns_only_the_fixed_card_keeps_the_others(fakes):
+    fixed = LA_MARCHE.model_copy(update={"explanation": "Marché is masculine."})
+    generator = _Scripted(
+        Analysis(cards=[A_LE, LA_MARCHE], confirmed_hypotheses=[]),
+        Analysis(cards=[fixed], confirmed_hypotheses=[]),
+    )
+    explanation = SemanticEvaluation(
+        critiques=[
+            SemanticCritique(
+                card=2,
+                quote="la marché",
+                message="The mechanism is wrong.",
+                rule=CriticRule.EXPLANATION,
+                pattern_code=None,
+            )
+        ]
+    )
+    critic = _Scripted(explanation, SemanticEvaluation(critiques=[]))
+    fakes(generator, critic)
+
+    final = await graph.ainvoke(_start())
+
+    assert final["is_valid"] is True
+    assert final["analysis"].cards == [A_LE, fixed]

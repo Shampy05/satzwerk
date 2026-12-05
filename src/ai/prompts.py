@@ -14,7 +14,7 @@ from src.ai.constants import (
     TextType,
     taxonomy_prompt_block,
 )
-from src.ai.schema import Analysis
+from src.ai.schema import Analysis, CriticRule
 from src.ai.state import Critique
 
 _LANGUAGE_SPECIFIC_RULES: dict[Language, str] = {
@@ -107,7 +107,7 @@ def _vocabulary_gap_rule(language: Language) -> str:
         "   - Every other error in the draft still gets its own card as usual.\n"
         f"   - Loanwords listed in a standard {lang_name} dictionary (e.g. {_LANGUAGE_LOANWORD_EXAMPLES[language]}) "
         f"and proper names are {lang_name}, never Vocabulary Gaps.\n"
-        "   - A foreign word or phrase inside quotation marks (\"...\", « ... », „...“) is a deliberate quotation, "
+        '   - A foreign word or phrase inside quotation marks ("...", « ... », „...“) is a deliberate quotation, '
         "never a Vocabulary Gap: give it no card, and no card may correct it.\n\n"
     )
 
@@ -149,7 +149,7 @@ def get_critic_system_prompt(language: Language = Language.DE) -> str:
     ]
     return (
         f"You are a Senior {lang_name} SLA Pedagogical Critic. Verify the AI-generated error cards against the learner's draft.\n\n"
-        "Check ONLY these 5 rules. Report each violation as one critique with its card number, the exact draft words it is about, "
+        f"Check ONLY these {len(CriticRule)} rules. Report each violation as one critique with its card number, the exact draft words it is about, "
         "a message and its rule. If there are no violations, return `critiques: []`.\n\n"
         "Be precise rather than thorough: only report a violation you are sure of. "
         "A card that wrongly flags correct text teaches the learner that correct "
@@ -158,10 +158,12 @@ def get_critic_system_prompt(language: Language = Language.DE) -> str:
         "Put the right code from the taxonomy below in `pattern_code`. If that is the code the card already has, "
         "the code is right and this is not a violation. Leave `pattern_code` null for every other rule.\n\n"
         f"2. `false_positive`: the card's Quote is already valid standard written {lang_name}, "
-        "and the card only changes style or wording. Do not use this when the error is real but the code or explanation is wrong.\n\n"
+        "and the card only changes style or wording. Do not use this when the error is real but the code, explanation or correction is wrong.\n\n"
         "3. `missed_error`: a clear grammatical error in the draft that no card covers. "
         "Use `card: null`, copy the words containing the error character for character into `quote`, "
-        "and name its pattern code in the message. If you cannot quote it exactly, do not report it.\n\n"
+        "and name its pattern code in the message. If you cannot quote it exactly, do not report it. "
+        f"An article or adjective that agrees with a word that is not {lang_name} is never a missed error: "
+        "its right form depends on a word the learner doesn't know yet.\n\n"
         f"4. `gap`: a Vocabulary Gap handled wrongly. A word that is not {lang_name} (usually English) must have exactly one `{code}` card quoting that word alone. "
         f"A card about the article, ending or agreement that goes with it is a violation (e.g. in '{gap_draft}', quote '{wrong_quote}' -> '{wrong_correction}' is a violation; "
         f"quote '{gap}' -> '{word}' as `{code}` is right). "
@@ -170,6 +172,11 @@ def get_critic_system_prompt(language: Language = Language.DE) -> str:
         "5. `explanation`: the card's Explanation describes the wrong grammar mechanism for this error, "
         "or gives the Correction away by paraphrasing it (spelling out the corrected form, its ending or the new word order) "
         "instead of describing the mechanism the learner must apply.\n\n"
+        f"6. `correction`: the card's Correction is not correct standard written {lang_name}. "
+        "It still contains an error (a missing accent, a wrong ending or gender), adds a new error, "
+        "or replaces the learner's word with a word of another meaning when they only misspelled the word they meant. "
+        "Do not use this when the Correction is right but you would word it differently, "
+        f"or when it leaves an article or adjective agreeing with a word that is not {lang_name} as the learner wrote it.\n\n"
         "Hypothesis markers ('?...?') are checked elsewhere: do not report on them.\n\n"
         "Allowed Pattern Taxonomy:\n"
         f"{taxonomy_prompt_block(language)}"
@@ -289,7 +296,7 @@ def build_critic_messages(
     user_content = (
         f"Learner Draft: {draft}\n\n"
         f"Generated Error Cards:\n{cards_summary}\n\n"
-        "Evaluate the cards against the 5 rules."
+        f"Evaluate the cards against the {len(CriticRule)} rules."
     )
 
     return [

@@ -39,7 +39,7 @@ from src.ai.schema import (
     SubmissionResult,
 )
 from src.ai.service import AIService
-from src.ai.utils import count_words, locate_sentence
+from src.ai.utils import count_words, locate_sentence, same_error
 from src.ai.writing_tasks import WritingTaskService
 
 log = structlog.get_logger(__name__)
@@ -69,19 +69,6 @@ def compute_repair_credits(
         if credit:
             credits[code] = credit
     return credits
-
-
-def same_error(a: tuple[str, str], b: tuple[str, str]) -> bool:
-    """Whether two (pattern code, quote) Cards point at the same Error.
-
-    The LLM often quotes one Error with a different span in consecutive
-    Submissions ("weil ich habe keine Zeit", then "ich habe keine Zeit"), so
-    one quote containing the other counts as the same Error. It is still an
-    exact substring check, with no fuzzy matching.
-    """
-    (code_a, quote_a), (code_b, quote_b) = a, b
-    quote_a, quote_b = quote_a.strip(), quote_b.strip()
-    return code_a == code_b and (quote_a in quote_b or quote_b in quote_a)
 
 
 def count_forfeits(
@@ -371,9 +358,7 @@ class DraftService:
                 await db.scalars(
                     select(DraftCard)
                     .join(Submission, DraftCard.submission_id == Submission.id)
-                    .where(
-                        Submission.draft_id == draft_id, Submission.number == number
-                    )
+                    .where(Submission.draft_id == draft_id, Submission.number == number)
                 )
             ).all()
         )

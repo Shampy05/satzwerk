@@ -1,3 +1,4 @@
+import re
 from typing import cast
 
 import structlog
@@ -6,7 +7,7 @@ from src.ai.constants import PLACEMENT_CODES, TAXONOMY, WORD_CHOICE_CODE, Langua
 from src.ai.llm import structured_critic_llm, structured_generator_llm
 from src.ai.metrics import evaluator_rejections
 from src.ai.prompts import build_critic_messages, build_generator_messages
-from src.ai.schema import Analysis, CriticRule, SemanticEvaluation
+from src.ai.schema import Analysis, Card, CriticRule, SemanticEvaluation
 from src.ai.state import Critique, State
 from src.ai.utils import (
     hypothesis_marker_spans,
@@ -14,6 +15,7 @@ from src.ai.utils import (
     leaked_words,
     moves_a_word,
     quote_spans,
+    same_error,
 )
 from src.observability import tracer
 
@@ -35,11 +37,13 @@ async def generator(state: State):
             language=language,
         )
 
-        result = without_quoted_gaps(
-            state["draft"],
-            cast(Analysis, await structured_generator_llm.ainvoke(messages)),
-            language,
-        )
+        result = cast(Analysis, await structured_generator_llm.ainvoke(messages))
+        previous = state["analysis"]
+        if previous is not None and state["critiques"]:
+            result = retry_as_instructed(
+                state["draft"], previous, state["critiques"], result
+            )
+        result = without_quoted_gaps(state["draft"], result, language)
         span.set_attribute("ai.cards_count", len(result.cards))
         log.debug(
             "generator.completed", iteration=iteration, cards_count=len(result.cards)
@@ -88,6 +92,16 @@ def deterministic_evaluator(state: State):
                         f"The correction '{card.correction}' is identical to the "
                         "quote. If there is an error, the correction must differ "
                         "from the quote.",
+                    )
+                )
+
+            if not card.explanation.strip():
+                critiques.append(
+                    Critique(
+                        i,
+                        "empty",
+                        "The explanation is empty. Describe the mechanism behind "
+                        "this error without giving the corrected words.",
                     )
                 )
 
@@ -258,9 +272,7 @@ async def semantic_evaluator(state: State):
         evaluation: SemanticEvaluation = cast(
             SemanticEvaluation, await structured_critic_llm.ainvoke(messages)
         )
-        critiques = admissible_critiques(
-            state["draft"], analysis, evaluation, language
-        )
+        critiques = admissible_critiques(state["draft"], analysis, evaluation, language)
 
         span.set_attribute("ai.iteration", state["iterations"])
         span.set_attribute("ai.is_valid", not critiques)
@@ -304,14 +316,22 @@ def admissible_critiques(
     that exists. A `code` objection also has to name a different code of the
     draft's language: the critic often says a code is wrong while naming the
     one the Card already has, and a `code` objection drops the Card from a
-    Degraded analysis.
+    Degraded analysis. A `gap` objection to a one-word word-choice Card is
+    ignored: that Card is the Vocabulary gap's own Card, so it can't depend on
+    the gap, and the critic raising it cost a Draft its gap Card. A
+    `missed_error` or `correction` objection whose message names a Vocabulary
+    gap (its word or its translation) is ignored too: it asks for agreement
+    with the gap, which invariant 10 forbids.
     """
     card_spans = [
         span for card in analysis.cards for span in quote_spans(draft, card.quote)
     ]
+    gaps = _gap_words(analysis, language)
     critiques: list[Critique] = []
     for item in evaluation.critiques:
         check = f"semantic.{item.rule.value}"
+        if item.rule in _GAP_BLIND_RULES and _names_any(item.message, gaps):
+            continue
         if item.rule is CriticRule.MISSED_ERROR:
             spans = quote_spans(draft, item.quote.strip())
             if not spans:
@@ -326,18 +346,94 @@ def admissible_critiques(
             continue
         if item.card is None or not 1 <= item.card <= len(analysis.cards):
             continue
+        card = analysis.cards[item.card - 1]
+        if item.rule is CriticRule.GAP and _is_lone_gap_card(card, language):
+            continue
         message = item.message
         if item.rule is CriticRule.CODE:
             right = item.pattern_code
             if (
                 right is None
-                or right == analysis.cards[item.card - 1].pattern_code
+                or right == card.pattern_code
                 or TAXONOMY[right]["language"] != language
             ):
                 continue
             message = f"{message} The right code is `{right}`."
         critiques.append(Critique(item.card, check, message))
     return critiques
+
+
+_GAP_BLIND_RULES = frozenset({CriticRule.MISSED_ERROR, CriticRule.CORRECTION})
+
+
+def _gap_words(analysis: Analysis, language: Language) -> set[str]:
+    """The Vocabulary gaps' words and their translations."""
+    word_choice = WORD_CHOICE_CODE[language]
+    return {
+        text.strip()
+        for card in analysis.cards
+        if card.pattern_code == word_choice
+        for text in (card.quote, card.correction)
+        if text.strip()
+    }
+
+
+def _names_any(message: str, phrases: set[str]) -> bool:
+    return any(
+        re.search(rf"(?<!\w){re.escape(p)}(?!\w)", message, re.IGNORECASE)
+        for p in phrases
+    )
+
+
+def _is_lone_gap_card(card: Card, language: Language) -> bool:
+    return (
+        card.pattern_code == WORD_CHOICE_CODE[language] and len(card.quote.split()) == 1
+    )
+
+
+def retry_as_instructed(
+    draft: str, previous: Analysis, critiques: list[Critique], retried: Analysis
+) -> Analysis:
+    """Hold a retry to what `_retry_instructions` asked of it.
+
+    Cards that no Critique named are kept exactly as they were: the generator
+    often returns only the Cards it was asked to fix, and dropping the rest
+    loses Errors that had passed. A new Card that is the same Error as a kept
+    one is left out. A Card the critic called a false positive is dropped if it
+    comes back with the same quote and correction, because that ignores the
+    objection. The Cards are returned in the order their quotes appear.
+    """
+    criticised = {c.card for c in critiques if c.card is not None}
+    kept = [c for i, c in enumerate(previous.cards, start=1) if i not in criticised]
+    false = {
+        _rewrite(previous.cards[c.card - 1])
+        for c in critiques
+        if c.check == "semantic.false_positive"
+        and c.card is not None
+        and 1 <= c.card <= len(previous.cards)
+    }
+    new = [
+        card
+        for card in retried.cards
+        if _rewrite(card) not in false
+        and not any(
+            same_error((card.pattern_code, card.quote), (k.pattern_code, k.quote))
+            for k in kept
+        )
+    ]
+
+    def position(card: Card) -> int:
+        found = draft.find(card.quote)
+        return found if found >= 0 else len(draft)
+
+    return Analysis(
+        cards=sorted(kept + new, key=position),
+        confirmed_hypotheses=list(retried.confirmed_hypotheses),
+    )
+
+
+def _rewrite(card: Card) -> tuple[str, str]:
+    return card.quote.strip(), card.correction.strip()
 
 
 def without_quoted_gaps(draft: str, analysis: Analysis, language: Language) -> Analysis:
@@ -358,16 +454,23 @@ def without_quoted_gaps(draft: str, analysis: Analysis, language: Language) -> A
     )
 
 
-_UNSERVABLE_CHECKS = frozenset({"semantic.false_positive", "semantic.code"})
+_UNSERVABLE_CHECKS = frozenset(
+    {
+        "semantic.false_positive",
+        "semantic.code",
+        "semantic.explanation",
+        "semantic.correction",
+    }
+)
 
 
 def without_rejected_cards(analysis: Analysis, critiques: list[Critique]) -> Analysis:
     """The analysis a Degraded analysis serves (ADR 0008).
 
-    Cards the critic called valid text, or filed under the wrong code, are
-    dropped: served, they would teach that correct text is wrong, or the wrong
-    mechanism, and count in the Error Ledger under a code the learner didn't
-    get wrong.
+    Cards the critic called valid text, filed under the wrong code, explained
+    wrongly or corrected wrongly are dropped: served, they would teach that
+    correct text is wrong, the wrong mechanism or a wrong form, and count in
+    the Error Ledger under a code the learner didn't get wrong.
     """
     dropped = {c.card for c in critiques if c.check in _UNSERVABLE_CHECKS and c.card}
     return Analysis(

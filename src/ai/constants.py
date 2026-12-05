@@ -1,7 +1,7 @@
 from enum import StrEnum
 from typing import TypedDict
 
-ANALYZER_VERSION = 7
+ANALYZER_VERSION = 8
 
 
 class Language(StrEnum):

@@ -5,6 +5,7 @@ from src.ai.nodes import (
     admissible_critiques,
     deterministic_evaluator,
     generator,
+    retry_as_instructed,
     semantic_evaluator,
     without_quoted_gaps,
     without_rejected_cards,
@@ -482,11 +483,12 @@ def test_a_code_objection_must_name_another_code_of_the_draft_language(
     assert admissible_critiques(REPAIRS, analysis, evaluation, Language.DE) == []
 
 
-def test_a_degraded_analysis_drops_false_positives_and_wrong_codes():
+def test_a_degraded_analysis_drops_cards_the_critic_found_wrong():
     cards = [
         _card("la marché", PatternCode.FR_GEN, "le marché"),
         _card("je mange", PatternCode.FR_CONJ, "je mangeais"),
         _card("un pomme", PatternCode.FR_GEN, "une pomme"),
+        _card("c'est la saison", PatternCode.FR_CEST, "il est la saison"),
         _card("il a allé", PatternCode.FR_AUX, "il est allé"),
         _A_LE,
     ]
@@ -495,12 +497,13 @@ def test_a_degraded_analysis_drops_false_positives_and_wrong_codes():
         Critique(1, "semantic.false_positive", "this is correct"),
         Critique(2, "semantic.code", "this is tense, not conjugation"),
         Critique(3, "semantic.explanation", "the mechanism is wrong"),
-        Critique(4, "semantic.gap", "depends on a gap"),
+        Critique(4, "semantic.correction", "il est la saison is wrong"),
+        Critique(5, "semantic.gap", "depends on a gap"),
     ]
 
     served = without_rejected_cards(analysis, critiques)
 
-    assert served.cards == cards[2:]
+    assert served.cards == cards[4:]
     assert served.confirmed_hypotheses == ["x"]
 
 
@@ -609,3 +612,202 @@ async def test_the_generator_drops_quoted_gap_cards(monkeypatch):
 
     assert result["analysis"].cards == []
     assert result["iterations"] == 1
+
+
+AUTUMN = (
+    "L'automn est ma saison preferé principalement parce que le temps est "
+    "temperant et les colours sont vibrants."
+)
+AUTOMN = _card("automn", PatternCode.FR_ORTH, "automne")
+PREFERE = _card("preferé", PatternCode.FR_ADJ, "préférée")
+COLOURS = _card("colours", PatternCode.FR_LEX, "couleurs")
+TEMPERANT = _card("temperant", PatternCode.FR_ORTH, "tempéré")
+
+
+@pytest.mark.invariant(10)
+def test_a_gap_objection_to_a_one_word_word_choice_card_is_ignored():
+    analysis = Analysis(cards=[AUTOMN, COLOURS], confirmed_hypotheses=[])
+    evaluation = SemanticEvaluation(
+        critiques=[_critique(CriticRule.GAP, 2, "colours", "This word is not French.")]
+    )
+
+    assert admissible_critiques(AUTUMN, analysis, evaluation, Language.FR) == []
+
+
+@pytest.mark.invariant(10)
+def test_a_gap_objection_to_a_word_choice_card_with_more_words_is_kept():
+    card = _card("les colours", PatternCode.FR_LEX, "les couleurs")
+    analysis = Analysis(cards=[card], confirmed_hypotheses=[])
+    evaluation = SemanticEvaluation(
+        critiques=[_critique(CriticRule.GAP, 1, "les colours", "Quote only colours.")]
+    )
+
+    kept = admissible_critiques(AUTUMN, analysis, evaluation, Language.FR)
+
+    assert [(c.card, c.check) for c in kept] == [(1, "semantic.gap")]
+
+
+def test_a_retry_keeps_the_cards_nobody_criticised():
+    previous = Analysis(
+        cards=[AUTOMN, PREFERE, TEMPERANT, COLOURS], confirmed_hypotheses=[]
+    )
+    critiques = [Critique(2, "semantic.code", "It is agreement.")]
+    retried = Analysis(cards=[PREFERE, COLOURS], confirmed_hypotheses=[])
+
+    result = retry_as_instructed(AUTUMN, previous, critiques, retried)
+
+    assert result.cards == [AUTOMN, PREFERE, TEMPERANT, COLOURS]
+
+
+def test_a_retry_takes_the_new_version_of_a_criticised_card():
+    previous = Analysis(cards=[AUTOMN, PREFERE], confirmed_hypotheses=[])
+    fixed = _card("preferé", PatternCode.FR_ADJ, "préférée")
+    fixed = fixed.model_copy(update={"explanation": "Agree with saison."})
+    critiques = [Critique(2, "semantic.explanation", "Wrong mechanism.")]
+    retried = Analysis(cards=[fixed], confirmed_hypotheses=["x"])
+
+    result = retry_as_instructed(AUTUMN, previous, critiques, retried)
+
+    assert result.cards == [AUTOMN, fixed]
+    assert result.confirmed_hypotheses == ["x"]
+
+
+def test_a_retry_drops_a_false_positive_that_comes_back_unchanged():
+    tempere = _card("tempéré", PatternCode.FR_ADJ, "tempérée")
+    draft = "le temps est tempéré"
+    previous = Analysis(cards=[tempere], confirmed_hypotheses=[])
+    critiques = [Critique(1, "semantic.false_positive", "temps is masculine.")]
+    retried = Analysis(cards=[tempere], confirmed_hypotheses=[])
+
+    assert retry_as_instructed(draft, previous, critiques, retried).cards == []
+
+
+def test_a_retry_keeps_a_false_positive_it_rewrote():
+    tempere = _card("tempéré", PatternCode.FR_ADJ, "tempérée")
+    rewritten = _card(
+        "le temps est tempéré", PatternCode.FR_ADJ, "le climat est tempéré"
+    )
+    draft = "le temps est tempéré"
+    previous = Analysis(cards=[tempere], confirmed_hypotheses=[])
+    critiques = [Critique(1, "semantic.false_positive", "temps is masculine.")]
+    retried = Analysis(cards=[rewritten], confirmed_hypotheses=[])
+
+    assert retry_as_instructed(draft, previous, critiques, retried).cards == [rewritten]
+
+
+def test_a_whole_analysis_critique_keeps_every_card_and_adds_the_missed_one():
+    previous = Analysis(cards=[AUTOMN], confirmed_hypotheses=[])
+    critiques = [Critique(None, "semantic.missed_error", "Missed error in 'colours'.")]
+    retried = Analysis(cards=[AUTOMN, COLOURS], confirmed_hypotheses=[])
+
+    result = retry_as_instructed(AUTUMN, previous, critiques, retried)
+
+    assert result.cards == [AUTOMN, COLOURS]
+
+
+@pytest.mark.asyncio
+async def test_the_generator_holds_a_retry_to_its_instructions(monkeypatch):
+    monkeypatch.setattr(
+        "src.ai.nodes.structured_generator_llm",
+        _FakeGenerator(Analysis(cards=[PREFERE], confirmed_hypotheses=[])),
+    )
+    state = _state(AUTUMN, [AUTOMN, PREFERE, COLOURS], [])
+    state["critiques"] = [Critique(2, "semantic.code", "It is agreement.")]
+
+    result = await generator(state)
+
+    assert result["analysis"].cards == [AUTOMN, PREFERE, COLOURS]
+
+
+@pytest.mark.parametrize("explanation", ["", "   "])
+def test_an_empty_explanation_is_rejected(monkeypatch, explanation: str):
+    counter = _RecordingCounter()
+    monkeypatch.setattr("src.ai.nodes.evaluator_rejections", counter)
+    card = COLOURS.model_copy(update={"explanation": explanation})
+
+    result = deterministic_evaluator(_state(AUTUMN, [card], []))
+
+    assert result["is_valid"] is False
+    assert [c.check for c in result["critiques"]] == ["empty"]
+    assert [attrs["check"] for _, attrs in counter.calls] == ["empty"]
+
+
+COLOUR_DRAFT = "Les colours sont vibrants est beaux."
+
+
+@pytest.mark.invariant(10)
+@pytest.mark.parametrize(
+    ("rule", "card", "quote", "message"),
+    [
+        (
+            CriticRule.MISSED_ERROR,
+            None,
+            "vibrants",
+            "FR-ADJ : l'adjectif doit s'accorder avec « couleurs ».",
+        ),
+        (
+            CriticRule.MISSED_ERROR,
+            None,
+            "vibrants",
+            "The adjective must agree with the feminine noun Colours.",
+        ),
+        (
+            CriticRule.CORRECTION,
+            2,
+            "est beaux",
+            "The correction should use « belles » to agree with « couleurs ».",
+        ),
+    ],
+)
+def test_an_objection_that_hangs_on_a_vocabulary_gap_is_ignored(
+    rule, card, quote, message
+):
+    analysis = Analysis(
+        cards=[
+            _card("colours", PatternCode.FR_LEX, "couleurs"),
+            _card("est beaux", PatternCode.FR_ORTH, "et beaux"),
+        ],
+        confirmed_hypotheses=[],
+    )
+    evaluation = SemanticEvaluation(critiques=[_critique(rule, card, quote, message)])
+
+    assert admissible_critiques(COLOUR_DRAFT, analysis, evaluation, Language.FR) == []
+
+
+def test_an_objection_is_kept_when_no_gap_is_named():
+    draft = "Les fleurs sont vibrants est beaux."
+    analysis = Analysis(
+        cards=[_card("colours", PatternCode.FR_LEX, "couleurs")],
+        confirmed_hypotheses=[],
+    )
+    evaluation = SemanticEvaluation(
+        critiques=[
+            _critique(
+                CriticRule.MISSED_ERROR,
+                None,
+                "vibrants",
+                "The adjective must agree with « fleurs ».",
+            )
+        ]
+    )
+
+    kept = admissible_critiques(draft, analysis, evaluation, Language.FR)
+
+    assert [c.check for c in kept] == ["semantic.missed_error"]
+
+
+def test_a_gap_objection_may_name_the_gap():
+    analysis = Analysis(
+        cards=[
+            _card("colours", PatternCode.FR_LEX, "couleurs"),
+            _card("Les colours", PatternCode.FR_ART, "Les couleurs"),
+        ],
+        confirmed_hypotheses=[],
+    )
+    evaluation = SemanticEvaluation(
+        critiques=[_critique(CriticRule.GAP, 2, "Les colours", "colours has its card.")]
+    )
+
+    kept = admissible_critiques(COLOUR_DRAFT, analysis, evaluation, Language.FR)
+
+    assert [c.check for c in kept] == ["semantic.gap"]

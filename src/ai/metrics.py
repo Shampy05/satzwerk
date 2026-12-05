@@ -16,7 +16,15 @@ from opentelemetry import metrics
 meter = metrics.get_meter("satzwerk")
 
 DeterministicCheck = Literal[
-    "verbatim", "leak", "noop", "language", "order", "hypothesis", "coverage", "gap"
+    "verbatim",
+    "leak",
+    "noop",
+    "empty",
+    "language",
+    "order",
+    "hypothesis",
+    "coverage",
+    "gap",
 ]
 SemanticCheck = Literal[
     "semantic.code",
@@ -24,6 +32,7 @@ SemanticCheck = Literal[
     "semantic.missed_error",
     "semantic.gap",
     "semantic.explanation",
+    "semantic.correction",
 ]
 RejectionCheck = DeterministicCheck | SemanticCheck
 CacheResult = Literal["hit", "miss", "error"]

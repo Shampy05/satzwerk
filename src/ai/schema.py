@@ -77,6 +77,7 @@ class CriticRule(StrEnum):
     MISSED_ERROR = "missed_error"
     GAP = "gap"
     EXPLANATION = "explanation"
+    CORRECTION = "correction"
 
 
 class SemanticCritique(BaseModel):
