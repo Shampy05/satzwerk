@@ -1,7 +1,7 @@
 from enum import StrEnum
 from typing import TypedDict
 
-ANALYZER_VERSION = 9
+ANALYZER_VERSION = 10
 
 
 class Language(StrEnum):
@@ -615,12 +615,12 @@ TAXONOMY: dict[PatternCode, PatternMetadata] = {
     },
     PatternCode.FR_ORTH: {
         "language": Language.FR,
-        "name": "Accents, elision & orthography",
+        "name": "Spelling, accents & elision",
         "group": "Other",
         "stage": None,
         "cefr": CEFRLevel.A1,
         "treatable": True,
-        "summary": "accents (é/è/ê/ç), mandatory elision before vowel/mute h (j'/l'/qu'/n'), a vs à",
+        "summary": "misspelled or missing letters, accents (é/è/ê/ç), mandatory elision before vowel/mute h (j'/l'/qu'/n'), a vs à",
     },
     PatternCode.FR_LEX: {
         "language": Language.FR,

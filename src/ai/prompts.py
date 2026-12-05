@@ -1,3 +1,5 @@
+from typing import NamedTuple
+
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
 from src.ai.constants import (
@@ -59,6 +61,73 @@ _LANGUAGE_GAP_EXAMPLES: dict[Language, tuple[str, str, str, str, str]] = {
         "un écureuil",
     ),
 }
+
+
+class ExplanationExample(NamedTuple):
+    """One Card's L4 written two ways: restating its category, and about its own words."""
+
+    quote: str
+    pattern_code: PatternCode
+    correction: str
+    generic: str
+    specific: str
+
+
+_LANGUAGE_EXPLANATION_EXAMPLES: dict[Language, tuple[ExplanationExample, ...]] = {
+    Language.DE: (
+        ExplanationExample(
+            quote="der Mädchen",
+            pattern_code=PatternCode.ART_GEN,
+            correction="das Mädchen",
+            generic="The article must match the gender of the noun.",
+            specific="*Mädchen* is neuter (every noun ending in -chen is), so the article in front of it has to change.",
+        ),
+        ExplanationExample(
+            quote="er gehen",
+            pattern_code=PatternCode.V_KONJ,
+            correction="er geht",
+            generic="The verb ending must match the subject.",
+            specific="The subject *er* is one person, third person, but *gehen* still has its infinitive ending.",
+        ),
+    ),
+    Language.FR: (
+        ExplanationExample(
+            quote="la problème",
+            pattern_code=PatternCode.FR_GEN,
+            correction="le problème",
+            generic="The article must match the noun's gender.",
+            specific="*problème* is masculine even though it ends in -e, so the article in front of it has to change.",
+        ),
+        ExplanationExample(
+            quote="e",
+            pattern_code=PatternCode.FR_ORTH,
+            correction="et",
+            generic="There is a spelling mistake. Check the spelling of your words.",
+            specific="*e* is not a word on its own here: the word that joins the two things you list is missing a letter.",
+        ),
+    ),
+}
+
+
+def _explanation_rule(language: Language) -> str:
+    examples = "".join(
+        f"   - Quote '{e.quote}' ({e.pattern_code.value}). "
+        f"WRONG, it only repeats the category: '{e.generic}' "
+        f"RIGHT: '{e.specific}'\n"
+        for e in _LANGUAGE_EXPLANATION_EXAMPLES[language]
+    )
+    return (
+        "- L4 is about THIS error, not its category: the learner has already read the pattern's name and its one-line rule "
+        "before they open the Explanation, so never restate the rule or tell them to 'check' something.\n"
+        "   - Name the word in their sentence that triggers the rule (the noun whose gender decides the article, "
+        "the subject the verb agrees with, the vowel that forces elision, the conjunction that sends the verb to the end), "
+        "quoting their own words in *asterisks*.\n"
+        "   - Say what kind of change is needed (a letter added or dropped, an ending changed, a word swapped or moved) "
+        "without writing the new form. Name one kind of change and stop: if the learner could copy the corrected form "
+        "from your sentence without thinking (which letter goes, where the apostrophe goes), it says too much.\n"
+        f"{examples}"
+    )
+
 
 _LANGUAGE_TASK_EXAMPLES: dict[Language, tuple[str, str]] = {
     Language.DE: (
@@ -128,6 +197,7 @@ def get_system_prompt(language: Language = Language.DE) -> str:
         "- Clause-by-Clause Comprehensive Scan: Inspect EVERY clause in the draft (both main clauses and subordinate clauses). You MUST generate a separate card for EVERY error in the draft. Never stop after checking only a '?' marker!\n"
         "- Clean Drafts: If the learner's draft is already 100% grammatically correct, return an empty cards list (`cards: []`). Do NOT invent errors where none exist.\n"
         "- Zero Answer Leaks in L4: Write `explanation` in English describing the grammar mechanism the learner must apply. Never write the corrected form, its new words or its new word order inside `explanation`.\n"
+        f"{_explanation_rule(language)}"
         "- CEFR Scaffolding: If a Learner Target CEFR Level is specified, calibrate explanation (L4) wording to be clear and accessible to a learner at that level.\n"
         "- Inline Hypothesis Markers (?):\n"
         f"  Learners mark uncertain words with inline '?' (e.g. '{err_hyp}').\n"

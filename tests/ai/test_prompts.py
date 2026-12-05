@@ -1,9 +1,17 @@
 """The generator's retry message and the critic's rules."""
 
-from src.ai.constants import Language, PatternCode
-from src.ai.prompts import build_critic_messages, build_generator_messages
+import pytest
+
+from src.ai.constants import TAXONOMY, Language, PatternCode
+from src.ai.prompts import (
+    _LANGUAGE_EXPLANATION_EXAMPLES,  # pyright: ignore[reportPrivateUsage]
+    build_critic_messages,
+    build_generator_messages,
+    get_system_prompt,
+)
 from src.ai.schema import Analysis, Card, CriticRule
 from src.ai.state import Critique
+from src.ai.utils import leaked_words
 
 _A_LE = Card(
     quote="à le",
@@ -65,3 +73,29 @@ def test_the_critic_judges_every_rule_it_can_report():
     assert f"against the {len(CriticRule)} rules" in user
     for rule in CriticRule:
         assert f"`{rule.value}`:" in system
+
+
+@pytest.mark.parametrize("language", list(Language))
+def test_the_explanation_examples_are_cards_of_their_language(language: Language):
+    examples = _LANGUAGE_EXPLANATION_EXAMPLES[language]
+
+    assert examples
+    for e in examples:
+        assert TAXONOMY[e.pattern_code]["language"] == language
+        assert e.quote.strip() != e.correction.strip()
+
+
+@pytest.mark.invariant(2)
+@pytest.mark.parametrize("language", list(Language))
+def test_the_explanation_examples_pass_the_leak_check(language: Language):
+    for e in _LANGUAGE_EXPLANATION_EXAMPLES[language]:
+        assert leaked_words(e.quote, e.correction, e.specific) == []
+
+
+@pytest.mark.parametrize("language", list(Language))
+def test_the_generator_asks_for_an_explanation_about_this_error(language: Language):
+    prompt = get_system_prompt(language)
+
+    assert "L4 is about THIS error" in prompt
+    for e in _LANGUAGE_EXPLANATION_EXAMPLES[language]:
+        assert e.specific in prompt

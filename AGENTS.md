@@ -14,7 +14,7 @@ These rules are the product. A change that breaks one is a regression, even if e
    | L1 Locate | `sentence_index: int` | Computed in Python (`src/ai/utils.py`), never by the LLM |
    | L2 Underline | `quote: str` | Must be a verbatim substring of the draft |
    | L3 Category | `pattern_code: PatternCode` | A strict enum value from `src/ai/constants.py` |
-   | L4 Explanation | `explanation: str` | English text about the mechanism, never the answer |
+   | L4 Explanation | `explanation: str` | English text about this Error's trigger and mechanism, never the answer, never a restatement of L3 (learning plan L42) |
    | L5 Rewrite | `correction: str` | The target form |
 2. **L4 never contains L5.** An explanation that states or paraphrases the correction turns retrieval into passive reading.
 3. **L2 is verbatim.** LLMs quietly "fix" umlauts, accents, casing and punctuation inside quotes. If a quote isn't verbatim, L1 lookup and UI underlining both fail.
@@ -148,6 +148,6 @@ Everything below evals is a unit test, and the agent writes it with every featur
 - Python ≥ 3.12 with modern syntax (`str | None`). Pyright must report 0 errors and 0 warnings.
 - **Structured-output models** (`Analysis`, `SemanticEvaluation`, `WritingTask`): declare every field as required (`Field(...)`, no `default_factory`), because OpenAI Structured Outputs rejects schemas with optional properties. Put evidence fields before verdict fields (`quote` and `message` before `rule` in `SemanticCritique`) so the model reasons before it commits to a verdict. A field may be nullable (`card: int | None`) but never optional. Derive pass/fail in Python rather than asking for a boolean that can contradict the evidence.
 - **Adding a pattern code** means adding a `PatternCode` member and a full `TAXONOMY` entry (`language`, `name`, `group`, `stage`, `cefr`, `treatable`, `summary`). The prompts pick it up automatically through `taxonomy_prompt_block`.
-- **Adding a language** touches `Language`, `LANGUAGE_NAMES`, its codes and their `TAXONOMY` entries, its `WORD_CHOICE_CODE` entry, its `FUNCTION_WORDS` list in `src/ai/analysable.py`, plus `_LANGUAGE_SPECIFIC_RULES`, `_LANGUAGE_HYPOTHESIS_EXAMPLES`, `_LANGUAGE_LOANWORD_EXAMPLES` and `_LANGUAGE_TASK_EXAMPLES` in `src/ai/prompts.py`.
+- **Adding a language** touches `Language`, `LANGUAGE_NAMES`, its codes and their `TAXONOMY` entries, its `WORD_CHOICE_CODE` entry, its `FUNCTION_WORDS` list in `src/ai/analysable.py`, plus `_LANGUAGE_SPECIFIC_RULES`, `_LANGUAGE_HYPOTHESIS_EXAMPLES`, `_LANGUAGE_LOANWORD_EXAMPLES`, `_LANGUAGE_EXPLANATION_EXAMPLES` and `_LANGUAGE_TASK_EXAMPLES` in `src/ai/prompts.py`.
 - Configuration lives in `Settings` (`src/config.py`). Secrets go in `.env`, which is git-ignored. Never commit keys.
 - Domain errors subclass `AppException` (`src/exceptions.py`). The global handler renders them as `{"error": "domain_error", "message": …, "field"?: …}`.

@@ -2051,7 +2051,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
       "FR-PREP": { name: "Prepositions & Contractions", cefr: "A1", summary: "Contract à+le → au, à+les → aux, de+le → du, de+les → des." },
       "FR-INF": { name: "Verb + Infinitive Preposition", cefr: "B1", summary: "Check whether the verb takes à, de, or nothing before an infinitive." },
       "FR-CEST": { name: "C'est vs. Il/Elle est", cefr: "A2", summary: "Use c'est before an article + noun, or an adjective about a situation (c'est génial). Use il/elle est before a bare profession, or an adjective describing a specific person or thing." },
-      "FR-ORTH": { name: "Accents & Elision", cefr: "A1", summary: "Check accents (é/è/ê/ç) and elision before a vowel (j'/l'/qu'/n')." },
+      "FR-ORTH": { name: "Spelling, Accents & Elision", cefr: "A1", summary: "Misspelled or missing letters, accents (é/è/ê/ç), and elision before a vowel (j'/l'/qu'/n')." },
       "FR-LEX": { name: "Word Choice", cefr: "B2", summary: "This word isn't French, or another phrasing is more natural." },
       "FR-AUTRE": { name: "General Grammar", cefr: "B2", summary: "General French sentence structure issue." }
     };
