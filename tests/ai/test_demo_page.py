@@ -1,11 +1,13 @@
+import json
 import re
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 
 from scripts.build_demo_css import OUTPUT, is_current
+from src.ai.constants import TAXONOMY, PatternCode
 from src.ai.demo_assets import DEMO_CSP, STATIC_DIR, accepts_gzip
-from src.ai.demo_html import DEMO_CSS, DEMO_HTML
+from src.ai.demo_html import DEMO_CSS, DEMO_HTML, taxonomy_json
 from src.main import app
 
 
@@ -21,6 +23,27 @@ def test_compiled_css_is_current():
     assert is_current(), (
         "src/ai/demo.css is stale: run `make css` and commit the result"
     )
+
+
+def test_page_describes_every_pattern_from_the_taxonomy():
+    assert "__TAXONOMY_JSON__" not in DEMO_HTML
+    assert f"const TAXONOMY_DESCRIPTIONS = {taxonomy_json()};" in DEMO_HTML
+
+    descriptions = json.loads(taxonomy_json())
+    assert set(descriptions) == {code.value for code in PatternCode}
+    for code, meta in TAXONOMY.items():
+        assert descriptions[code.value] == {
+            "name": meta["display_name"],
+            "cefr": meta["cefr"].value,
+            "summary": meta["display_summary"],
+        }
+
+
+def test_pattern_descriptions_cannot_close_the_script(monkeypatch: pytest.MonkeyPatch):
+    meta = dict(TAXONOMY[PatternCode.ORTH], display_summary="</script><b>")
+    monkeypatch.setitem(TAXONOMY, PatternCode.ORTH, meta)
+
+    assert "</script>" not in taxonomy_json()
 
 
 def test_page_inlines_the_compiled_css():

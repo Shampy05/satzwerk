@@ -1,6 +1,23 @@
+import json
 from pathlib import Path
 
+from src.ai.constants import TAXONOMY
+
 DEMO_CSS = Path(__file__).with_name("demo.css").read_text()
+
+
+def taxonomy_json() -> str:
+    """The learner-facing name, CEFR level and Pattern summary of every Pattern, for the page's script."""
+    descriptions = {
+        code.value: {
+            "name": meta["display_name"],
+            "cefr": meta["cefr"].value,
+            "summary": meta["display_summary"],
+        }
+        for code, meta in TAXONOMY.items()
+    }
+    return json.dumps(descriptions, ensure_ascii=False).replace("</", "<\\/")
+
 
 _DEMO_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="en">
@@ -2008,53 +2025,7 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
   </div>
 
   <script>
-    const TAXONOMY_DESCRIPTIONS = {
-      "WO-V2": { name: "Verb-Second Word Order", cefr: "A1", summary: "The conjugated verb must be the second element in a main clause." },
-      "WO-SEP": { name: "Separable Verb", cefr: "A1", summary: "The separable prefix moves to the end of the clause." },
-      "WO-VF": { name: "Subordinate Clause Word Order", cefr: "A2", summary: "The conjugated verb goes to the very end after words like weil, dass, or wenn." },
-      "WO-KLAM": { name: "Sentence Bracket", cefr: "A1", summary: "Participles and infinitives go to the end of the clause." },
-      "WO-TMP": { name: "Time–Manner–Place Order", cefr: "B1", summary: "Order expressions as: Time before Manner before Place." },
-      "KAS-AKK": { name: "Accusative Case", cefr: "A1", summary: "Direct objects take the accusative case." },
-      "KAS-DAT": { name: "Dative Case", cefr: "A2", summary: "Indirect objects and dative verbs (like helfen or danken) take dative." },
-      "KAS-GEN": { name: "Genitive Case", cefr: "B2", summary: "Used for possession and after prepositions like wegen, trotz, während." },
-      "KAS-PREP": { name: "Preposition Case", cefr: "A2", summary: "mit/zu/aus/bei/nach/von require Dative; für/ohne/gegen require Accusative." },
-      "KAS-2WEG": { name: "Two-Way Preposition", cefr: "A2", summary: "Use accusative for movement/direction and dative for static location." },
-      "ADJ-END": { name: "Adjective Ending", cefr: "B1", summary: "Adjective ending must match the article, gender, and case." },
-      "ART-GEN": { name: "Noun Gender & Article", cefr: "A1", summary: "The article must match the grammatical gender of the noun." },
-      "N-PL": { name: "Plural Form", cefr: "A1", summary: "Check the plural ending of the noun." },
-      "PRO-REL": { name: "Relative Pronoun", cefr: "B1", summary: "Matches the gender/number of the noun it refers to, and case from its role." },
-      "PRO-KAS": { name: "Pronoun Case", cefr: "A2", summary: "Check personal pronoun case (e.g., mir vs. mich, ihm vs. ihn)." },
-      "V-KONJ": { name: "Verb Conjugation", cefr: "A1", summary: "Verb ending or stem must match the subject." },
-      "V-TEMP": { name: "Tense & Auxiliary", cefr: "A2", summary: "Check past auxiliary (haben vs. sein) or tense choice." },
-      "V-PART": { name: "Past Participle", cefr: "A2", summary: "Check Partizip II spelling (ge- prefix and -t/-en ending)." },
-      "V-K2": { name: "Konjunktiv II", cefr: "B1", summary: "Used for hypothetical or polite statements (würde, hätte, wäre, könnte)." },
-      "V-REFL": { name: "Reflexive Pronoun", cefr: "A2", summary: "Missing or incorrect reflexive pronoun (mich/dich/sich)." },
-      "PREP-W": { name: "Preposition Choice", cefr: "B1", summary: "Check which preposition pairs with this verb or expression." },
-      "ORTH": { name: "Spelling & Capitalization", cefr: "A1", summary: "Check noun capitalization, umlauts, or ß/ss." },
-      "WORTW": { name: "Word Choice", cefr: "B2", summary: "This word isn't German, or another word sounds more natural." },
-      "SONST": { name: "General Grammar", cefr: "B2", summary: "General sentence structure issue." },
-
-      "FR-GEN": { name: "Noun Gender & Article", cefr: "A1", summary: "The article (le/la, un/une, ce/cette) must match the noun's gender." },
-      "FR-PL": { name: "Written Plural", cefr: "A1", summary: "Plural nouns take a silent -s or -x, and the article must match the noun's number." },
-      "FR-ADJ": { name: "Adjective Agreement & Position", cefr: "A1", summary: "Adjectives agree in gender/number and usually follow the noun (except BAGS)." },
-      "FR-ART": { name: "Partitive & Article Choice", cefr: "A2", summary: "Use du/de la/des for unspecified quantities, or 'de' after negation." },
-      "FR-CONJ": { name: "Verb Conjugation", cefr: "A1", summary: "Verb ending must match the subject." },
-      "FR-AUX": { name: "Auxiliary (être vs. avoir)", cefr: "A2", summary: "Motion verbs (aller, venir, partir...) and reflexive verbs use être in the past." },
-      "FR-PP": { name: "Past Participle Agreement", cefr: "B1", summary: "Check participle ending (-é/-i/-u) and agreement with être or preceding object." },
-      "FR-IMP": { name: "Passé Composé vs. Imparfait", cefr: "A2", summary: "Use passé composé for completed actions and imparfait for ongoing background." },
-      "FR-SUBJ": { name: "Subjunctive Mood", cefr: "B1", summary: "Use the subjunctive after expressions of necessity, emotion, doubt, or bien que." },
-      "FR-COND": { name: "Conditional & Si-Clauses", cefr: "B1", summary: "Use imparfait after 'si' and conditional in the result clause." },
-      "FR-REFL": { name: "Reflexive Verb", cefr: "A2", summary: "Missing or incorrect reflexive pronoun (me/te/se/nous/vous)." },
-      "FR-CLIT": { name: "Object Pronoun Order", cefr: "B1", summary: "Check pronoun choice (le/la/lui/leur/y/en) and place it before the verb." },
-      "FR-NEG": { name: "Negation Placement", cefr: "A1", summary: "Place ne ... pas around the conjugated verb or auxiliary." },
-      "FR-REL": { name: "Relative Pronoun (qui/que/dont/où)", cefr: "B1", summary: "Use qui for subject, que for direct object, dont for 'de', où for place/time." },
-      "FR-PREP": { name: "Prepositions & Contractions", cefr: "A1", summary: "Contract à+le → au, à+les → aux, de+le → du, de+les → des." },
-      "FR-INF": { name: "Verb + Infinitive Preposition", cefr: "B1", summary: "Check whether the verb takes à, de, or nothing before an infinitive." },
-      "FR-CEST": { name: "C'est vs. Il/Elle est", cefr: "A2", summary: "Use c'est before an article + noun, or an adjective about a situation (c'est génial). Use il/elle est before a bare profession, or an adjective describing a specific person or thing." },
-      "FR-ORTH": { name: "Spelling, Accents & Elision", cefr: "A1", summary: "Misspelled or missing letters, accents (é/è/ê/ç), and elision before a vowel (j'/l'/qu'/n')." },
-      "FR-LEX": { name: "Word Choice", cefr: "B2", summary: "This word isn't French, or another phrasing is more natural." },
-      "FR-AUTRE": { name: "General Grammar", cefr: "B2", summary: "General French sentence structure issue." }
-    };
+    const TAXONOMY_DESCRIPTIONS = __TAXONOMY_JSON__;
 
     const EXAMPLES = {
       de: {
@@ -4378,4 +4349,6 @@ _DEMO_TEMPLATE = r"""<!DOCTYPE html>
 </html>
 """
 
-DEMO_HTML = _DEMO_TEMPLATE.replace("__DEMO_CSS__", DEMO_CSS.strip())
+DEMO_HTML = _DEMO_TEMPLATE.replace("__DEMO_CSS__", DEMO_CSS.strip()).replace(
+    "__TAXONOMY_JSON__", taxonomy_json()
+)

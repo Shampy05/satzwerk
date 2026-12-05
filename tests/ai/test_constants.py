@@ -8,7 +8,6 @@ from src.ai.constants import (
     PatternCode,
     taxonomy_prompt_block,
 )
-from src.ai.demo_html import DEMO_HTML
 from src.ai.prompts import get_critic_system_prompt, get_system_prompt
 
 MOVEMENT_STAGES = {
@@ -65,9 +64,18 @@ def test_french_plural_and_cest_codes():
     assert "FR-PL" not in taxonomy_prompt_block(Language.DE)
 
 
-def test_demo_ui_describes_every_pattern_code():
-    for code in PatternCode:
-        assert f'"{code.value}":' in DEMO_HTML, code
+def test_every_code_has_a_learner_facing_name_and_summary():
+    for code, meta in TAXONOMY.items():
+        assert meta["display_name"].strip(), code
+        assert meta["display_summary"].strip(), code
+
+
+def test_the_learner_facing_text_stays_out_of_the_prompts():
+    for language in Language:
+        prompt = get_system_prompt(language)
+        for meta in TAXONOMY.values():
+            if meta["display_summary"] != meta["summary"]:
+                assert meta["display_summary"] not in prompt
 
 
 @pytest.mark.invariant(10)
