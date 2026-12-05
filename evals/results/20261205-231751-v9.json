@@ -1,0 +1,998 @@
+{
+  "analyzer_version": 9,
+  "generator_model": "openai/gpt-6.1-terra",
+  "critic_model": "openai/gpt-6.1-terra",
+  "reasoning_effort": "low",
+  "max_iterations": 3,
+  "git": "78f2d48-dirty",
+  "runs_per_case": 3,
+  "cases": [
+    "de-reg-parrot",
+    "de-reg-geht-ich",
+    "fr-reg-quoted-gap",
+    "fr-reg-gap-article",
+    "fr-reg-chez-moi",
+    "fr-autumn-1",
+    "fr-autumn-2",
+    "fr-autumn-3",
+    "fr-autumn-5",
+    "fr-books-1",
+    "fr-books-2"
+  ],
+  "summary": {
+    "analyses": 33,
+    "failed": 0,
+    "degraded": 0,
+    "forbidden_hits": 1,
+    "correct": 6,
+    "wrong_code": 0,
+    "false": 0,
+    "unlabelled": 83,
+    "labels_found": 6,
+    "labels_total": 6,
+    "latency_p50": 6.088722750078887,
+    "latency_p95": 25.998161041992716,
+    "mean_iterations": 1.393939393939394,
+    "judged": 7,
+    "precision": 0.8571428571428571,
+    "recall": 1.0,
+    "cost_usd": 0.103832,
+    "llm_calls": 92
+  },
+  "runs": [
+    {
+      "case_id": "de-reg-parrot",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 4.916890957974829,
+      "cards": [
+        {
+          "quote": "parrot",
+          "pattern_code": "WORTW",
+          "correction": "Papagei",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "Spy",
+          "pattern_code": "WORTW",
+          "correction": "Spion",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "könnte sein",
+          "pattern_code": "WO-VF",
+          "correction": "sein könnte",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "de-reg-parrot",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 6.521813791943714,
+      "cards": [
+        {
+          "quote": "parrot",
+          "pattern_code": "WORTW",
+          "correction": "Papagei",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "Spy",
+          "pattern_code": "WORTW",
+          "correction": "Spion",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "könnte sein",
+          "pattern_code": "WO-VF",
+          "correction": "sein könnte",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "de-reg-parrot",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 6.369565290980972,
+      "cards": [
+        {
+          "quote": "parrot",
+          "pattern_code": "WORTW",
+          "correction": "Papagei",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "Spy",
+          "pattern_code": "WORTW",
+          "correction": "Spion",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "dass deine parrot einen Spy könnte sein",
+          "pattern_code": "WO-VF",
+          "correction": "dass deine parrot einen Spy sein könnte",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "de-reg-geht-ich",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 6.088722750078887,
+      "cards": [
+        {
+          "quote": "geht",
+          "pattern_code": "V-TEMP",
+          "correction": "ging",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "zu ein Café",
+          "pattern_code": "KAS-PREP",
+          "correction": "zu einem Café",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "de-reg-geht-ich",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 4.8919628750300035,
+      "cards": [
+        {
+          "quote": "geht",
+          "pattern_code": "V-TEMP",
+          "correction": "ging",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "zu ein Café",
+          "pattern_code": "KAS-PREP",
+          "correction": "zu einem Café",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "de-reg-geht-ich",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 5.459883708041161,
+      "cards": [
+        {
+          "quote": "geht",
+          "pattern_code": "V-TEMP",
+          "correction": "ging",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "zu ein Café",
+          "pattern_code": "KAS-PREP",
+          "correction": "zu einem Café",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-reg-quoted-gap",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 3.0790829160250723,
+      "cards": [],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-reg-quoted-gap",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 2.498129792045802,
+      "cards": [],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-reg-quoted-gap",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 2.6637113329488784,
+      "cards": [],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-reg-gap-article",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 4.202335082925856,
+      "cards": [
+        {
+          "quote": "parrot",
+          "pattern_code": "FR-LEX",
+          "correction": "perroquet",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-reg-gap-article",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 2.6873515830375254,
+      "cards": [
+        {
+          "quote": "parrot",
+          "pattern_code": "FR-LEX",
+          "correction": "perroquet",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-reg-gap-article",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 2.6163875829661265,
+      "cards": [
+        {
+          "quote": "parrot",
+          "pattern_code": "FR-LEX",
+          "correction": "perroquet",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-reg-chez-moi",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 2.534667916945182,
+      "cards": [],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-reg-chez-moi",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 2.6320829159813,
+      "cards": [],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-reg-chez-moi",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 2.1521804169751704,
+      "cards": [],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-autumn-1",
+      "status": "ok",
+      "iterations": 3,
+      "seconds": 31.19507029093802,
+      "cards": [
+        {
+          "quote": "automn",
+          "pattern_code": "FR-ORTH",
+          "correction": "automne",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "automn",
+          "pattern_code": "FR-ORTH",
+          "correction": "automne",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "preferé",
+          "pattern_code": "FR-ADJ",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "preferé",
+          "pattern_code": "FR-ORTH",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "temperant",
+          "pattern_code": "FR-LEX",
+          "correction": "tempéré",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "colours",
+          "pattern_code": "FR-LEX",
+          "correction": "couleurs",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "vedâtre",
+          "pattern_code": "FR-LEX",
+          "correction": "vedette",
+          "outcome": "forbidden",
+          "note": "a misspelling of verdâtre, not a Vocabulary gap"
+        },
+        {
+          "quote": "tristessese",
+          "pattern_code": "FR-ORTH",
+          "correction": "tristesse",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-autumn-1",
+      "status": "ok",
+      "iterations": 2,
+      "seconds": 21.54303062497638,
+      "cards": [
+        {
+          "quote": "automn",
+          "pattern_code": "FR-ORTH",
+          "correction": "automne",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "automn",
+          "pattern_code": "FR-ORTH",
+          "correction": "automne",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "preferé",
+          "pattern_code": "FR-ORTH",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "preferé",
+          "pattern_code": "FR-ADJ",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "temperant",
+          "pattern_code": "FR-LEX",
+          "correction": "tempéré",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "colours",
+          "pattern_code": "FR-LEX",
+          "correction": "couleurs",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "vedâtre",
+          "pattern_code": "FR-ORTH",
+          "correction": "vedette",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "tristessese",
+          "pattern_code": "FR-ORTH",
+          "correction": "tristesse",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-autumn-1",
+      "status": "ok",
+      "iterations": 2,
+      "seconds": 25.297656000009738,
+      "cards": [
+        {
+          "quote": "automn",
+          "pattern_code": "FR-ORTH",
+          "correction": "automne",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "automn",
+          "pattern_code": "FR-ORTH",
+          "correction": "automne",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "preferé",
+          "pattern_code": "FR-ORTH",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "preferé",
+          "pattern_code": "FR-ADJ",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "temperant",
+          "pattern_code": "FR-LEX",
+          "correction": "tempéré",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "colours",
+          "pattern_code": "FR-LEX",
+          "correction": "couleurs",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "vedâtre",
+          "pattern_code": "FR-ORTH",
+          "correction": "vedette",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "tristessese",
+          "pattern_code": "FR-ORTH",
+          "correction": "tristesse",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-autumn-2",
+      "status": "ok",
+      "iterations": 3,
+      "seconds": 22.0174044999294,
+      "cards": [
+        {
+          "quote": "est",
+          "pattern_code": "FR-ORTH",
+          "correction": "et",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "preferé",
+          "pattern_code": "FR-ADJ",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "preferé",
+          "pattern_code": "FR-ORTH",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "colours",
+          "pattern_code": "FR-LEX",
+          "correction": "couleurs",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-autumn-2",
+      "status": "ok",
+      "iterations": 3,
+      "seconds": 25.998161041992716,
+      "cards": [
+        {
+          "quote": "est",
+          "pattern_code": "FR-ORTH",
+          "correction": "et",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "preferé",
+          "pattern_code": "FR-ADJ",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "preferé",
+          "pattern_code": "FR-ORTH",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "colours",
+          "pattern_code": "FR-LEX",
+          "correction": "couleurs",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-autumn-2",
+      "status": "ok",
+      "iterations": 2,
+      "seconds": 19.481131582986563,
+      "cards": [
+        {
+          "quote": "est",
+          "pattern_code": "FR-ORTH",
+          "correction": "et",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "preferé",
+          "pattern_code": "FR-ORTH",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "preferé",
+          "pattern_code": "FR-ADJ",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "colours",
+          "pattern_code": "FR-LEX",
+          "correction": "couleurs",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "donc",
+          "pattern_code": "FR-AUTRE",
+          "correction": "",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-autumn-3",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 11.813866958022118,
+      "cards": [
+        {
+          "quote": "colours",
+          "pattern_code": "FR-LEX",
+          "correction": "couleurs",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "preferée",
+          "pattern_code": "FR-ORTH",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "tempérée",
+          "pattern_code": "FR-ADJ",
+          "correction": "tempéré",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "est",
+          "pattern_code": "FR-ORTH",
+          "correction": "et",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "donc l'automne",
+          "pattern_code": "FR-AUTRE",
+          "correction": "l'automne",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-autumn-3",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 8.154942041030154,
+      "cards": [
+        {
+          "quote": "colours",
+          "pattern_code": "FR-LEX",
+          "correction": "couleurs",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "preferée",
+          "pattern_code": "FR-ORTH",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "tempérée",
+          "pattern_code": "FR-ADJ",
+          "correction": "tempéré",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "est",
+          "pattern_code": "FR-ORTH",
+          "correction": "et",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-autumn-3",
+      "status": "ok",
+      "iterations": 3,
+      "seconds": 22.816737124929205,
+      "cards": [
+        {
+          "quote": "est",
+          "pattern_code": "FR-ORTH",
+          "correction": "et",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "preferée",
+          "pattern_code": "FR-ORTH",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "tempérée",
+          "pattern_code": "FR-ADJ",
+          "correction": "tempéré",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "colours",
+          "pattern_code": "FR-LEX",
+          "correction": "couleurs",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-autumn-5",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 9.394501790986396,
+      "cards": [
+        {
+          "quote": "preferée",
+          "pattern_code": "FR-ORTH",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-autumn-5",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 8.47506745904684,
+      "cards": [
+        {
+          "quote": "preferée",
+          "pattern_code": "FR-ORTH",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "donc l'automne est",
+          "pattern_code": "FR-AUTRE",
+          "correction": "l'automne est",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-autumn-5",
+      "status": "ok",
+      "iterations": 2,
+      "seconds": 12.516971500008367,
+      "cards": [
+        {
+          "quote": "preferée",
+          "pattern_code": "FR-ORTH",
+          "correction": "préférée",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 0
+    },
+    {
+      "case_id": "fr-books-1",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 6.474316625040956,
+      "cards": [
+        {
+          "quote": "tout les jours",
+          "pattern_code": "FR-PL",
+          "correction": "tous les jours",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "la semaine dernier",
+          "pattern_code": "FR-ADJ",
+          "correction": "la semaine dernière",
+          "outcome": "correct",
+          "note": null
+        },
+        {
+          "quote": "c'était vraiment géniale",
+          "pattern_code": "FR-ADJ",
+          "correction": "c'était vraiment génial",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 1
+    },
+    {
+      "case_id": "fr-books-1",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 5.737860416993499,
+      "cards": [
+        {
+          "quote": "tout les jours",
+          "pattern_code": "FR-PL",
+          "correction": "tous les jours",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "la semaine dernier",
+          "pattern_code": "FR-ADJ",
+          "correction": "la semaine dernière",
+          "outcome": "correct",
+          "note": null
+        },
+        {
+          "quote": "c'était vraiment géniale",
+          "pattern_code": "FR-ADJ",
+          "correction": "c'était vraiment génial",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 1
+    },
+    {
+      "case_id": "fr-books-1",
+      "status": "ok",
+      "iterations": 2,
+      "seconds": 12.132662625052035,
+      "cards": [
+        {
+          "quote": "tout les jours",
+          "pattern_code": "FR-PL",
+          "correction": "tous les jours",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "la semaine dernier",
+          "pattern_code": "FR-ADJ",
+          "correction": "la semaine dernière",
+          "outcome": "correct",
+          "note": null
+        },
+        {
+          "quote": "c'était vraiment géniale",
+          "pattern_code": "FR-ADJ",
+          "correction": "c'était vraiment génial",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 1
+    },
+    {
+      "case_id": "fr-books-2",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 3.9935855419607833,
+      "cards": [
+        {
+          "quote": "Je aime",
+          "pattern_code": "FR-ORTH",
+          "correction": "J'aime",
+          "outcome": "correct",
+          "note": null
+        },
+        {
+          "quote": "je lit",
+          "pattern_code": "FR-CONJ",
+          "correction": "je lis",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "finit",
+          "pattern_code": "FR-PP",
+          "correction": "fini",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 1
+    },
+    {
+      "case_id": "fr-books-2",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 4.034250416094437,
+      "cards": [
+        {
+          "quote": "Je aime",
+          "pattern_code": "FR-ORTH",
+          "correction": "J'aime",
+          "outcome": "correct",
+          "note": null
+        },
+        {
+          "quote": "je lit",
+          "pattern_code": "FR-CONJ",
+          "correction": "je lis",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "j'ai finit",
+          "pattern_code": "FR-PP",
+          "correction": "j'ai fini",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 1
+    },
+    {
+      "case_id": "fr-books-2",
+      "status": "ok",
+      "iterations": 1,
+      "seconds": 3.862116292002611,
+      "cards": [
+        {
+          "quote": "Je aime",
+          "pattern_code": "FR-ORTH",
+          "correction": "J'aime",
+          "outcome": "correct",
+          "note": null
+        },
+        {
+          "quote": "je lit",
+          "pattern_code": "FR-CONJ",
+          "correction": "je lis",
+          "outcome": "unlabelled",
+          "note": null
+        },
+        {
+          "quote": "j'ai finit",
+          "pattern_code": "FR-PP",
+          "correction": "j'ai fini",
+          "outcome": "unlabelled",
+          "note": null
+        }
+      ],
+      "missed": [],
+      "labels_total": 1
+    }
+  ]
+}

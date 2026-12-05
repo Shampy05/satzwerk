@@ -22,6 +22,7 @@ DeterministicCheck = Literal[
     "empty",
     "language",
     "order",
+    "determiner",
     "hypothesis",
     "coverage",
     "gap",

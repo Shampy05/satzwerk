@@ -8,9 +8,10 @@ import pytest
 from hypothesis import assume, given
 from hypothesis import strategies as st
 
-from src.ai.constants import PatternCode
+from src.ai.constants import Language, PatternCode
 from src.ai.schema import Card
 from src.ai.utils import (
+    changes_a_determiner,
     count_words,
     hypothesis_markers,
     inside_quotation,
@@ -152,6 +153,29 @@ def test_a_change_of_case_checks_the_correction_case_sensitively(
 )
 def test_moves_a_word(quote: str, correction: str, moved: bool):
     assert moves_a_word(quote, correction) is moved
+
+
+@pytest.mark.parametrize(
+    ("language", "quote", "correction", "changed"),
+    [
+        (Language.FR, "la semaine dernier", "la semaine dernière", False),
+        (Language.FR, "une maison grand", "une maison grande", False),
+        (Language.FR, "la marché", "le marché", True),
+        (Language.FR, "la arbre", "l'arbre", True),
+        (Language.FR, "Je aime", "J'aime", False),
+        (Language.FR, "pas des pommes", "pas de pommes", True),
+        (Language.FR, "au maison", "à la maison", True),
+        (Language.FR, "un maison grand", "une maison grande", True),
+        (Language.DE, "der guter Mann", "der gute Mann", False),
+        (Language.DE, "der Mädchen", "das Mädchen", True),
+        (Language.DE, "meine Hund", "mein Hund", True),
+        (Language.DE, "Ich habe Hund", "Ich habe einen Hund", True),
+    ],
+)
+def test_changes_a_determiner(
+    language: Language, quote: str, correction: str, changed: bool
+):
+    assert changes_a_determiner(quote, correction, language) is changed
 
 
 _tokens = st.lists(st.sampled_from("abcdefgh"), max_size=4)

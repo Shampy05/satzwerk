@@ -1,5 +1,7 @@
 import re
 
+from src.ai.constants import DETERMINERS, Language
+
 _HYPOTHESIS_MARKER = re.compile(r"(?<!\S)\?(?=[^\s.!?])[^.!?\n]*?(?<=\S)\?")
 
 
@@ -112,6 +114,19 @@ def moves_a_word(quote: str, correction: str) -> bool:
     removed = quote_words[prefix : len(quote_words) - suffix]
     added = correction_words[prefix : len(correction_words) - suffix]
     return not set(removed).isdisjoint(added)
+
+
+def changes_a_determiner(quote: str, correction: str, language: Language) -> bool:
+    """Whether the Correction changes, adds or drops a determiner of the quote.
+
+    *la marché* → *le marché* does; *la semaine dernier* → *la semaine
+    dernière* only changes the adjective, and *Je aime* → *J'aime* only elides
+    a pronoun. Words are compared as `words` splits them, so *l'* is "l".
+    """
+    determiners = DETERMINERS[language]
+    return [w for w in words(quote) if w in determiners] != [
+        w for w in words(correction) if w in determiners
+    ]
 
 
 def _contains_phrase(haystack: list[str], phrase: list[str]) -> bool:

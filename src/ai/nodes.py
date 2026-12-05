@@ -3,13 +3,20 @@ from typing import cast
 
 import structlog
 
-from src.ai.constants import PLACEMENT_CODES, TAXONOMY, WORD_CHOICE_CODE, Language
+from src.ai.constants import (
+    DETERMINER_CODES,
+    PLACEMENT_CODES,
+    TAXONOMY,
+    WORD_CHOICE_CODE,
+    Language,
+)
 from src.ai.llm import structured_critic_llm, structured_generator_llm
 from src.ai.metrics import evaluator_rejections
 from src.ai.prompts import build_critic_messages, build_generator_messages
 from src.ai.schema import Analysis, Card, CriticRule, SemanticEvaluation
 from src.ai.state import Critique, State
 from src.ai.utils import (
+    changes_a_determiner,
     hypothesis_marker_spans,
     inside_quotation,
     leaked_words,
@@ -120,6 +127,23 @@ def deterministic_evaluator(state: State):
                         "doesn't match its subject is `V-KONJ`). If a word "
                         "really is out of place, quote enough of the clause to "
                         "show it moving.",
+                    )
+                )
+
+            if card.pattern_code in DETERMINER_CODES and not changes_a_determiner(
+                card.quote,
+                card.correction,
+                TAXONOMY[card.pattern_code]["language"],
+            ):
+                critiques.append(
+                    Critique(
+                        i,
+                        "determiner",
+                        f"Pattern code '{card.pattern_code}' is for the choice of "
+                        "an article or determiner, but the correction "
+                        f"'{card.correction}' keeps every determiner of the quote "
+                        f"'{card.quote}'. Choose the code for what the correction "
+                        f"changes: {DETERMINER_CODES[card.pattern_code]}.",
                     )
                 )
 

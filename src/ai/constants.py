@@ -1,7 +1,7 @@
 from enum import StrEnum
 from typing import TypedDict
 
-ANALYZER_VERSION = 8
+ANALYZER_VERSION = 9
 
 
 class Language(StrEnum):
@@ -83,6 +83,87 @@ PLACEMENT_CODES: frozenset[PatternCode] = frozenset(
         PatternCode.WO_TMP,
     }
 )
+
+
+DETERMINER_CODES: dict[PatternCode, str] = {
+    PatternCode.ART_GEN: "an adjective ending that doesn't fit is `ADJ-END`",
+    PatternCode.FR_GEN: "an adjective that doesn't agree with its noun is `FR-ADJ`",
+    PatternCode.FR_ART: "a missing elision (*je aime*) is `FR-ORTH`",
+}
+
+_DE_DETERMINER_STEMS = [
+    "kein",
+    "mein",
+    "dein",
+    "sein",
+    "ihr",
+    "unser",
+    "euer",
+    "eur",
+    "dies",
+    "jen",
+    "jed",
+    "welch",
+    "manch",
+    "solch",
+]
+
+DETERMINERS: dict[Language, frozenset[str]] = {
+    Language.DE: frozenset(
+        {"der", "die", "das", "den", "dem", "des"}
+        | {"ein", "eine", "einen", "einem", "einer", "eines"}
+        | {
+            stem + ending
+            for stem in _DE_DETERMINER_STEMS
+            for ending in ("", "e", "en", "em", "er", "es")
+        }
+    ),
+    Language.FR: frozenset(
+        [
+            "le",
+            "la",
+            "l",
+            "les",
+            "un",
+            "une",
+            "des",
+            "du",
+            "de",
+            "d",
+            "au",
+            "aux",
+            "mon",
+            "ma",
+            "mes",
+            "ton",
+            "ta",
+            "tes",
+            "son",
+            "sa",
+            "ses",
+            "notre",
+            "nos",
+            "votre",
+            "vos",
+            "leur",
+            "leurs",
+            "ce",
+            "cet",
+            "cette",
+            "ces",
+            "quel",
+            "quelle",
+            "quels",
+            "quelles",
+            "aucun",
+            "aucune",
+            "tout",
+            "toute",
+            "tous",
+            "toutes",
+        ]
+    ),
+}
 
 
 class TaskLength(StrEnum):

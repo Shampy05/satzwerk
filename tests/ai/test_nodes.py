@@ -379,6 +379,58 @@ def test_the_order_check_passes_moves_and_other_codes(
     assert deterministic_evaluator(state)["is_valid"] is True
 
 
+BOOK = "La semaine dernier, j'ai lu la livre."
+
+
+def test_a_gender_card_that_changes_no_determiner_is_rejected(monkeypatch):
+    counter = _RecordingCounter()
+    monkeypatch.setattr("src.ai.nodes.evaluator_rejections", counter)
+    card = _card("La semaine dernier", PatternCode.FR_GEN, "La semaine dernière")
+
+    result = deterministic_evaluator(_state(BOOK, [card], []))
+
+    assert result["is_valid"] is False
+    assert [(c.card, c.check) for c in result["critiques"]] == [(1, "determiner")]
+    assert "`FR-ADJ`" in _messages(result)
+    assert [attrs["check"] for _, attrs in counter.calls] == ["determiner"]
+
+
+def test_a_german_gender_card_that_changes_no_article_names_adj_end():
+    card = _card("der guter Mann", PatternCode.ART_GEN, "der gute Mann")
+    state = _state("Das ist der guter Mann.", [card], [])
+    state["language"] = Language.DE
+
+    result = deterministic_evaluator(state)
+
+    assert [(c.card, c.check) for c in result["critiques"]] == [(1, "determiner")]
+    assert "`ADJ-END`" in _messages(result)
+
+
+def test_an_article_card_that_only_elides_names_fr_orth():
+    card = _card("Je aime", PatternCode.FR_ART, "J'aime")
+    state = _state("Je aime lire.", [card], [])
+
+    result = deterministic_evaluator(state)
+
+    assert [(c.card, c.check) for c in result["critiques"]] == [(1, "determiner")]
+    assert "`FR-ORTH`" in _messages(result)
+
+
+@pytest.mark.parametrize(
+    ("quote", "code", "correction"),
+    [
+        ("la livre", PatternCode.FR_GEN, "le livre"),
+        ("La semaine dernier", PatternCode.FR_ADJ, "La semaine dernière"),
+    ],
+)
+def test_the_determiner_check_passes_article_changes_and_other_codes(
+    quote: str, code: PatternCode, correction: str
+):
+    state = _state(BOOK, [_card(quote, code, correction)], [])
+
+    assert deterministic_evaluator(state)["is_valid"] is True
+
+
 def test_a_french_article_correction_may_say_article():
     card = Card(
         quote="la livre",
